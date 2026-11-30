@@ -1,10 +1,9 @@
 /**
  * Sécurité des saisies (commentaires, livre d'or, billet de contact).
  *
- * Le site est statique (aucun serveur, aucune base de données) : les écrits des visiteurs restent
- * sur leur appareil (localStorage) et le billet part par la messagerie du visiteur (mailto).
- * Il n'y a donc ni requête SQL, ni session, ni compte administrateur côté serveur à protéger.
- * Ce module couvre ce qui s'applique ici :
+ * Commentaires et livre d'or sont publiés sur l'API du musée (server/src/worker.js), qui refait
+ * tous les contrôles côté serveur (nettoyage, liste blanche, limitation de fréquence par IP salée) ;
+ * le billet part par la messagerie du visiteur (mailto). Ce module est la première ligne, côté client :
  * - nettoyage strict du texte : normalisation Unicode, suppression des caractères de contrôle,
  *   des caractères invisibles et des inversions de sens (trompe-l'œil), longueurs bornées ;
  * - échappement HTML de tout ce qui est réaffiché (le texte n'est jamais injecté tel quel) ;
@@ -60,6 +59,8 @@ export function spamGuard(kind) {
   let openedAt = Date.now();
   return {
     arm() { openedAt = Date.now(); },
+    /** Temps passé sur le formulaire (le serveur refuse aussi les envois trop rapides). */
+    elapsed() { return Date.now() - openedAt; },
     check(form) {
       // champ piège : invisible pour un humain, rempli par les robots
       if (form?.elements?.site?.value) return "Envoi refusé.";

@@ -1,52 +1,25 @@
 /**
- * Commentaires des visiteurs sur les œuvres.
- * Le site est statique : les commentaires sont gardés sur l'appareil (localStorage).
- * Tout passe par ce module (list / add / subscribe) : brancher un vrai serveur plus tard
- * revient à réécrire load() et save() sans toucher aux PNJ ni à l'interface.
+ * Commentaires des visiteurs sur les œuvres, partagés entre tous les visiteurs du musée.
+ * Chaque commentaire porte son visiteur 3D : modèle (0-3, visiteur-N.glb) et graine de tenue.
+ * Source : l'API publique (core/api.js) ; une copie est gardée sur l'appareil pour un affichage
+ * immédiat au chargement. Si le serveur est injoignable, le commentaire est gardé sur l'appareil
+ * (marqué « local ») et le musée continue de fonctionner.
+ * Tout ce qui est lu (serveur ou stockage) est relu défensivement avant affichage.
  */
 import { cleanName, cleanText, sanitizeEntry } from "../core/security.js";
 import { longDate } from "../core/i18n.js";
+import { api, apiEnabled } from "../core/api.js";
 
 const KEY = "musee:commentaires";
+const MINE = "musee:mes-commentaires"; // id -> jeton de suppression (ou "local")
 const MAX_PER_WORK = 12;
+const MODELS = 4;
 const listeners = new Set();
 
-function load() {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    // relecture défensive : champs attendus seulement, textes nettoyés et bornés
-    return Array.isArray(v)
-      ? v.map((c) => (c && typeof c.work === "string" && typeof c.id === "string" ? sanitizeEntry(c) : null))
-          .filter(Boolean)
-          .map((c) => ({ ...c, work: c.work.slice(0, 60), id: c.id.slice(0, 40), seed: Number(c.seed) >>> 0 }))
-          .slice(-400)
-      : [];
-  } catch {
-    return [];
-  }
-}
+const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? fb; } catch { return fb; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
 
-let all = load();
-
-// nettoyage ponctuel demandé : le visiteur laissé sur SmartLine quitte le musée (une seule fois par appareil)
-try {
-  if (!localStorage.getItem("musee:nettoyage-smartline-1")) {
-    const before = all.length;
-    all = all.filter((c) => c.work !== "smartline");
-    if (all.length !== before) localStorage.setItem(KEY, JSON.stringify(all));
-    localStorage.setItem("musee:nettoyage-smartline-1", "1");
-  }
-} catch { /* stockage indisponible */ }
-
-function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* stockage plein ou refusé : les commentaires restent pour la visite en cours */
-  }
-}
-
-/** Graine stable par commentaire : elle fixe l'apparence du visiteur qui le porte. */
+/** Graine stable pour les anciens commentaires sans graine. */
 function seedOf(str) {
   let h = 2166136261;
   for (const ch of str) {
@@ -56,37 +29,113 @@ function seedOf(str) {
   return h >>> 0;
 }
 
+/** Relecture défensive : champs attendus seulement, textes nettoyés et bornés. */
+function clean(c) {
+  if (!c || typeof c.work !== "string" || typeof c.id !== "string") return null;
+  const e = sanitizeEntry(c);
+  if (!e) return null;
+  const model = Number.isInteger(c.model) && c.model >= 0 && c.model < MODELS ? c.model : null;
+  return {
+    id: c.id.slice(0, 40), work: c.work.slice(0, 60), name: e.name, text: e.text, date: e.date,
+    model, seed: Number.isFinite(Number(c.seed)) ? Number(c.seed) >>> 0 : seedOf(c.id + e.name),
+    ...(c.local ? { local: true } : {}),
+  };
+}
+
+const capPerWork = (list) => {
+  const count = new Map();
+  return list.slice().reverse().filter((c) => {
+    const n = (count.get(c.work) ?? 0) + 1;
+    count.set(c.work, n);
+    return n <= MAX_PER_WORK;
+  }).reverse();
+};
+
+let all = (() => { const v = readJSON(KEY, []); return Array.isArray(v) ? v.map(clean).filter(Boolean).slice(-400) : []; })();
+let mine = readJSON(MINE, {});
+if (!mine || typeof mine !== "object") mine = {};
+let shared = false; // dernière synchronisation réussie
+
+// nettoyage ponctuel demandé : le visiteur laissé sur SmartLine quitte le musée (une seule fois par appareil)
+try {
+  if (!localStorage.getItem("musee:nettoyage-smartline-1")) {
+    all = all.filter((c) => c.work !== "smartline");
+    localStorage.setItem("musee:nettoyage-smartline-1", "1");
+  }
+} catch { /* stockage indisponible */ }
+
+const save = () => { writeJSON(KEY, all); writeJSON(MINE, mine); };
+const emit = (ev) => listeners.forEach((fn) => fn(ev));
+
 export const comments = {
   list: () => all.slice(),
   forWork: (work) => all.filter((c) => c.work === work),
-  /** Ajoute un commentaire ; renvoie l'entrée créée. */
-  add({ work, name, text }) {
-    const entry = {
-      id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      work,
-      name: cleanName(name),
-      text: cleanText(text, 280),
-      date: new Date().toISOString(),
-    };
-    entry.seed = seedOf(entry.id + entry.name);
-    all.push(entry);
-    // au-delà du plafond, les plus anciens commentaires d'une œuvre cèdent la place
-    const mine = all.filter((c) => c.work === work);
-    if (mine.length > MAX_PER_WORK) {
-      const drop = new Set(mine.slice(0, mine.length - MAX_PER_WORK).map((c) => c.id));
-      all = all.filter((c) => !drop.has(c.id));
+  isMine: (id) => Object.hasOwn(mine, id),
+  get shared() { return shared; },
+  get online() { return apiEnabled; },
+
+  /** Récupère les commentaires publiés par tous ; garde ceux restés sur l'appareil faute de réseau. */
+  async sync() {
+    if (!apiEnabled) return false;
+    try {
+      const remote = (await api.comments()).map(clean).filter(Boolean);
+      const localOnly = all.filter((c) => c.local);
+      const before = all.map((c) => c.id).join();
+      all = capPerWork([...remote, ...localOnly]);
+      shared = true;
+      // jetons des commentaires qui ne sont plus publiés : inutiles
+      const ids = new Set(all.map((c) => c.id));
+      for (const id of Object.keys(mine)) if (!ids.has(id)) delete mine[id];
+      save();
+      if (all.map((c) => c.id).join() !== before) emit({ type: "sync" });
+      return true;
+    } catch {
+      shared = false;
+      return false;
     }
+  },
+
+  /**
+   * Publie un commentaire. Renvoie { entry, shared } ; lève une ApiError si le serveur refuse
+   * (validation, fréquence). Si le serveur est injoignable, le commentaire reste sur l'appareil.
+   */
+  async add({ work, name, text, model, seed, elapsed, site }) {
+    const body = { work, name: cleanName(name), text: cleanText(text, 280), model, seed: seed >>> 0, elapsed, site };
+    let entry = null;
+    let isShared = false;
+    if (apiEnabled) {
+      try {
+        const r = await api.postComment(body);
+        entry = clean(r.entry);
+        if (entry) { mine[entry.id] = String(r.token || "").slice(0, 80); isShared = true; }
+      } catch (e) {
+        if (e.refused) throw e;
+      }
+    }
+    if (!entry) {
+      entry = clean({ ...body, id: `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, date: new Date().toISOString(), local: true });
+      mine[entry.id] = "local";
+    }
+    all = capPerWork([...all.filter((c) => c.id !== entry.id), entry]);
     save();
-    listeners.forEach((fn) => fn(entry));
-    return entry;
+    emit({ type: "add", entry });
+    return { entry, shared: isShared };
   },
-  /** Retire un commentaire laissé sur cet appareil (et son visiteur). */
-  remove(id) {
-    const before = all.length;
-    all = all.filter((c) => c.id !== id);
-    if (all.length !== before) save();
-    return all.length !== before;
+
+  /** Retire un de ses propres commentaires (et son visiteur). */
+  async remove(id) {
+    if (!Object.hasOwn(mine, id)) return false;
+    const c = all.find((x) => x.id === id);
+    if (c && !c.local && apiEnabled) {
+      try { await api.deleteComment(id, mine[id]); } catch (e) { if (e.status !== 404) throw e; }
+    }
+    all = all.filter((x) => x.id !== id);
+    delete mine[id];
+    save();
+    emit({ type: "remove", id });
+    return true;
   },
+
   subscribe(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);

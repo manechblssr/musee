@@ -130,17 +130,29 @@ export async function createVisitors({ scene, world, colliders }) {
     return c.clone().setY(0).addScaledVector(n, 2.4);
   }
 
+  /**
+   * Tenue d'un visiteur à partir de sa graine : une teinte par matériau pour toutes les pièces.
+   * Le tirage du modèle consomme toujours un nombre, pour que la tenue et la carrure restent
+   * identiques entre l'aperçu du formulaire et le visiteur dans la salle.
+   */
+  function dress(seed, chosen) {
+    const rand = rng(seed >>> 0 || 1);
+    const pick = (list) => list[Math.floor(rand() * list.length)];
+    const look = Object.fromEntries(Object.entries(LOOKS).map(([k, list]) => [k, pick(list)]));
+    if (look.V_Scarf === look.V_Coat) look.V_Scarf = LOOKS.V_Scarf[0];
+    const drawn = Math.floor(rand() * models.length);
+    const index = Number.isInteger(chosen) && chosen >= 0 && chosen < models.length ? chosen : drawn;
+    return { rand, look, index };
+  }
+
   /* Création d'un visiteur ------------------------------------------------- */
   function spawn(comment, { enter = false } = {}) {
     const a = art.get(comment.work);
     if (!a) return null;
-    const rand = rng(comment.seed || 1);
-    const pick = (list) => list[Math.floor(rand() * list.length)];
-    // une tenue par visiteur : chaque matériau reçoit une seule teinte pour toutes les pièces
-    const look = Object.fromEntries(Object.entries(LOOKS).map(([k, list]) => [k, pick(list)]));
-    if (look.V_Scarf === look.V_Coat) look.V_Scarf = LOOKS.V_Scarf[0];
-    // un des quatre personnages, puis sa tenue ; le clone ne sert que de squelette
-    const model = models[Math.floor(rand() * models.length)];
+    const { rand, look, index } = dress(comment.seed || 1, comment.model);
+    // le personnage choisi dans le formulaire (ou tiré au sort pour les anciens commentaires) ;
+    // le clone ne sert que de squelette
+    const model = models[index];
     const root = model.template.clone(true);
     const parts = {};
     const meshes = [];
@@ -356,6 +368,27 @@ export async function createVisitors({ scene, world, colliders }) {
     /** Fait entrer les visiteurs des commentaires existants, déjà en place devant leur œuvre. */
     populate(list) {
       list.forEach((c) => spawn(c));
+    },
+    modelCount: models.length,
+    /**
+     * Personnage autonome pour un aperçu (sélecteur du formulaire de commentaire) : même modèle,
+     * même tenue que le visiteur qui entrera dans la salle. Matériaux propres, à libérer avec dispose().
+     */
+    figure(seed, modelIndex) {
+      const { look, index } = dress(seed, modelIndex);
+      const root = templates[index].clone(true);
+      const mats = [];
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = o.material.clone();
+        m.color.set(look[o.material.name] ?? "#ffffff");
+        m.flatShading = true;
+        o.material = m;
+        o.visible = true;
+        mats.push(m);
+      });
+      root.userData.dispose = () => mats.forEach((m) => m.dispose());
+      return root;
     },
     /** Nouveau commentaire : son visiteur entre par la porte de la salle et rejoint l'œuvre. */
     add(comment) {

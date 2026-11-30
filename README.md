@@ -135,9 +135,15 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   mobilier et les autres visiteurs, et laisse passer le joueur.
 - **Dialogue** : un clic sur un visiteur le fait se tourner vers vous et parler avec les mains. Une bulle cite
   son commentaire et l'œuvre dont il parle.
-- **Stockage** : le site est statique, les commentaires sont donc enregistrés sur l'appareil (`localStorage`),
-  12 au plus par œuvre. `assets/js/data/comments.js` regroupe tout l'accès aux données : brancher un serveur
-  plus tard ne touche ni aux visiteurs ni à l'interface.
+- **Choix du visiteur** : le formulaire de commentaire propose les quatre personnages (vignettes rendues dans la
+  tenue courante) et un aperçu 3D qui tourne. « Autre tenue » tire une autre graine. Le visiteur qui entre dans
+  la salle est exactement celui de l'aperçu (même modèle, même tenue, même carrure).
+- **Stockage partagé** : commentaires (avec modèle et graine du visiteur) et livre d'or sont publiés sur l'API
+  du musée (`server/`, Cloudflare Worker + D1), qui refait tous les contrôles : nettoyage anti-XSS, listes
+  blanches, limitation de fréquence par IP salée. Tout le monde voit les mêmes commentaires et les mêmes
+  visiteurs, rechargés toutes les 45 s. 12 commentaires au plus par œuvre. Seul l'auteur peut retirer le sien
+  (jeton gardé sur son appareil). Si l'API est injoignable, le commentaire reste sur l'appareil. Voir
+  `server/README.md`.
 - **Rendu instancié** : chaque pièce du mannequin est un seul maillage pour tous les visiteurs. Il reste une
   quinzaine d'appels de rendu, quel que soit leur nombre (mesuré : 96 fps avec 18 visiteurs).
 

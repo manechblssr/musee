@@ -1,0 +1,49 @@
+/**
+ * Client de l'API publique du musée (server/ : Cloudflare Worker + D1).
+ * Commentaires (avec le visiteur choisi) et livre d'or sont partagés entre tous les visiteurs.
+ * En local, l'API de développement (node server/dev.mjs) répond sur le port 8788.
+ * Sans API joignable, le musée retombe sur le stockage de l'appareil (data/comments.js, data/guestbook.js).
+ */
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+/** Adresse de l'API en ligne : renseignée après `wrangler deploy` (voir server/README.md). */
+const PROD = "https://musee-api.popote-maison.workers.dev";
+export const API_BASE = LOCAL ? "http://127.0.0.1:8788" : PROD;
+export const apiEnabled = Boolean(API_BASE);
+
+export class ApiError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+  /** Refus du serveur (validation, limite) : à montrer tel quel ; sinon panne réseau. */
+  get refused() { return this.status >= 400 && this.status < 500; }
+}
+
+async function call(path, { method = "GET", body, token, timeout = 7000 } = {}) {
+  if (!apiEnabled) throw new ApiError(0, "off", "API désactivée.");
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const headers = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (token) headers["X-Delete-Token"] = token;
+    const r = await fetch(`${API_BASE}${path}`, {
+      method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctrl.signal,
+      mode: "cors", credentials: "omit", cache: method === "GET" ? "no-cache" : "no-store", referrerPolicy: "no-referrer",
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ApiError(r.status, data.error || "http", data.message || "Erreur du serveur.");
+    return data;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, "network", "Serveur injoignable.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const api = {
+  comments: () => call("/comments").then((d) => (Array.isArray(d.comments) ? d.comments : [])),
+  postComment: (body) => call("/comments", { method: "POST", body }),
+  deleteComment: (id, token) => call(`/comments/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  guestbook: () => call("/guestbook").then((d) => (Array.isArray(d.entries) ? d.entries : [])),
+  postGuestbook: (body) => call("/guestbook", { method: "POST", body }),
+  deleteGuestbook: (id, token) => call(`/guestbook/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+};

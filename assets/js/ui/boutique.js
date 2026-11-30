@@ -12,12 +12,12 @@ import { profile } from "../data/profile.js";
 import { icons } from "../core/icons.js";
 
 const mail = profile.contacts.find((c) => c.id === "mail");
-const STORE = "musee:livre-or";
 const TICKET_NO = "musee:billet-n";
 const PURPOSES = [L("Proposition de mission", "Job or assignment offer"), "Collaboration", L("Question sur un projet", "Question about a project"), L("Simple bonjour", "Just saying hello")];
 const INKS = ["#2B1B17", "#6B1E2E", "#3D4F43", "#5A3E26"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-import { escapeHTML as esc, cleanName, cleanText, honeypotHTML, isEmail, looksLikeLink, sanitizeEntry, spamGuard } from "../core/security.js";
+import { escapeHTML as esc, cleanName, cleanText, honeypotHTML, isEmail, looksLikeLink, spamGuard } from "../core/security.js";
+import { guestbook } from "../data/guestbook.js";
 
 function dialog(id, label, cls, body) {
   const el = document.createElement("div");
@@ -33,14 +33,8 @@ function dialog(id, label, cls, body) {
   return el;
 }
 
-export function loadGuestbook() {
-  try {
-    const v = JSON.parse(localStorage.getItem(STORE) ?? "[]");
-    return Array.isArray(v) ? v.map((e) => sanitizeEntry(e, { textMax: 220 })).filter(Boolean).slice(-60) : [];
-  } catch {
-    return [];
-  }
-}
+/** Mots du livre d'or partagé, prêts à afficher (data/guestbook.js). */
+export const loadGuestbook = () => guestbook.list();
 
 function nextTicketNumber() {
   let n = 127;
@@ -172,7 +166,7 @@ export function createBoutique({ onClose, onGuestbook }) {
       <p class="ecrire__err" data-err="text" aria-live="polite"></p>
       <label class="ecrire__sign"><span>${L("Signé", "Signed")}</span><input name="name" maxlength="40" autocomplete="name" required></label>
       <p class="ecrire__err" data-err="name" aria-live="polite"></p>
-      <label class="ecrire__send"><input type="checkbox" name="send" checked><span>${L("M'envoyer aussi ce mot par courriel", "Also send me this note by email")}</span></label>
+      <label class="ecrire__send"><input type="checkbox" name="send"><span>${L("M'envoyer aussi ce mot par courriel", "Also send me this note by email")}</span></label>
       <button class="btn btn--primary ecrire__btn" type="submit">${icons.livre}${L("Signer le livre", "Sign the book")}</button>
     </form>`;
 
@@ -180,7 +174,9 @@ export function createBoutique({ onClose, onGuestbook }) {
   function paginate(entries) {
     const pages = [`<div class="page__title"><p class="page__kicker">${L("Musée de Manech", "Manech's Museum")}</p><h2>${L("Livre d'or", "Guestbook")}</h2>
       <p>${L("Les visiteurs laissent ici un mot. Feuilletez, puis signez à la dernière page.", "Visitors leave a note here. Leaf through, then sign on the last page.")}</p>
-      <p class="page__fine">${L("Les mots restent sur cet appareil ; cochez l'envoi pour qu'ils me parviennent.", "Notes stay on this device; tick the box to send them to me.")}</p></div>`];
+      <p class="page__fine">${guestbook.online
+        ? L("Chaque mot signé ici est visible par tous les visiteurs du musée.", "Every note signed here can be read by all visitors to the museum.")
+        : L("Les mots restent sur cet appareil ; cochez l'envoi pour qu'ils me parviennent.", "Notes stay on this device; tick the box to send them to me.")}</p></div>`];
     let cur = "";
     const flush = () => { pages.push(cur); cur = ""; };
     entries.forEach((e, i) => {
@@ -194,7 +190,7 @@ export function createBoutique({ onClose, onGuestbook }) {
       }
     });
     if (cur) flush();
-    if (!entries.length) pages.push(`<p class="page__empty">${L("Personne n'a encore signé sur cet appareil. La page d'en face vous attend.", "Nobody has signed on this device yet. The facing page is waiting for you.")}</p>`);
+    if (!entries.length) pages.push(`<p class="page__empty">${L("Personne n'a encore signé. La page d'en face vous attend.", "Nobody has signed yet. The facing page is waiting for you.")}</p>`);
     pages.push(writeHTML());
     if (pages.length % 2 === 0) pages.push(`<p class="page__end">${L("Fin du volume", "End of volume")}</p>`);
     measure.innerHTML = "";
@@ -314,9 +310,10 @@ export function createBoutique({ onClose, onGuestbook }) {
     if (e.key === "ArrowLeft") turnTo(Math.round(pos) - 1);
   });
 
-  function sign(e) {
+  async function sign(e) {
     e.preventDefault();
     const f = e.currentTarget;
+    if (f.dataset.busy) return;
     const name = cleanName(f.elements.name.value);
     const text = cleanText(f.elements.text.value, 220);
     const errs = {
@@ -331,11 +328,20 @@ export function createBoutique({ onClose, onGuestbook }) {
       f.querySelector("[aria-invalid=true]").focus();
       return;
     }
-    const entries = loadGuestbook();
-    entries.push({ name, text, date: longDate(new Date()) });
-    try { localStorage.setItem(STORE, JSON.stringify(entries.slice(-60))); } catch { /* stockage indisponible : la page reste à jour pour la visite */ }
-    onGuestbook(entries);
     const send = f.elements.send.checked;
+    f.dataset.busy = "1";
+    f.querySelector(".ecrire__btn").disabled = true;
+    try {
+      await guestbook.add({ name, text, elapsed: bookGuard.elapsed(), site: f.elements.site?.value ?? "" });
+    } catch (err) {
+      // refus du serveur (fréquence, contenu) : message affiché sous le mot
+      f.querySelector("[data-err=text]").textContent = err.message;
+      f.elements.text.setAttribute("aria-invalid", "true");
+      delete f.dataset.busy;
+      f.querySelector(".ecrire__btn").disabled = false;
+      return;
+    }
+    onGuestbook(guestbook.list());
     // le livre se rouvre sur la page d'écriture, juste après le mot qu'on vient de signer
     build();
     book.querySelectorAll(".mot").forEach((m, i, all) => i === all.length - 1 && m.classList.add("is-fresh"));

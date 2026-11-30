@@ -9,3 +9,10 @@ consigne.md
 schema portfolio.png
 # le portail manech.fun vit dans son propre dépôt
 portail/
+
+# API : base de test locale, outils Cloudflare
+server/.dev.sqlite*
+server/node_modules/
+server/.wrangler/
+server/.dev.vars
+server/.admin-token

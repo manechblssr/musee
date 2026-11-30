@@ -23,6 +23,7 @@ import { createDialogue } from "./ui/dialogue.js";
 import { createVisitors } from "./world/visitors.js";
 import { comments } from "./data/comments.js";
 import { createBoutique, loadGuestbook } from "./ui/boutique.js";
+import { guestbook } from "./data/guestbook.js";
 import { loadFonts } from "./core/canvas.js";
 import { exhibitById, exhibitsInRoom } from "./data/collection.js";
 import { roomOrder } from "./data/rooms.js";
@@ -164,28 +165,50 @@ async function boot() {
   visitors.populate(comments.list());
   visitors.npcs.forEach(registerNpc);
 
+  /** Aligne les visiteurs 3D sur la liste des commentaires publiés (ajouts d'autres visiteurs, retraits). */
+  const dropNpc = (id) => {
+    const npc = visitors.npcs.find((n) => n.comment.id === id);
+    if (npc) interaction.removeTarget(npc.proxy);
+    visitors.remove(id);
+  };
+  function reconcileVisitors() {
+    const list = comments.list();
+    const kept = new Set(list.map((c) => c.id));
+    for (const npc of visitors.npcs.slice()) if (!kept.has(npc.comment.id)) dropNpc(npc.comment.id);
+    const present = new Set(visitors.npcs.map((n) => n.comment.id));
+    for (const c of list) if (!present.has(c.id)) registerNpc(visitors.add(c));
+  }
+
   const commentDialog = createCommentDialog({
+    figure: visitors.figure,
+    modelCount: visitors.modelCount,
     onClose: () => {},
     onRemoved: (id) => {
-      const npc = visitors.npcs.find((n) => n.comment.id === id);
-      if (npc) interaction.removeTarget(npc.proxy);
-      visitors.remove(id);
+      dropNpc(id);
       inspectPanel.refresh();
     },
-    onPosted: (entry, work) => {
-      registerNpc(visitors.add(entry));
-      // au-delà du plafond par œuvre, les plus anciens visiteurs quittent le musée
-      const kept = new Set(comments.list().map((c) => c.id));
-      for (const npc of visitors.npcs.slice()) {
-        if (!kept.has(npc.comment.id)) {
-          interaction.removeTarget(npc.proxy);
-          visitors.remove(npc.comment.id);
-        }
-      }
+    onPosted: (entry, work, shared) => {
+      // le visiteur choisi entre par la porte ; au-delà du plafond par œuvre, les plus anciens s'en vont
+      reconcileVisitors();
       inspectPanel.refresh();
-      hud.toast(L(`${entry.name} entre dans la salle pour voir « ${work.title} »`, `${entry.name} walks in to see “${work.title}”`));
+      hud.toast(shared
+        ? L(`${entry.name} entre dans la salle pour voir « ${work.title} »`, `${entry.name} walks in to see “${work.title}”`)
+        : L(`${entry.name} entre dans la salle (serveur injoignable : commentaire gardé sur cet appareil)`, `${entry.name} walks in (server unreachable: comment kept on this device)`));
     },
   });
+
+  // commentaires et livre d'or publiés par tous : au chargement, puis toutes les 45 s si l'onglet est visible
+  comments.subscribe((ev) => {
+    if (ev.type !== "sync") return;
+    reconcileVisitors();
+    inspectPanel.refresh();
+    commentDialog.refresh();
+  });
+  guestbook.subscribe((entries) => dressed.guestbook.redraw(entries));
+  const syncAll = () => { comments.sync(); guestbook.sync(); };
+  syncAll();
+  setInterval(() => document.visibilityState === "visible" && syncAll(), 45e3);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncAll());
 
   const dialogue = createDialogue({
     onClose: () => endTalk({ relock: true }),

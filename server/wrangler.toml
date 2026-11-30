@@ -1,0 +1,19 @@
+# API publique du musée (commentaires + visiteurs, livre d'or).
+# Déploiement : voir server/README.md
+name = "musee-api"
+main = "src/worker.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://musee.manech.fun,http://localhost:5173,http://127.0.0.1:5173"
+WORKS = "ou-est-mon-livre,smartline,biblio-b1"
+
+# Créée par `wrangler d1 create musee` : remplacer database_id par l'identifiant affiché.
+[[d1_databases]]
+binding = "DB"
+database_name = "musee"
+database_id = "3a43b4da-ffea-4f2d-9d59-bf7c49f7c17a"
+
+# Secrets (jamais dans ce fichier) :
+#   wrangler secret put SALT          -> chaîne aléatoire, sale les empreintes d'IP
+#   wrangler secret put ADMIN_TOKEN   -> facultatif, permet de masquer n'importe quel message
