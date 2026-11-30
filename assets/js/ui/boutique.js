@@ -18,6 +18,7 @@ const INKS = ["#2B1B17", "#6B1E2E", "#3D4F43", "#5A3E26"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 import { escapeHTML as esc, cleanName, cleanText, honeypotHTML, isEmail, looksLikeLink, spamGuard } from "../core/security.js";
 import { guestbook } from "../data/guestbook.js";
+import { moi } from "../data/moi.js";
 
 function dialog(id, label, cls, body) {
   const el = document.createElement("div");
@@ -164,7 +165,7 @@ export function createBoutique({ onClose, onGuestbook }) {
       <label class="ecrire__text"><span class="sr-only">${L("Votre mot", "Your note")}</span>
         <textarea name="text" maxlength="220" rows="6" placeholder="${L("Votre mot, à l'encre…", "Your note, in ink…")}" required></textarea></label>
       <p class="ecrire__err" data-err="text" aria-live="polite"></p>
-      <label class="ecrire__sign"><span>${L("Signé", "Signed")}</span><input name="name" maxlength="40" autocomplete="name" required></label>
+      <label class="ecrire__sign"><span>${L("Signé", "Signed")}</span><input name="name" maxlength="40" value="${esc(moi.name)}" readonly tabindex="-1" title="${L("Votre pseudo, choisi à l'entrée du musée", "Your nickname, chosen at the museum entrance")}"></label>
       <p class="ecrire__err" data-err="name" aria-live="polite"></p>
       <label class="ecrire__send"><input type="checkbox" name="send"><span>${L("M'envoyer aussi ce mot par courriel", "Also send me this note by email")}</span></label>
       <button class="btn btn--primary ecrire__btn" type="submit">${icons.livre}${L("Signer le livre", "Sign the book")}</button>
@@ -314,7 +315,8 @@ export function createBoutique({ onClose, onGuestbook }) {
     e.preventDefault();
     const f = e.currentTarget;
     if (f.dataset.busy) return;
-    const name = cleanName(f.elements.name.value);
+    // signé du pseudo choisi à l'entrée (data/moi.js)
+    const name = cleanName(moi.name);
     const text = cleanText(f.elements.text.value, 220);
     const errs = {
       name: name.length >= 2 ? "" : L("Signez de deux lettres au moins.", "Sign with at least two letters."),

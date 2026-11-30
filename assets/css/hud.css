@@ -203,3 +203,57 @@
 @keyframes sheep-pulse { 30% { transform: scale(1.25); border-color: var(--c-gold); color: var(--c-gold); } }
 @media (prefers-reduced-motion: reduce) { .hud-sheep.is-pulse { animation: none; } }
 .hud-btn--lang { width: auto; min-width: 48px; padding: 0 12px; font: 700 .875rem var(--font-body); letter-spacing: .06em; }
+
+/* Visite en direct : pastille « n en ligne », sous le compteur des moutons */
+.hud-online {
+  position: fixed; top: calc(var(--s-5) + 90px); right: var(--s-5); z-index: 12;
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px;
+  font-size: .8125rem; color: var(--c-dark-text); background: rgba(30, 21, 18, .55);
+  border: 1px solid rgba(201, 162, 75, .25); border-radius: 999px; opacity: .8;
+}
+.hud-online i { width: 7px; height: 7px; border-radius: 50%; background: #6F9A76; box-shadow: 0 0 0 3px rgba(111, 154, 118, .25); }
+.hud:not(.is-live) .hud-online { display: none; }
+
+/* Billet d'entrée (écran d'accueil) : pseudo, personnage, visite en ligne */
+.start.has-entree { overflow-y: auto; grid-template-columns: minmax(0, 560px) minmax(0, 440px); gap: var(--s-6); justify-content: center; align-content: center; }
+.entree {
+  display: grid; gap: var(--s-3); padding: 26px 26px 22px; text-align: left; color: var(--c-text, #2B1B17);
+  background: linear-gradient(180deg, #FFFCF4, #F3EBDD); border-radius: 4px;
+  box-shadow: inset 0 0 0 8px #FFFCF4, inset 0 0 0 9px rgba(201, 162, 75, .7), 0 30px 80px rgba(0, 0, 0, .45);
+  transition: opacity 500ms, transform 500ms var(--ease-out);
+}
+.entree.is-sent { opacity: 0; transform: translateY(8px); pointer-events: none; }
+.entree__kicker { margin: 0; font: italic 400 1.0625rem var(--font-display); color: var(--c-accent, #6B1E2E); }
+.entree .field { display: grid; gap: 4px; }
+.entree .field label, .entree__avatar legend { font: 600 .8125rem var(--font-body); }
+.entree input[name=pseudo] { min-height: 44px; padding: 0 12px; font: 500 1rem var(--font-body); border: 1px solid rgba(43, 27, 23, .25); border-radius: 3px; background: #FFFCF4; color: inherit; }
+.entree input[name=pseudo]:focus-visible { outline: 2px solid var(--c-accent, #6B1E2E); outline-offset: 1px; }
+.entree .field__error { margin: 0; min-height: 1em; font-size: .75rem; color: var(--c-accent, #6B1E2E); }
+.entree__avatar { margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-2); }
+.entree__online { display: flex; gap: 10px; align-items: flex-start; font-size: .8125rem; line-height: 1.4; color: #5A4A42; cursor: pointer; }
+.entree__online input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--c-accent, #6B1E2E); flex: none; }
+.entree__go { justify-content: center; width: 100%; }
+.entree__go:disabled { cursor: progress; }
+.entree .avatar { display: grid; grid-template-columns: 130px 1fr; gap: var(--s-3); align-items: start; }
+.entree .avatar__preview { width: 130px; height: 174px; }
+.entree .avatar__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.entree .avatar__choice { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 5px; gap: 4px; }
+.entree .avatar__thumb { width: 46px; height: 62px; }
+.entree .avatar__name { font-size: .6875rem; }
+.entree .avatar:not(.is-ready) .avatar__thumb { animation: thumb-wait 1.2s ease-in-out infinite alternate; }
+@keyframes thumb-wait { from { opacity: .45; } to { opacity: .9; } }
+@media (max-width: 980px) {
+  .start.has-entree { grid-template-columns: minmax(0, 520px); align-content: start; padding-top: var(--s-5); }
+  .start.has-entree .start__temple { width: min(150px, 40vw); }
+  .start.has-entree .start__title { font-size: clamp(2.2rem, 9vw, 3.4rem); }
+  .start.has-entree .start__how { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .entree .avatar:not(.is-ready) .avatar__thumb { animation: none; } }
+@media (max-width: 520px) {
+  .entree { padding: 22px 18px 18px; }
+  .entree .avatar { grid-template-columns: 1fr; justify-items: center; }
+  .entree .avatar__preview { width: 120px; height: 160px; }
+  .entree .avatar__choices { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .entree .avatar__choice { padding: 4px 2px; }
+  .entree .avatar__name { font-size: .625rem; line-height: 1.2; hyphens: auto; }
+}

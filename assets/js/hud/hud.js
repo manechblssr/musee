@@ -18,6 +18,7 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
     </div>
     <div class="hud-cross" aria-hidden="true"></div>
     <p class="hud-hint" data-hint aria-live="polite"></p>
+    <p class="hud-online mono" data-online hidden title="${L("Visiteurs connectés en même temps que vous", "Visitors connected at the same time as you")}"><i aria-hidden="true"></i><span data-online-n>1</span>&nbsp;${L("en ligne", "online")}</p>
     <p class="hud-sheep mono" data-sheep aria-live="polite" title="${L("Moutons dorés trouvés", "Golden sheep found")}">${icons.sheep}<span data-sheep-n>0</span><span class="hud-sheep__of">/ 10</span></p>
     <button class="hud-time" data-act="cycle" aria-label="${L("Cycle du jour : changer d'aperçu", "Daylight cycle: change preview")}">
       <span class="hud-time__icon" data-time-icon aria-hidden="true"></span>
@@ -215,6 +216,12 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       b.innerHTML = muted ? icons.mute : icons.sound;
       b.setAttribute("aria-pressed", String(muted));
       b.setAttribute("aria-label", muted ? L("Rétablir le son", "Turn sound on") : L("Couper le son", "Mute sound"));
+    },
+    /** Pastille « n en ligne » (vous compris) ; masquée hors ligne. */
+    setOnline(n, connected = true) {
+      const el = $("[data-online]");
+      el.hidden = !connected;
+      el.querySelector("[data-online-n]").textContent = String(n);
     },
     /** Compteur discret des moutons dorés ; une pulsation à chaque trouvaille. */
     setSheep(count, total, pulse = false) {

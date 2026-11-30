@@ -14,6 +14,15 @@ binding = "DB"
 database_name = "musee"
 database_id = "3a43b4da-ffea-4f2d-9d59-bf7c49f7c17a"
 
+# Visite en direct : une salle partagée (Durable Object SQLite, WebSockets en hibernation)
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveRoom"]
+
 # Secrets (jamais dans ce fichier) :
 #   wrangler secret put SALT          -> chaîne aléatoire, sale les empreintes d'IP
 #   wrangler secret put ADMIN_TOKEN   -> facultatif, permet de masquer n'importe quel message

@@ -29,7 +29,7 @@ const LOOKS = {
   V_White: ["#FAF5EC", "#F3EBDD"],
 };
 const RADIUS = 0.3;
-const MAX_VISIBLE = 64;
+const MAX_VISIBLE = 96;
 const JOINTS = ["hips", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"];
 
 function blobTexture() {
@@ -268,13 +268,12 @@ export async function createVisitors({ scene, world, colliders }) {
     return q;
   }
 
-  /* Création d'un visiteur ------------------------------------------------- */
-  function spawn(comment, { enter = false } = {}) {
-    const a = art.get(comment.work);
-    if (!a) return null;
-    const { rand, look, index } = dress(comment.seed || 1, comment.model);
-    // le personnage choisi dans le formulaire (ou tiré au sort pour les anciens commentaires) ;
-    // le clone ne sert que de squelette
+  /**
+   * Corps d'un visiteur : le personnage choisi (ou tiré au sort pour les anciens commentaires), sa tenue,
+   * sa carrure. Le clone ne sert que de squelette : le rendu passe par les maillages instanciés.
+   */
+  function body(seed, chosen) {
+    const { rand, look, index } = dress(seed, chosen);
     const model = models[index];
     const root = model.template.clone(true);
     const parts = {};
@@ -293,10 +292,85 @@ export async function createVisitors({ scene, world, colliders }) {
     root.scale.set(height * girth, height, height * girth);
     const holder = new THREE.Group();
     holder.add(root);
+    group.add(holder);
+    return { rand, holder, root, parts, meshes, colors, model };
+  }
+
+  /* Visiteurs en direct (autres personnes connectées) ------------------------ */
+  const remotes = new Map();
+  /** Étiquette discrète au-dessus de la tête : pseudo sur pastille sombre, masquée par les murs. */
+  function labelSprite(name) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 64;
+    const g = c.getContext("2d");
+    g.font = "600 28px Inter, system-ui, sans-serif";
+    const text = name.length > 18 ? `${name.slice(0, 17)}…` : name;
+    const w = Math.min(248, g.measureText(text).width + 36);
+    g.fillStyle = "rgba(30, 21, 18, 0.72)";
+    g.beginPath();
+    g.roundRect((256 - w) / 2, 10, w, 44, 22);
+    g.fill();
+    g.strokeStyle = "rgba(201, 162, 75, 0.7)";
+    g.lineWidth = 2;
+    g.stroke();
+    g.fillStyle = "#FAF5EC";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 128, 33);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sprite.scale.set(0.84, 0.21, 1);
+    sprite.position.y = 2.12;
+    sprite.renderOrder = 2;
+    return sprite;
+  }
+  function addRemote(p) {
+    removeRemote(p.id);
+    const b = body(Number(p.seed) >>> 0 || 1, p.model);
+    const label = labelSprite(String(p.name || "Visiteur"));
+    b.holder.add(label);
+    const r = {
+      ...b, id: p.id, name: p.name, label, remote: true, shown: false,
+      x: +p.x || 0, z: +p.z || 0, yaw: +p.y || 0, tx: +p.x || 0, tz: +p.z || 0, ty: +p.y || 0, m: p.m ? 1 : 0,
+      mode: "observe", phase: b.rand() * 6, thinker: false, seen: performance.now(),
+    };
+    remotes.set(p.id, r);
+    return r;
+  }
+  function removeRemote(id) {
+    const r = remotes.get(id);
+    if (!r) return;
+    group.remove(r.holder);
+    r.label.material.map.dispose();
+    r.label.material.dispose();
+    remotes.delete(id);
+  }
+  function stepRemote(r, dt) {
+    const k = 1 - Math.exp(-dt * 9);
+    const px = r.x, pz = r.z;
+    // un saut de plus de 6 m (téléportation par la carte) n'est pas interpolé
+    if (Math.hypot(r.tx - r.x, r.tz - r.z) > 6) { r.x = r.tx; r.z = r.tz; }
+    r.x += (r.tx - r.x) * k;
+    r.z += (r.tz - r.z) * k;
+    r.yaw += angleTo(r.yaw, r.ty) * k;
+    const speed = Math.hypot(r.x - px, r.z - pz) / Math.max(dt, 1e-3);
+    r.mode = r.m || speed > 0.25 ? "walk" : "observe";
+    if (r.mode === "walk") r.phase += dt * Math.max(speed, 0.9) * 5.2;
+    r.holder.position.set(r.x, 0, r.z);
+    r.holder.rotation.y = r.yaw;
+    r.root.position.y = r.mode === "walk" ? Math.abs(Math.sin(r.phase)) * 0.028 : 0;
+  }
+
+  /* Création d'un visiteur ------------------------------------------------- */
+  function spawn(comment, { enter = false } = {}) {
+    const a = art.get(comment.work);
+    if (!a) return null;
+    const { rand, holder, root, parts, meshes, colors, model } = body(comment.seed || 1, comment.model);
     const proxy = new THREE.Mesh(proxyGeo, proxyMat);
     proxy.name = `NPC_${comment.id}`;
     holder.add(proxy);
-    group.add(holder);
 
     const room = rooms.get(a.room);
     const npc = {
@@ -493,6 +567,24 @@ export async function createVisitors({ scene, world, colliders }) {
       list.forEach((c) => spawn(c));
     },
     modelCount: models.length,
+    /** Visiteurs connectés en direct : arrivée, déplacement (cible réseau), départ. */
+    live: {
+      add: (p) => addRemote(p),
+      move(d) {
+        const r = remotes.get(d.id);
+        if (!r) return;
+        r.tx = +d.x || 0;
+        r.tz = +d.z || 0;
+        r.ty = +d.y || 0;
+        r.m = d.m ? 1 : 0;
+        r.seen = performance.now();
+      },
+      remove: (id) => removeRemote(id),
+      clear() { for (const id of [...remotes.keys()]) removeRemote(id); },
+      get count() { return remotes.size; },
+      /** Diagnostic : positions affichées et cibles reçues. */
+      list: () => [...remotes.values()].map((r) => ({ id: r.id, name: r.name, x: +r.x.toFixed(2), z: +r.z.toFixed(2), tx: r.tx, tz: r.tz, mode: r.mode, shown: r.shown })),
+    },
     /** File d'attente de `count` personnes devant l'entrée (groupe à ajouter à la scène). */
     queue: (count, max) => buildQueue(count, max),
     /**
@@ -563,6 +655,23 @@ export async function createVisitors({ scene, world, colliders }) {
           npc.model.batches[j].im.setColorAt(mk, npc.colors[j]);
         });
         blobs.setMatrixAt(k, blobMatrix.makeTranslation(npc.x, 0.012, npc.z));
+        k++;
+      }
+      // visiteurs en direct : position du réseau lissée, marche tant qu'ils avancent
+      for (const r of remotes.values()) {
+        stepRemote(r, dt);
+        const mk = r.model.k;
+        r.shown = k < MAX_VISIBLE && mk < MAX_VISIBLE && Math.hypot(player.x - r.x, player.z - r.z) < 40;
+        r.holder.visible = r.shown;
+        if (!r.shown) continue;
+        r.model.k++;
+        applyPose(r, targetPose(r, t, 0, 0), dt);
+        r.holder.updateMatrixWorld(true);
+        r.meshes.forEach((m, j) => {
+          r.model.batches[j].im.setMatrixAt(mk, m.matrixWorld);
+          r.model.batches[j].im.setColorAt(mk, r.colors[j]);
+        });
+        blobs.setMatrixAt(k, blobMatrix.makeTranslation(r.x, 0.012, r.z));
         k++;
       }
       for (const m of models) {

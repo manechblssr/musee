@@ -25,6 +25,9 @@ import { comments } from "./data/comments.js";
 import { createBoutique, loadGuestbook } from "./ui/boutique.js";
 import { guestbook } from "./data/guestbook.js";
 import { visitCount } from "./data/visits.js";
+import { moi } from "./data/moi.js";
+import { createEntrance } from "./ui/entrance.js";
+import { createLive } from "./core/live.js";
 import { loadFonts } from "./core/canvas.js";
 import { exhibitById, exhibitsInRoom } from "./data/collection.js";
 import { roomOrder } from "./data/rooms.js";
@@ -51,6 +54,10 @@ async function boot() {
   }
   // nombre de visiteurs du site (file d'attente devant le musée), demandé pendant le chargement
   const visitsP = visitCount();
+  // billet d'entrée (pseudo, personnage, visite en ligne), rempli pendant le chargement ;
+  // pas de billet quand on reprend la visite après un changement de langue
+  const resuming = (() => { try { return Boolean(sessionStorage.getItem("musee:reprise")); } catch { return false; } })();
+  const entrance = resuming ? null : createEntrance();
 
   /* Rendu ----------------------------------------------------------------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -155,6 +162,7 @@ async function boot() {
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
   const visitors = await createVisitors({ scene, world, colliders: world.colliders });
+  entrance?.attach(visitors.figure);
   // la file d'attente sur le parvis : une personne par visiteur du site, vue pendant l'arrivée
   const queue = visitors.queue(await visitsP, coarse ? 180 : 500);
   scene.add(queue);
@@ -186,8 +194,6 @@ async function boot() {
   }
 
   const commentDialog = createCommentDialog({
-    figure: visitors.figure,
-    modelCount: visitors.modelCount,
     onClose: () => {},
     onRemoved: (id) => {
       dropNpc(id);
@@ -474,6 +480,38 @@ async function boot() {
   renderer.render(scene, camera);
   hud.progress(1);
   hud.ready();
+  entrance?.ready();
+
+  /* Visite en direct : les autres personnes connectées, avec leur personnage et leur pseudo ---- */
+  let live = null;
+  const showOnline = () => hud.setOnline(visitors.live.count + 1, true);
+  function startLive() {
+    const me = moi.get();
+    if (live || !me.online) return;
+    live = createLive({
+      profile: { name: moi.name, model: me.model, seed: me.seed },
+      onWelcome: (d) => {
+        visitors.live.clear();
+        d.peers.forEach((p) => visitors.live.add(p));
+        showOnline();
+      },
+      onJoin: (p) => {
+        visitors.live.add(p);
+        showOnline();
+        hud.toast(L(`${p.name} entre dans le musée`, `${p.name} enters the museum`));
+      },
+      onMove: (d) => visitors.live.move(d),
+      onLeave: (id) => { visitors.live.remove(id); showOnline(); },
+      onStatus: (s) => {
+        if (s === "online") return;
+        visitors.live.clear();
+        hud.setOnline(0, false);
+        if (s === "full") hud.toast(L("Le musée en ligne est complet : visite en solo", "The online museum is full: solo visit"));
+      },
+    });
+  }
+  const liveLast = { x: NaN, z: NaN };
+  const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   /* Arrivée : portes, travelling, flash blanc, Hall ----------------------- */
   const intro = createIntro({
@@ -490,6 +528,7 @@ async function boot() {
     onGesture: () => { if (!coarse) controls.lock(); },
     onCut: () => {
       queue.visible = false; // dehors : plus visible une fois dans le Hall
+      startLive();
       controls.teleport(spawn.pos[0], spawn.pos[2], spawn.yaw);
       controls.update(0.016);
       renderer.shadowMap.needsUpdate = true;
@@ -505,8 +544,10 @@ async function boot() {
     controls.update(0.016);
     hud.reveal();
     hud.enter();
+    startLive();
   } else {
-    intro.start();
+    // l'arrivée part quand le visiteur a validé son billet
+    (entrance ? entrance.done : Promise.resolve()).then(() => intro.start());
   }
   hud.requestLang = () => {
     const st = controls.state;
@@ -558,6 +599,13 @@ async function boot() {
     }
     interaction.update(started && !interaction.inspecting && !boutique.isOpen && !hud.mapOpen && !visitors.talking && !commentDialog.isOpen);
     visitors.update(dt, time, camera, currentRoom);
+    // ma position pour les autres visiteurs (le personnage regarde là où regarde la caméra)
+    if (live && started) {
+      const moving = Math.hypot(s.x - liveLast.x, s.z - liveLast.z) > 0.004;
+      liveLast.x = s.x;
+      liveLast.z = s.z;
+      live.update(performance.now(), s.x, s.z, wrapAngle(s.yaw + Math.PI), moving);
+    }
     hunt.update(dt);
     // son : écoute à la caméra, pas selon la distance marchée, réverbération de la salle
     const moved = started && !interaction.inspecting ? Math.hypot(camera.position.x - lastEar.x, camera.position.z - lastEar.z) : 0;

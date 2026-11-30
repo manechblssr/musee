@@ -142,6 +142,16 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
 - **Mise en ligne** : `node tools/version.mjs` avant chaque envoi. Il ajoute l'empreinte de chaque module et
   feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
   recalcule l'empreinte CSP.
+- **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son personnage et
+  sa tenue (aperçu 3D), et la visite en ligne. « Entrer dans le musée » lance l'arrivée. Le choix est gardé sur
+  l'appareil (`data/moi.js`) et signe automatiquement les commentaires (le PNJ prend ce personnage) et le livre
+  d'or.
+- **Visite en direct** : WebSocket vers une salle partagée (Durable Object `LiveRoom` de l'API). Chacun envoie
+  sa position environ 10 fois par seconde quand il bouge. Les autres apparaissent avec leur personnage, marchent
+  tant qu'ils avancent et portent une étiquette discrète (pseudo) masquée par les murs. Ils disparaissent à la
+  déconnexion. Le serveur nettoie les pseudos, borne les positions, limite le débit (au-delà de 60 messages par
+  seconde, la connexion est fermée) et accepte 40 visiteurs simultanés. La pastille « n en ligne » s'affiche dans
+  le HUD.
 - **Choix du visiteur** : le formulaire de commentaire propose les quatre personnages (vignettes rendues dans la
   tenue courante) et un aperçu 3D qui tourne. « Autre tenue » tire une autre graine. Le visiteur qui entre dans
   la salle est exactement celui de l'aperçu (même modèle, même tenue, même carrure).

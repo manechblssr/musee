@@ -210,3 +210,6 @@
   .avatar__choice { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .avatar__name { font-size: .75rem; }
 }
+
+.comment-as { margin: 0; font-size: .875rem; color: var(--c-muted); }
+.comment-as strong { color: var(--c-accent); }

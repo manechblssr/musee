@@ -1,0 +1,79 @@
+/**
+ * Billet d'entrée, sur l'écran d'accueil : pseudo, personnage, tenue, visite en ligne.
+ * Se remplit pendant le chargement ; « Entrer dans le musée » lance l'arrivée (et sert de premier geste
+ * pour le son et le verrouillage de la souris). Le choix est gardé (data/moi.js) et prérempli ensuite.
+ */
+import { L } from "../core/i18n.js";
+import { cleanName, looksLikeLink } from "../core/security.js";
+import { moi } from "../data/moi.js";
+import { createAvatarPicker } from "./avatar-picker.js";
+
+export function createEntrance({ modelCount = 4 } = {}) {
+  const start = document.querySelector("[data-start]");
+  const me = moi.get();
+  const form = document.createElement("form");
+  form.className = "entree";
+  form.noValidate = true;
+  form.innerHTML = `
+    <p class="entree__kicker">${L("Votre billet d'entrée", "Your entry ticket")}</p>
+    <div class="field">
+      <label for="entree-pseudo">${L("Votre pseudo", "Your nickname")}</label>
+      <input id="entree-pseudo" name="pseudo" maxlength="24" autocomplete="nickname" placeholder="${L("Visiteur", "Visitor")}" value="">
+      <p class="field__error" aria-live="polite"></p>
+    </div>
+    <fieldset class="entree__avatar"><legend>${L("Votre personnage", "Your character")}</legend><div data-avatar></div></fieldset>
+    <label class="entree__online"><input type="checkbox" name="online"><span>${L("Visite en ligne : voir les autres visiteurs en direct (ils verront votre pseudo et votre personnage)", "Online visit: see other visitors live (they will see your nickname and character)")}</span></label>
+    <button class="btn btn--primary entree__go" type="submit" disabled>${L("Chargement du musée…", "Loading the museum…")}</button>`;
+  form.elements.pseudo.value = me.name;
+  form.elements.online.checked = me.online;
+  start.append(form);
+  start.classList.add("has-entree");
+
+  const picker = createAvatarPicker(form.querySelector("[data-avatar]"), {
+    model: me.model, seed: me.seed, modelCount, randomSeed: moi.randomSeed,
+  });
+
+  let resolve;
+  const done = new Promise((r) => (resolve = r));
+  const err = form.querySelector(".field__error");
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const go = form.querySelector(".entree__go");
+    if (go.disabled) return;
+    const raw = form.elements.pseudo.value;
+    const name = cleanName(raw).slice(0, 24);
+    const msg = raw.trim() && name.length < 2 ? L("Deux caractères au moins, ou laissez vide.", "At least two characters, or leave it empty.")
+      : looksLikeLink(name) ? L("Pas de lien dans le pseudo.", "No links in the nickname.") : "";
+    err.textContent = msg;
+    form.elements.pseudo.setAttribute("aria-invalid", String(Boolean(msg)));
+    if (msg) return form.elements.pseudo.focus();
+    const { model, seed } = picker.value;
+    const profile = moi.set({ name, model, seed, online: form.elements.online.checked });
+    go.disabled = true;
+    form.classList.add("is-sent");
+    picker.destroy();
+    resolve(profile);
+  });
+
+  return {
+    /** Modèles chargés : l'aperçu 3D et les portraits apparaissent. */
+    attach: (figure) => picker.attach(figure),
+    /** Musée prêt : le bouton d'entrée s'active. */
+    ready() {
+      const go = form.querySelector(".entree__go");
+      go.disabled = false;
+      go.textContent = L("Entrer dans le musée", "Enter the museum");
+      if (!form.elements.pseudo.value) form.elements.pseudo.focus({ preventScroll: true });
+      else go.focus({ preventScroll: true });
+    },
+    /** Reprise après changement de langue : pas de billet à remplir. */
+    skip() {
+      picker.destroy();
+      form.remove();
+      start.classList.remove("has-entree");
+      resolve(moi.get());
+    },
+    done,
+  };
+}

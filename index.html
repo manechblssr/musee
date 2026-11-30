@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EPLXXsqsdOzZu8o3Pqr7U0/sD43pKE2CdQYiT8GNTh4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev http://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ft9o29s1QV6udB1IrRXZ0rtbycrIDA/ibvz5c6/42I8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech, développement web &amp; mobile — Le musée</title>
@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
   <link rel="stylesheet" href="assets/css/base.css?v=31a9d59d02">
-  <link rel="stylesheet" href="assets/css/hud.css?v=9775489356">
-  <link rel="stylesheet" href="assets/css/panels.css?v=4d33a047ad">
+  <link rel="stylesheet" href="assets/css/hud.css?v=dd3a66648f">
+  <link rel="stylesheet" href="assets/css/panels.css?v=b2175fd534">
   <link rel="stylesheet" href="assets/css/boutique.css?v=26111aa581">
   <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
   <script type="importmap">
@@ -31,6 +31,7 @@
         "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=c9ae2f67b4",
         "./assets/js/core/i18n.js": "./assets/js/core/i18n.js?v=3e210ef590",
         "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=5b8828bd11",
+        "./assets/js/core/live.js": "./assets/js/core/live.js?v=91dadff8f9",
         "./assets/js/core/motion.js": "./assets/js/core/motion.js?v=f46fe67232",
         "./assets/js/core/security.js": "./assets/js/core/security.js?v=42c8cbab05",
         "./assets/js/core/sound.js": "./assets/js/core/sound.js?v=d8b01c480a",
@@ -40,16 +41,19 @@
         "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=a75f63db9e",
         "./assets/js/data/en.js": "./assets/js/data/en.js?v=654f8df14c",
         "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=ff80ab1103",
+        "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=9c26626620",
         "./assets/js/data/profile.js": "./assets/js/data/profile.js?v=574e478d40",
         "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=966fd8a0ec",
         "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=d36833bc33",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
-        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=3ce3c9b746",
+        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=296a588812",
         "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=d283c123a9",
         "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=47741a3721",
-        "./assets/js/ui/boutique.js": "./assets/js/ui/boutique.js?v=c2d5cbe2cb",
-        "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=bf23ffc892",
+        "./assets/js/ui/avatar-picker.js": "./assets/js/ui/avatar-picker.js?v=ef7f3b29a5",
+        "./assets/js/ui/boutique.js": "./assets/js/ui/boutique.js?v=36dd1609f2",
+        "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=6c9eb85e67",
         "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=b94a176834",
+        "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=091d73ee0a",
         "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=b114b4377b",
         "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=e3f9b85b63",
         "./assets/js/world/content.js": "./assets/js/world/content.js?v=c886e02f77",
@@ -60,11 +64,11 @@
         "./assets/js/world/moutons.js": "./assets/js/world/moutons.js?v=9b3477ea6c",
         "./assets/js/world/museum.js": "./assets/js/world/museum.js?v=e6e48ea5aa",
         "./assets/js/world/paintings.js": "./assets/js/world/paintings.js?v=6adc9a70d6",
-        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=93f0b56dd8"
+        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=ab7dad75c4"
       }
     }
   </script>
-  <script type="module" src="assets/js/main.js?v=32d2d99c0d"></script>
+  <script type="module" src="assets/js/main.js?v=01e80c9270"></script>
 </head>
 <body>
   <a class="skip-link" href="#texte">Aller à la version texte</a>

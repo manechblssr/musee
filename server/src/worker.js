@@ -187,6 +187,99 @@ async function remove(env, table, id, request) {
   return { removed: id };
 }
 
+/* Visite en direct : une salle partagée (Durable Object + WebSockets en hibernation) -------------
+ * Protocole JSON, messages courts :
+ *   client -> { t: "hello", name, model, seed }       une fois, à l'entrée dans le musée
+ *   client -> { t: "p", x, z, y, m }                  position, cap (yaw), en marche (0/1)
+ *   serveur -> { t: "welcome", id, peers: [...] }     soi-même + visiteurs déjà présents
+ *   serveur -> { t: "join", p } / { t: "p", id, x, z, y, m } / { t: "leave", id } / { t: "full" }
+ * Le serveur nettoie le pseudo, borne positions et angles, limite le débit de chaque connexion
+ * (au-delà, messages ignorés puis connexion fermée) et plafonne le nombre de visiteurs simultanés.
+ */
+const LIVE_MAX = 40;          // visiteurs connectés en même temps
+const LIVE_RATE = 20;         // messages par seconde tolérés (le client en envoie ~10)
+const LIVE_KICK = 60;         // au-delà : connexion fermée
+const LIVE_MSG_MAX = 256;     // octets par message
+const finite = (v, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : 0);
+const round2 = (v) => Math.round(v * 100) / 100;
+
+export class LiveRoom {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch() {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ id: randomToken(6).replace(/[-_]/g, "x"), joined: false, n: 0, w: Date.now() });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  joined(except) {
+    return this.ctx.getWebSockets().filter((ws) => ws !== except && ws.deserializeAttachment()?.joined);
+  }
+
+  broadcast(data, except) {
+    const msg = JSON.stringify(data);
+    for (const ws of this.joined(except)) {
+      try { ws.send(msg); } catch { /* connexion déjà fermée */ }
+    }
+  }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== "string" || raw.length > LIVE_MSG_MAX) return ws.close(1009, "message");
+    const a = ws.deserializeAttachment();
+    const now = Date.now();
+    if (now - a.w >= 1000) { a.w = now; a.n = 0; }
+    a.n++;
+    if (a.n > LIVE_KICK) return ws.close(1008, "debit");
+    if (a.n > LIVE_RATE) return ws.serializeAttachment(a);
+    let d;
+    try { d = JSON.parse(raw); } catch { return; }
+    if (!d || typeof d !== "object") return;
+
+    if (d.t === "hello" && !a.joined) {
+      if (this.joined(ws).length >= LIVE_MAX) {
+        ws.send(JSON.stringify({ t: "full" }));
+        return ws.close(1013, "complet");
+      }
+      let name = cleanName(d.name);
+      if (name.length < 2 || URL_LIKE.test(name)) name = "Visiteur";
+      const model = Number.isInteger(d.model) && d.model >= 0 && d.model < MODELS ? d.model : 0;
+      Object.assign(a, { joined: true, name, model, seed: Number(d.seed) >>> 0, x: 0, z: 0, y: 0, m: 0 });
+      ws.serializeAttachment(a);
+      const peers = this.joined(ws).map((o) => pub(o.deserializeAttachment()));
+      ws.send(JSON.stringify({ t: "welcome", id: a.id, name, peers }));
+      this.broadcast({ t: "join", p: pub(a) }, ws);
+      return;
+    }
+    if (d.t === "p" && a.joined) {
+      a.x = round2(finite(d.x, -120, 120));
+      a.z = round2(finite(d.z, -120, 120));
+      a.y = round2(finite(d.y, -100, 100));
+      a.m = d.m ? 1 : 0;
+      ws.serializeAttachment(a);
+      this.broadcast({ t: "p", id: a.id, x: a.x, z: a.z, y: a.y, m: a.m }, ws);
+      return;
+    }
+    ws.serializeAttachment(a);
+  }
+
+  leave(ws) {
+    const a = ws.deserializeAttachment();
+    if (a?.joined) {
+      a.joined = false;
+      try { ws.serializeAttachment(a); } catch { /* fermée */ }
+      this.broadcast({ t: "leave", id: a.id }, ws);
+    }
+  }
+  async webSocketClose(ws) { this.leave(ws); }
+  async webSocketError(ws) { this.leave(ws); }
+}
+const pub = (a) => ({ id: a.id, name: a.name, model: a.model, seed: a.seed, x: a.x, z: a.z, y: a.y, m: a.m });
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -195,6 +288,12 @@ export default {
     try {
       if (request.method === "OPTIONS") return new Response(null, { status: cors.ok ? 204 : 403, headers: cors.h });
       const path = url.pathname.replace(/\/+$/, "");
+      // visite en direct : WebSocket vers la salle partagée, depuis le site seulement
+      if (path === "/live") {
+        if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") throw new HttpError(426, "upgrade", "WebSocket attendu.");
+        if (!cors.ok) throw new HttpError(403, "origin", "Origine non autorisée.");
+        return env.LIVE.get(env.LIVE.idFromName("musee")).fetch(request);
+      }
       if (request.method === "GET" && path === "/comments") return json({ comments: await listComments(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       if (request.method === "GET" && path === "/guestbook") return json({ entries: await listGuestbook(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       if (request.method === "GET" && path === "/visits") return json({ count: await visitCount(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=30" });

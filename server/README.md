@@ -11,6 +11,7 @@ Cloudflare Worker + base D1 : tous les visiteurs voient les commentaires publié
 | `POST /comments` | publie `{ work, name, text, model, seed, elapsed, site }`, renvoie l'entrée et un jeton de suppression |
 | `DELETE /comments/:id` | retrait par l'auteur (en-tête `X-Delete-Token`) ou l'administrateur |
 | `GET /guestbook`, `POST /guestbook`, `DELETE /guestbook/:id` | même chose pour le livre d'or (60 mots) |
+| `GET /live` (WebSocket) | visite en direct : salle partagée `LiveRoom` (Durable Object), positions des visiteurs connectés |
 | `GET /visits`, `POST /visits` | nombre de visiteurs uniques (empreinte d'IP salée), qui règle la longueur de la file d'attente devant le musée |
 
 Sécurité, toute refaite côté serveur :
