@@ -43,6 +43,8 @@ export const api = {
   comments: () => call("/comments").then((d) => (Array.isArray(d.comments) ? d.comments : [])),
   postComment: (body) => call("/comments", { method: "POST", body }),
   deleteComment: (id, token) => call(`/comments/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  /** Le serveur reconnaît-il le créateur (par son adresse, gardée côté serveur) ? Oui ou non seulement. */
+  whoami: (timeout = 2500) => call("/whoami", { timeout }).then((d) => d.owner === true).catch(() => false),
   visits: () => call("/visits").then((d) => Number(d.count) || 0),
   addVisit: () => call("/visits", { method: "POST" }).then((d) => Number(d.count) || 0),
   guestbook: () => call("/guestbook").then((d) => (Array.isArray(d.entries) ? d.entries : [])),

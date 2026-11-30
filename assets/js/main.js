@@ -29,6 +29,7 @@ import { visitCount } from "./data/visits.js";
 import { moi } from "./data/moi.js";
 import { createEntrance } from "./ui/entrance.js";
 import { createLive } from "./core/live.js";
+import { api } from "./core/api.js";
 import { loadFonts } from "./core/canvas.js";
 import { exhibitById, exhibitsInRoom } from "./data/collection.js";
 import { roomOrder } from "./data/rooms.js";
@@ -60,7 +61,12 @@ async function boot() {
   // billet d'entrée (pseudo, personnage, visite en ligne), rempli pendant le chargement ;
   // pas de billet quand on reprend la visite après un changement de langue
   const resuming = (() => { try { return Boolean(sessionStorage.getItem("musee:reprise")); } catch { return false; } })();
-  const entrance = resuming ? null : createEntrance();
+  // le créateur, reconnu par le serveur (son adresse n'est jamais dans le site), entre directement
+  // sous le nom « Manech » avec son personnage exclusif ; les autres remplissent leur billet
+  const entranceP = api.whoami().then((isOwner) => {
+    if (isOwner) { moi.setOwner(); return null; }
+    return resuming ? null : createEntrance();
+  });
 
   /* Rendu ----------------------------------------------------------------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -165,7 +171,7 @@ async function boot() {
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
   const visitors = await createVisitors({ scene, world, colliders: world.colliders });
-  entrance?.attach(visitors.figure);
+  entranceP.then((e) => e?.attach(visitors.figure));
   // la file d'attente sur le parvis : une personne par visiteur du site, vue pendant l'arrivée
   const queue = visitors.queue(await visitsP, coarse ? 180 : 500);
   scene.add(queue);
@@ -483,12 +489,13 @@ async function boot() {
   renderer.render(scene, camera);
   hud.progress(1);
   hud.ready();
-  entrance?.ready();
+  entranceP.then((e) => e?.ready());
 
   /* Visite en direct : les autres personnes connectées, avec leur personnage et leur pseudo ---- */
   let live = null;
   const showOnline = () => hud.setOnline(visitors.live.count + 1, true);
   function startLive() {
+    if (moi.owner && !live) hud.toast(L("Bonjour Manech · connecté en créateur ✦", "Hello Manech · signed in as creator ✦"));
     const me = moi.get();
     if (live || !me.online) return;
     live = createLive({
@@ -550,7 +557,7 @@ async function boot() {
     startLive();
   } else {
     // l'arrivée part quand le visiteur a validé son billet
-    (entrance ? entrance.done : Promise.resolve()).then(() => intro.start());
+    entranceP.then((e) => (e ? e.done : null)).then(() => intro.start());
   }
   hud.requestLang = () => {
     const st = controls.state;

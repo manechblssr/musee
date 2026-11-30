@@ -21,7 +21,39 @@ const LIMITS = {
 const GLOBAL = { max: 120, windowMs: 10 * 60e3 }; // tous visiteurs confondus
 const PER_WORK = 12;       // visiteurs gardés par œuvre (les plus récents)
 const GUESTBOOK_MAX = 60;  // mots affichés dans le livre d'or
-const MODELS = 4;          // visiteur-1..4.glb
+const MODELS = 4;          // visiteur-1..4.glb : personnages ouverts à tous
+// Créateur du musée : reconnu par son adresse IP, gardée côté serveur seulement (variable OWNER_IPS,
+// jamais dans le code ni renvoyée au site). Il entre directement sous le nom « Manech » avec son
+// personnage exclusif (visiteur-5.glb, indice 4), que le serveur refuse à tout autre visiteur.
+const OWNER_NAME = "Manech";
+const OWNER_MODEL = 4;
+const OWNER_SEED = 1;
+
+/**
+ * L'adresse de la requête est-elle celle du créateur ? OWNER_IPS : liste séparée par des virgules ;
+ * une entrée IPv6 peut être un préfixe (« 2a01:e0a:12:3456::/64 ») car l'adresse complète change souvent.
+ */
+function isOwnerIp(env, ip) {
+  const list = String(env.OWNER_IPS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!ip || !list.length) return false;
+  const addr = ip.toLowerCase();
+  const hextets = (v) => {
+    const [head, tail = ""] = v.split("::");
+    const a = head ? head.split(":") : [];
+    const b = tail ? tail.split(":") : [];
+    return [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b].map((h) => parseInt(h || "0", 16));
+  };
+  return list.some((entry) => {
+    if (!entry.includes("/")) return entry === addr;
+    const [net, bits] = entry.split("/");
+    if (!addr.includes(":") || !net.includes(":")) return false;
+    const n = Math.min(128, Number(bits) || 128) / 16;
+    const x = hextets(addr), y = hextets(net);
+    for (let i = 0; i < Math.floor(n); i++) if (x[i] !== y[i]) return false;
+    return true;
+  });
+}
+const requestIp = (request) => request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "";
 const MIN_FILL_MS = 2500;
 const MAX_BODY = 2048;
 
@@ -108,11 +140,15 @@ async function admit(env, author, kind, body) {
   return env.DB.prepare("INSERT INTO hits (author, kind, ts) VALUES (?, ?, ?)").bind(author, kind, now);
 }
 
-function validText(body, { textMax, textMin }) {
-  // pseudo : mêmes règles que le site (assets/js/core/pseudo.js), refus expliqué
-  const check = checkPseudo(body.name);
-  if (!check.ok) throw new HttpError(422, "name", `Pseudo refusé : ${PSEUDO_REASONS[check.reason][0]}`);
-  const name = check.name;
+function validText(body, { textMax, textMin, owner = false }) {
+  // pseudo : mêmes règles que le site (assets/js/core/pseudo.js), refus expliqué ;
+  // « Manech » est un nom réservé, accordé seulement au créateur reconnu par le serveur
+  let name = OWNER_NAME;
+  if (!owner) {
+    const check = checkPseudo(body.name);
+    if (!check.ok) throw new HttpError(422, "name", `Pseudo refusé : ${PSEUDO_REASONS[check.reason][0]}`);
+    name = check.name;
+  }
   const text = cleanText(body.text, textMax);
   if (text.length < textMin) throw new HttpError(422, "text", "Écrivez au moins quelques mots.");
   if (URL_LIKE.test(text) || URL_LIKE.test(name)) throw new HttpError(422, "link", "Les liens ne sont pas acceptés.");
@@ -134,14 +170,15 @@ async function listGuestbook(env) {
   return (results || []).map((r) => ({ id: r.id, name: r.name, text: r.text, date: r.created_at }));
 }
 
-async function postComment(env, author, body) {
+async function postComment(env, author, body, owner) {
   const works = (env.WORKS || "").split(",").map((s) => s.trim());
   const work = String(body.work ?? "");
   if (!works.includes(work)) throw new HttpError(422, "work", "Œuvre inconnue.");
-  const model = Number(body.model);
-  if (!Number.isInteger(model) || model < 0 || model >= MODELS) throw new HttpError(422, "model", "Visiteur inconnu.");
-  const seed = Number(body.seed) >>> 0;
-  const { name, text } = validText(body, { textMax: 280, textMin: 4 });
+  // le créateur signe toujours « Manech » avec son personnage ; ce personnage est refusé à tout autre
+  const model = owner ? OWNER_MODEL : Number(body.model);
+  if (!owner && (!Number.isInteger(model) || model < 0 || model >= MODELS)) throw new HttpError(422, "model", "Visiteur inconnu.");
+  const seed = owner ? OWNER_SEED : Number(body.seed) >>> 0;
+  const { name, text } = validText(owner ? { ...body, name: OWNER_NAME } : body, { textMax: 280, textMin: 4, owner });
   const hit = await admit(env, author, "comment", body);
   const token = randomToken();
   const entry = { id: newId("c"), work, name, text, model, seed, date: new Date().toISOString() };
@@ -153,8 +190,8 @@ async function postComment(env, author, body) {
   return { entry, token };
 }
 
-async function postGuestbook(env, author, body) {
-  const { name, text } = validText(body, { textMax: 220, textMin: 3 });
+async function postGuestbook(env, author, body, owner) {
+  const { name, text } = validText(owner ? { ...body, name: OWNER_NAME } : body, { textMax: 220, textMin: 3, owner });
   const hit = await admit(env, author, "guestbook", body);
   const token = randomToken();
   const entry = { id: newId("g"), name, text, date: new Date().toISOString() };
@@ -213,11 +250,12 @@ export class LiveRoom {
     this.env = env;
   }
 
-  async fetch() {
+  async fetch(request) {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id: randomToken(6).replace(/[-_]/g, "x"), joined: false, n: 0, w: Date.now() });
+    const owner = isOwnerIp(this.env, requestIp(request));
+    server.serializeAttachment({ id: randomToken(6).replace(/[-_]/g, "x"), joined: false, owner, n: 0, w: Date.now() });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -249,9 +287,12 @@ export class LiveRoom {
         ws.send(JSON.stringify({ t: "full" }));
         return ws.close(1013, "complet");
       }
-      const name = safePseudo(d.name); // pseudo invalide : « Visiteur »
-      const model = Number.isInteger(d.model) && d.model >= 0 && d.model < MODELS ? d.model : 0;
-      Object.assign(a, { joined: true, name, model, seed: Number(d.seed) >>> 0, x: 0, z: 0, y: 0, m: 0 });
+      // le créateur (IP reconnue à l'ouverture) : « Manech », personnage exclusif, badge ;
+      // pour tous les autres : pseudo validé (« Manech » est réservé) et personnage public seulement
+      const name = a.owner ? OWNER_NAME : safePseudo(d.name);
+      const model = a.owner ? OWNER_MODEL : Number.isInteger(d.model) && d.model >= 0 && d.model < MODELS ? d.model : 0;
+      const seed = a.owner ? OWNER_SEED : Number(d.seed) >>> 0;
+      Object.assign(a, { joined: true, name, model, seed, x: 0, z: 0, y: 0, m: 0 });
       ws.serializeAttachment(a);
       const peers = this.joined(ws).map((o) => pub(o.deserializeAttachment()));
       ws.send(JSON.stringify({ t: "welcome", id: a.id, name, peers }));
@@ -281,7 +322,7 @@ export class LiveRoom {
   async webSocketClose(ws) { this.leave(ws); }
   async webSocketError(ws) { this.leave(ws); }
 }
-const pub = (a) => ({ id: a.id, name: a.name, model: a.model, seed: a.seed, x: a.x, z: a.z, y: a.y, m: a.m });
+const pub = (a) => ({ id: a.id, name: a.name, model: a.model, seed: a.seed, x: a.x, z: a.z, y: a.y, m: a.m, ...(a.owner ? { o: 1 } : {}) });
 
 export default {
   async fetch(request, env, ctx) {
@@ -299,6 +340,8 @@ export default {
       }
       if (request.method === "GET" && path === "/comments") return json({ comments: await listComments(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       if (request.method === "GET" && path === "/guestbook") return json({ entries: await listGuestbook(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
+      // « est-ce le créateur ? » : oui ou non, jamais l'adresse elle-même
+      if (request.method === "GET" && path === "/whoami") return json({ owner: isOwnerIp(env, requestIp(request)) }, 200, { ...cors.h, "Cache-Control": "no-store, private" });
       if (request.method === "GET" && path === "/visits") return json({ count: await visitCount(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=30" });
       if (request.method === "GET" && path === "") return json({ ok: true, service: "musee-api" }, 200, cors.h);
 
@@ -310,8 +353,9 @@ export default {
       const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "0.0.0.0";
       const author = await sha256(`${env.SALT || "dev-salt"}|${ip}`);
       let out;
-      if (request.method === "POST" && path === "/comments") out = await postComment(env, author, await readBody(request));
-      else if (request.method === "POST" && path === "/guestbook") out = await postGuestbook(env, author, await readBody(request));
+      const owner = isOwnerIp(env, requestIp(request));
+      if (request.method === "POST" && path === "/comments") out = await postComment(env, author, await readBody(request), owner);
+      else if (request.method === "POST" && path === "/guestbook") out = await postGuestbook(env, author, await readBody(request), owner);
       else if (request.method === "POST" && path === "/visits") out = await addVisit(env, author);
       else if (request.method === "DELETE" && path.startsWith("/comments/")) out = await remove(env, "comments", path.slice(10), request);
       else if (request.method === "DELETE" && path.startsWith("/guestbook/")) out = await remove(env, "guestbook", path.slice(11), request);

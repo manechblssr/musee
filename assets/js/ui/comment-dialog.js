@@ -10,6 +10,7 @@ import { moi } from "../data/moi.js";
 import { MODEL_NAMES } from "./avatar-picker.js";
 
 import { escapeHTML as esc, cleanText, honeypotHTML, looksLikeLink, spamGuard } from "../core/security.js";
+import { creatorBadge } from "./badge.js";
 
 export function createCommentDialog({ onClose, onPosted, onRemoved }) {
   const el = document.createElement("div");
@@ -45,13 +46,14 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
     el.querySelector("[data-as]").innerHTML = L(
       `Publié en tant que <strong>${esc(moi.name)}</strong> · ${esc(MODEL_NAMES[me.model] ?? "")}`,
       `Posted as <strong>${esc(moi.name)}</strong> · ${esc(MODEL_NAMES[me.model] ?? "")}`);
+    if (moi.owner) el.querySelector("[data-as]").insertAdjacentHTML("beforeend", creatorBadge({ model: me.model }));
   };
   const paintList = () => {
     list.innerHTML = comments
       .forWork(work.id)
       .slice()
       .reverse()
-      .map((c) => `<li><q>${esc(c.text)}</q><span class="book-list__by">${esc(c.name)}, ${formatDate(c.date)}</span>${comments.isMine(c.id) ? `<button class="book-list__del" type="button" data-del="${esc(c.id)}">${L("Retirer", "Remove")}</button>` : ""}</li>`)
+      .map((c) => `<li><q>${esc(c.text)}</q><span class="book-list__by">${esc(c.name)}${creatorBadge(c)}, ${formatDate(c.date)}</span>${comments.isMine(c.id) ? `<button class="book-list__del" type="button" data-del="${esc(c.id)}">${L("Retirer", "Remove")}</button>` : ""}</li>`)
       .join("");
   };
   // retirer un de ses commentaires : son visiteur quitte la salle

@@ -7,6 +7,7 @@ import { icons } from "../core/icons.js";
 import { formatDate } from "../data/comments.js";
 
 import { escapeHTML as esc } from "../core/security.js";
+import { creatorBadge } from "./badge.js";
 
 export function createDialogue({ onClose, onSeeWork }) {
   const el = document.createElement("aside");
@@ -27,7 +28,7 @@ export function createDialogue({ onClose, onSeeWork }) {
   return {
     open(comment, work) {
       el.innerHTML = `
-        <p class="speech__who"><span class="speech__name">${esc(comment.name)}</span> ${L("devant «", "in front of “")} ${esc(work.title)} ${L("»", "”")}</p>
+        <p class="speech__who"><span class="speech__name">${esc(comment.name)}</span>${creatorBadge(comment)} ${L("devant «", "in front of “")} ${esc(work.title)} ${L("»", "”")}</p>
         <blockquote class="speech__text"></blockquote>
         <p class="speech__date">${formatDate(comment.date)}</p>
         <div class="speech__actions">

@@ -13,7 +13,7 @@ import { api, apiEnabled } from "../core/api.js";
 const KEY = "musee:commentaires";
 const MINE = "musee:mes-commentaires"; // id -> jeton de suppression (ou "local")
 const MAX_PER_WORK = 12;
-const MODELS = 4;
+const MODELS = 5; // 0-3 : personnages publics ; 4 : personnage du créateur (attribué par le serveur seulement)
 const listeners = new Set();
 
 const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? fb; } catch { return fb; } };

@@ -213,3 +213,6 @@
 
 .comment-as { margin: 0; font-size: .875rem; color: var(--c-muted); }
 .comment-as strong { color: var(--c-accent); }
+
+/* Badge « ✦ créateur » (signatures de Manech) */
+.badge-createur { display: inline-block; margin-left: 4px; padding: 0 6px; font: 600 .6875rem/1.5 var(--font-body); letter-spacing: .02em; color: #8A6A1E; background: rgba(201, 162, 75, .16); border: 1px solid rgba(201, 162, 75, .55); border-radius: 999px; vertical-align: 1px; white-space: nowrap; }

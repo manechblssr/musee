@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { rng } from "../core/textures.js";
 import { roomAt } from "./museum.js";
+import { L } from "../core/i18n.js";
 
 const LOOKS = {
   V_Coat: ["#E07A3A", "#6B1E2E", "#C98A3E", "#6F9A76", "#A4574C", "#3E2628", "#DDA465", "#7A6A62", "#F3EBDD", "#2E4A3E"],
@@ -28,6 +29,8 @@ const LOOKS = {
   V_Eye: ["#1E1512"],
   V_White: ["#FAF5EC", "#F3EBDD"],
 };
+const PUBLIC_MODELS = 4;      // visiteur-1..4 ; visiteur-5 = personnage exclusif du créateur
+export const OWNER_MODEL = 4; // indice de visiteur-5
 const RADIUS = 0.3;
 const MAX_VISIBLE = 96;
 const JOINTS = ["hips", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"];
@@ -49,12 +52,16 @@ const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from
 export async function createVisitors({ scene, world, colliders }) {
   // quatre personnages low poly (blender/build_visitor.py) : randonneur, étudiante, monsieur au béret, doudoune
   const loader = new GLTFLoader();
-  const templates = await Promise.all([1, 2, 3, 4].map((n) => loader.loadAsync(`assets/models/visiteur-${n}.glb`).then((g) => g.scene)));
+  // 1 à 4 : personnages ouverts à tous ; 5 : personnage exclusif du créateur (attribué par le serveur seulement)
+  const templates = await Promise.all([1, 2, 3, 4, 5].map((n) => loader.loadAsync(`assets/models/visiteur-${n}.glb`).then((g) => g.scene)));
+  // teintes d'origine des matériaux (les O_* du créateur ne sont jamais tirés au sort)
+  const baseTint = {};
   for (const t of templates) {
     t.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = false;
         o.receiveShadow = true;
+        baseTint[o.material.name] ??= `#${o.material.color.getHexString()}`;
       }
     });
   }
@@ -135,12 +142,15 @@ export async function createVisitors({ scene, world, colliders }) {
    * Le tirage du modèle consomme toujours un nombre, pour que la tenue et la carrure restent
    * identiques entre l'aperçu du formulaire et le visiteur dans la salle.
    */
+  /** Teinte d'un matériau : palette tirée au sort, sinon la couleur du modèle (personnage du créateur). */
+  const tint = (look, name) => look[name] ?? baseTint[name] ?? "#ffffff";
+
   function dress(seed, chosen) {
     const rand = rng(seed >>> 0 || 1);
     const pick = (list) => list[Math.floor(rand() * list.length)];
     const look = Object.fromEntries(Object.entries(LOOKS).map(([k, list]) => [k, pick(list)]));
     if (look.V_Scarf === look.V_Coat) look.V_Scarf = LOOKS.V_Scarf[0];
-    const drawn = Math.floor(rand() * models.length);
+    const drawn = Math.floor(rand() * PUBLIC_MODELS); // jamais le personnage du créateur au hasard
     const index = Number.isInteger(chosen) && chosen >= 0 && chosen < models.length ? chosen : drawn;
     return { rand, look, index };
   }
@@ -209,7 +219,7 @@ export async function createVisitors({ scene, world, colliders }) {
           const h = 0.94 + d.rand() * 0.12;
           pm.compose(pos.set(p.x, 0, p.z), quat.setFromAxisAngle(up, p.yaw), scl.set(h, h, h));
           im.setMatrixAt(j, m4.multiplyMatrices(pm, prim.matrixWorld));
-          im.setColorAt(j, color.set(d.look[prim.material.name] ?? "#ffffff"));
+          im.setColorAt(j, color.set(tint(d.look, prim.material.name)));
         });
         im.computeBoundingSphere();
         im.receiveShadow = true;
@@ -285,7 +295,7 @@ export async function createVisitors({ scene, world, colliders }) {
         o.visible = false;
       }
     });
-    const colors = meshes.map((m) => new THREE.Color(look[m.material.name] ?? "#ffffff"));
+    const colors = meshes.map((m) => new THREE.Color(tint(look, m.material.name)));
     // légère variation de taille et de carrure (±6 %, ±4 %)
     const height = 0.94 + rand() * 0.12;
     const girth = 0.96 + rand() * 0.08;
@@ -299,29 +309,42 @@ export async function createVisitors({ scene, world, colliders }) {
   /* Visiteurs en direct (autres personnes connectées) ------------------------ */
   const remotes = new Map();
   /** Étiquette discrète au-dessus de la tête : pseudo sur pastille sombre, masquée par les murs. */
-  function labelSprite(name) {
+  /** Étiquette discrète au-dessus de la tête ; le créateur porte un petit badge doré « ✦ créateur ». */
+  function labelSprite(name, owner = false) {
+    const W = 320, H = 64;
     const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 64;
+    c.width = W;
+    c.height = H;
     const g = c.getContext("2d");
-    g.font = "600 28px Inter, system-ui, sans-serif";
     const text = name.length > 18 ? `${name.slice(0, 17)}…` : name;
-    const w = Math.min(248, g.measureText(text).width + 36);
-    g.fillStyle = "rgba(30, 21, 18, 0.72)";
+    g.font = "600 28px Inter, system-ui, sans-serif";
+    const tw = g.measureText(text).width;
+    g.font = "600 20px Inter, system-ui, sans-serif";
+    const badge = owner ? `✦ ${L("créateur", "creator")}` : "";
+    const bw = owner ? g.measureText(badge).width + 22 : 0;
+    const w = Math.min(W - 8, tw + 36 + bw);
+    const x0 = (W - w) / 2;
+    g.fillStyle = owner ? "rgba(43, 27, 23, 0.82)" : "rgba(30, 21, 18, 0.72)";
     g.beginPath();
-    g.roundRect((256 - w) / 2, 10, w, 44, 22);
+    g.roundRect(x0, 10, w, 44, 22);
     g.fill();
-    g.strokeStyle = "rgba(201, 162, 75, 0.7)";
-    g.lineWidth = 2;
+    g.strokeStyle = owner ? "rgba(201, 162, 75, 0.95)" : "rgba(201, 162, 75, 0.7)";
+    g.lineWidth = owner ? 3 : 2;
     g.stroke();
-    g.fillStyle = "#FAF5EC";
-    g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(text, 128, 33);
+    g.textAlign = "left";
+    g.font = "600 28px Inter, system-ui, sans-serif";
+    g.fillStyle = "#FAF5EC";
+    g.fillText(text, x0 + 18, 33);
+    if (owner) {
+      g.font = "600 20px Inter, system-ui, sans-serif";
+      g.fillStyle = "#C9A24B";
+      g.fillText(badge, x0 + 18 + tw + 14, 34);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sprite.scale.set(0.84, 0.21, 1);
+    sprite.scale.set(1.05, 0.21, 1);
     sprite.position.y = 2.12;
     sprite.renderOrder = 2;
     return sprite;
@@ -329,7 +352,7 @@ export async function createVisitors({ scene, world, colliders }) {
   function addRemote(p) {
     removeRemote(p.id);
     const b = body(Number(p.seed) >>> 0 || 1, p.model);
-    const label = labelSprite(String(p.name || "Visiteur"));
+    const label = labelSprite(String(p.name || "Visiteur"), Boolean(p.o));
     b.holder.add(label);
     const r = {
       ...b, id: p.id, name: p.name, label, remote: true, shown: false,
@@ -598,7 +621,7 @@ export async function createVisitors({ scene, world, colliders }) {
       root.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material.clone();
-        m.color.set(look[o.material.name] ?? "#ffffff");
+        m.color.set(tint(look, o.material.name));
         m.flatShading = true;
         o.material = m;
         o.visible = true;

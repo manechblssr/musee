@@ -19,6 +19,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 import { escapeHTML as esc, cleanName, cleanText, honeypotHTML, isEmail, looksLikeLink, spamGuard } from "../core/security.js";
 import { guestbook } from "../data/guestbook.js";
 import { moi } from "../data/moi.js";
+import { creatorBadge } from "./badge.js";
 
 function dialog(id, label, cls, body) {
   const el = document.createElement("div");
@@ -154,7 +155,7 @@ export function createBoutique({ onClose, onGuestbook }) {
     const ink = INKS[Math.floor(r * INKS.length)];
     return `<article class="mot" style="--tilt:${tilt}deg;--indent:${indent}%;--ink:${ink}">
       <p class="mot__text">${esc(e.text)}</p>
-      <p class="mot__sign">${esc(e.name)}<span>${L(", le ", ", on ")}${esc(e.date)}</span></p>
+      <p class="mot__sign">${esc(e.name)}${creatorBadge(e)}<span>${L(", le ", ", on ")}${esc(e.date)}</span></p>
     </article>`;
   };
 

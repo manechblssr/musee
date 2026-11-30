@@ -38,11 +38,17 @@ function load() {
 }
 
 let me = load();
+// créateur reconnu par le serveur : profil fixe, jamais enregistré sur l'appareil
+// (le serveur ignore ce que le site prétend : il refait la vérification à chaque envoi)
+let owner = null;
 
 export const moi = {
-  get: () => ({ ...me }),
+  get: () => ({ ...(owner ?? me) }),
+  get owner() { return Boolean(owner); },
+  /** Le serveur a reconnu le créateur : « Manech », son personnage exclusif, visite en ligne. */
+  setOwner() { owner = { name: "Manech", model: 4, seed: 1, online: true, known: true, owner: true }; },
   /** Pseudo affiché : celui choisi, sinon « Visiteur ». */
-  get name() { return safePseudo(me.name); },
+  get name() { return owner ? owner.name : safePseudo(me.name); },
   set(patch) {
     me = { ...me, ...patch, name: validName(patch.name ?? me.name), known: true };
     try { localStorage.setItem(KEY, JSON.stringify({ name: me.name, model: me.model, seed: me.seed, online: me.online })); } catch { /* stockage indisponible */ }

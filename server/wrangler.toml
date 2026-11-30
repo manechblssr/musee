@@ -3,6 +3,8 @@
 name = "musee-api"
 main = "src/worker.js"
 compatibility_date = "2026-06-01"
+# garde les variables réglées hors de ce fichier (OWNER_IPS : IP du créateur, jamais dans le dépôt)
+keep_vars = true
 
 [vars]
 ALLOWED_ORIGINS = "https://musee.manech.fun,http://localhost:5173,http://127.0.0.1:5173"

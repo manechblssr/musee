@@ -155,6 +155,17 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
     de balise, aucun autre alphabet (pour éviter les lettres sosies).
   - Mots refusés : noms réservés (admin, Manech…), mots-clés de code, injures et termes haineux, y compris
     déguisés (`4dm1n`, `s.a.l.o.p.e`, `fuuuck`).
+- **Créateur** : le serveur reconnaît l'adresse IP de Manech, gardée dans la variable `OWNER_IPS` du Worker et
+  jamais dans le code ni le dépôt.
+  - Changer d'IP : `npx wrangler@4 deploy -c server/wrangler.toml --var "OWNER_IPS:<ip>"` ; `keep_vars` la
+    conserve ensuite.
+  - Le site demande seulement `/whoami` (oui ou non). S'il est reconnu, pas de billet : entrée directe sous le
+    nom « Manech », avec son personnage exclusif `visiteur-5.glb` (costume bleu ardoise à revers, chemise
+    jaune, cravate fine, cheveux bruns ébouriffés), modélisé par `blender/build_visitor.py` sur le même rig.
+  - Le serveur refuse ce personnage et le nom « Manech » à tout autre visiteur (commentaires, livre d'or,
+    visite en direct). Le badge « ✦ créateur » qui accompagne ses signatures et son étiquette en direct est
+    donc fiable.
+  - Limite connue : toute personne derrière la même connexion internet est reconnue comme lui.
 - **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son personnage et
   sa tenue (aperçu 3D), et la visite en ligne. « Entrer dans le musée » lance l'arrivée. Le choix est gardé sur
   l'appareil (`data/moi.js`) et signe automatiquement les commentaires (le PNJ prend ce personnage) et le livre

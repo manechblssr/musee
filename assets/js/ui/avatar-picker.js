@@ -12,6 +12,7 @@ export const MODEL_NAMES = [
   L("Étudiante à queue-de-cheval", "Student with a ponytail"),
   L("Monsieur au béret", "Gentleman in a beret"),
   L("Doudoune et bonnet", "Puffer jacket and beanie"),
+  L("Costume bleu ardoise", "Slate-blue suit"), // personnage du créateur, jamais proposé dans le sélecteur
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
