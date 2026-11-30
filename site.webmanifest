@@ -1,0 +1,10 @@
+{
+  "name": "Manech — Portfolio",
+  "short_name": "Manech",
+  "lang": "fr",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#FAF5EC",
+  "theme_color": "#6B1E2E",
+  "icons": [{ "src": "assets/img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

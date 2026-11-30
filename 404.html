@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" data-light="nocturne">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salle introuvable — Manech</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1E1512">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&family=Space+Mono&display=swap">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <style>
+    body { padding: 0; display: grid; place-items: center; min-height: 100svh; text-align: center; }
+    .lost { padding: var(--s-6); display: grid; justify-items: center; gap: var(--s-5); }
+    .lost h1 { font-size: var(--fs-display); }
+    .lost p { color: var(--text-muted); max-width: 44ch; }
+    .lost__arch { width: 120px; height: 150px; border: 2px dashed var(--border); border-bottom: 0; border-radius: 60px 60px 0 0; }
+  </style>
+</head>
+<body>
+  <main class="lost">
+    <div class="lost__arch" aria-hidden="true"></div>
+    <p class="mono">Erreur 404</p>
+    <h1>Cette salle n'existe pas</h1>
+    <p>Le lien suivi mène à une porte murée. Le plan du musée repart du Hall d'entrée.</p>
+    <a class="btn btn--primary" href="index.html">Retour au Hall d'entrée</a>
+  </main>
+</body>
+</html>

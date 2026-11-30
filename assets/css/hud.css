@@ -1,0 +1,205 @@
+/* ==========================================================================
+   Guide de visite (HUD) : petites plaques de laiton gravées posées sur la vue.
+   Fond nuit, double filet doré (le trait du graveur), angles presque droits.
+   Discret, jamais bloquant ; s'efface pendant l'examen d'une œuvre.
+   Écran d'entrée et fondu de téléportation.
+   ========================================================================== */
+
+/* Plaque : matériau commun du guide --------------------------------------- */
+.plaque, .hud-room, .hud-btn, .hud-time, .hud-help, .plaque-btn, .inspect__where {
+  color: var(--c-dark-text);
+  background: linear-gradient(180deg, rgba(42, 29, 24, .92), rgba(30, 21, 18, .92));
+  border: 1px solid rgba(201, 162, 75, .62);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px rgba(30, 21, 18, .9), inset 0 0 0 4px rgba(201, 162, 75, .22), 0 8px 24px -10px rgba(0, 0, 0, .6);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: var(--c-dark-text); opacity: 0; transition: opacity var(--dur-4) var(--ease-out); }
+.hud.is-live { opacity: 1; }
+.hud > * { pointer-events: auto; }
+.hud-cross, .hud-hint, .hud-fade, .hud-stick, .hud-toast { pointer-events: none !important; }
+
+/* Salle courante : numéro gravé, nom de salle */
+.hud-room {
+  position: absolute; left: max(var(--s-5), env(safe-area-inset-left)); top: max(var(--s-5), env(safe-area-inset-top));
+  display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 10px;
+  transition: opacity var(--dur-3);
+}
+.hud-room__num {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  font: italic 700 1.25rem/1 var(--font-display); color: var(--c-gold);
+  border-right: 1px solid rgba(201, 162, 75, .4); padding-right: 10px; width: auto; min-width: 26px;
+}
+.hud-room__name { font: 700 1rem/1.2 var(--font-display); }
+.hud-room__sub { font-size: .75rem; color: var(--c-dark-muted); }
+.hud-room.is-flash { animation: room-in 900ms var(--ease-out); }
+@keyframes room-in { from { transform: translateY(-6px); border-color: var(--c-gold); } }
+
+/* Viseur : anneau doré qui s'ouvre sur ce qu'on peut examiner */
+.hud-cross {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%; border: 1.5px solid var(--c-cream); box-shadow: 0 0 0 1px rgba(30, 21, 18, .45);
+  opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out), border-color var(--dur-2);
+}
+.hud.is-locked .hud-cross { opacity: .85; }
+.hud.is-locked.is-aiming .hud-cross { transform: scale(2.4); border-color: var(--c-gold); border-width: 1px; }
+.hud.is-inspecting .hud-cross, .hud.is-inspecting .hud-room, .hud.is-inspecting .hud-hint { opacity: 0; }
+
+/* Indication contextuelle : petit cartel sous le viseur */
+.hud-hint {
+  position: absolute; left: 50%; top: calc(50% + 30px); transform: translate(-50%, 4px);
+  padding: 5px 12px; border-radius: 2px; white-space: nowrap;
+  background: rgba(255, 252, 244, .94); color: var(--c-text);
+  font: 600 .8125rem/1.3 var(--font-body);
+  box-shadow: 0 0 0 1px rgba(201, 162, 75, .7), 0 6px 18px -8px rgba(0, 0, 0, .6);
+  opacity: 0; transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-out);
+}
+.hud-hint.is-on { opacity: 1; transform: translate(-50%, 0); }
+.hud:not(.is-locked) .hud-hint { top: auto; bottom: calc(var(--s-8) + 12px + env(safe-area-inset-bottom)); }
+
+/* Boutons du guide */
+.hud-actions {
+  position: absolute; right: max(var(--s-5), env(safe-area-inset-right)); bottom: max(var(--s-5), env(safe-area-inset-bottom));
+  display: flex; gap: var(--s-2); transition: opacity var(--dur-3);
+}
+.hud.is-inspecting .hud-actions { opacity: 0; pointer-events: none; }
+.hud-btn, .plaque-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--touch); min-width: var(--touch); padding: 0 16px; cursor: pointer;
+  font: 600 .875rem/1 var(--font-body);
+  transition: border-color var(--dur-1), color var(--dur-1), transform var(--dur-1);
+}
+.hud-btn svg, .plaque-btn svg { width: 18px; height: 18px; }
+.hud-btn:hover, .plaque-btn:hover { border-color: var(--c-gold); color: #fff; }
+.hud-btn:active, .plaque-btn:active { transform: translateY(1px); }
+.hud-btn kbd { color: var(--c-gold); border-color: rgba(201, 162, 75, .5); }
+.hud-btn--help { font: italic 700 1.125rem/1 var(--font-display); padding: 0; }
+@media (pointer: coarse) { .hud-btn kbd { display: none; } }
+
+.hud-help {
+  position: absolute; right: max(var(--s-5), env(safe-area-inset-right)); bottom: calc(var(--s-5) + 60px + env(safe-area-inset-bottom));
+  width: min(370px, calc(100vw - 40px)); padding: 16px 20px 18px;
+}
+.hud-help h2 { font: 700 1.0625rem/1.2 var(--font-display); color: var(--c-gold); margin-bottom: 10px; }
+.hud-help dl { margin: 0; display: grid; gap: 8px; }
+.hud-help div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 12px; font-size: .8125rem; }
+.hud-help dt { font-weight: 600; color: var(--c-cream); }
+.hud-help dd { margin: 0; color: var(--c-dark-muted); }
+.hud-help .touch-only { display: none; }
+@media (pointer: coarse) { .hud-help .touch-only { display: grid; } }
+
+/* Cycle du jour */
+.hud-time {
+  position: absolute; right: max(var(--s-5), env(safe-area-inset-right)); top: max(var(--s-5), env(safe-area-inset-top));
+  display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch); padding: 0 16px 0 12px; cursor: pointer;
+  font: 600 .875rem/1 var(--font-body);
+  transition: border-color var(--dur-1), opacity var(--dur-3);
+}
+.hud-time:hover { border-color: var(--c-gold); }
+.hud-time__icon { display: grid; place-items: center; width: 22px; height: 22px; color: var(--c-gold); }
+.hud-time__icon svg { width: 20px; height: 20px; }
+.hud-time__clock { color: var(--c-dark-muted); font-size: .8125rem; padding-left: 10px; border-left: 1px solid rgba(201, 162, 75, .35); }
+.hud[data-phase="nuit"] .hud-time__icon { color: var(--c-dark-text); }
+.hud[data-phase="crepuscule"] .hud-time__icon, .hud[data-phase="aube"] .hud-time__icon { color: var(--c-dark-commander); }
+.hud.is-inspecting .hud-time { opacity: 0; pointer-events: none; }
+
+/* Joystick tactile */
+.hud-stick {
+  position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+  border: 1px solid rgba(201, 162, 75, .55); background: rgba(30, 21, 18, .25);
+  opacity: 0; transition: opacity var(--dur-1);
+}
+.hud-stick.is-on { opacity: 1; }
+.hud-stick span {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  border-radius: 50%; background: rgba(250, 245, 236, .9); box-shadow: 0 0 0 2px var(--c-gold), 0 4px 16px rgba(0, 0, 0, .3);
+}
+
+/* Fondu et notification */
+.hud-fade { position: absolute; inset: 0; background: var(--c-dark-bg); opacity: 0; transition: opacity 260ms var(--ease-inout); }
+.hud-fade.is-on { opacity: 1; }
+.hud-toast {
+  position: absolute; left: 50%; top: 84px; transform: translate(-50%, -10px);
+  padding: 8px 16px; border-radius: 2px; background: #FFFCF4; color: var(--c-text);
+  font: 600 .875rem/1.35 var(--font-body); max-width: min(520px, 90vw); text-align: center;
+  box-shadow: 0 0 0 1px rgba(201, 162, 75, .7), 0 12px 30px -10px rgba(30, 21, 18, .6);
+  opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
+}
+.hud-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 640px) {
+  .hud-room__sub, .hud-time__label { display: none; }
+  .hud-btn span:not(.sr-only) { display: none; }
+  .hud-btn { padding: 0; }
+}
+
+/* Écran d'entrée ---------------------------------------------------------- */
+.start {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: var(--s-6);
+  color: var(--c-dark-text); text-align: center;
+  background:
+    radial-gradient(60% 50% at 50% 38%, rgba(201, 162, 75, .16), transparent 70%),
+    radial-gradient(90% 70% at 50% 110%, rgba(107, 30, 46, .55), transparent 70%),
+    var(--c-dark-bg);
+  transition: opacity 700ms var(--ease-inout), visibility 0s linear 700ms;
+}
+.start.is-gone { opacity: 0; visibility: hidden; transition-duration: 1100ms, 0s; transition-delay: 0s, 1100ms; }
+.start__inner { display: grid; justify-items: center; gap: var(--s-4); max-width: 560px; }
+.start__kicker { color: var(--c-gold); font: italic 400 1rem var(--font-display); letter-spacing: 0; }
+.start__title { font-size: var(--fs-monument); font-weight: 700;font-size: 70px; letter-spacing: -.01em; }
+.start__role { font: italic 400 var(--fs-subtitle) var(--font-display); color: var(--c-dark-muted); margin-top: calc(-1 * var(--s-3)); }
+.start__status { color: var(--c-dark-muted); font-size: .875rem; min-height: 1.4em; }
+.start.is-error .start__status { color: var(--c-dark-indisp); }
+.start__how { font-size: .875rem; color: var(--c-dark-muted); max-width: 42ch; }
+.start__text { font-size: .8125rem; color: var(--c-dark-muted); }
+.start__portal { display: block; margin-top: .4rem; }
+
+/* Le portique se trace au fil du chargement (--p de 0 à 1), les colonnes montent du soubassement */
+.start__temple { width: min(260px, 64vw); height: auto; overflow: visible; --p: 0; }
+.start__lines path {
+  stroke: var(--c-gold); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p));
+  transition: stroke-dashoffset 600ms var(--ease-out);
+}
+.start__lines path:nth-child(4) { stroke-dashoffset: calc(1 - min(1, var(--p) * 1.6)); }
+.start__lines path:nth-child(5) { stroke-width: 1.1; opacity: .7; }
+.start__cols rect {
+  fill: rgba(201, 162, 75, .16); stroke: var(--c-gold); stroke-width: 1;
+  transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--p));
+  transition: transform 600ms var(--ease-out);
+}
+.start__oculus { fill: var(--c-gold); opacity: calc(var(--p) * var(--p)); transition: opacity 600ms; }
+.start.is-ready .start__oculus { animation: oculus 1.6s var(--ease-inout) infinite alternate; }
+@keyframes oculus { to { opacity: .35; } }
+.start.is-ready .start__temple { animation: rise 1.1s var(--ease-out) both; }
+@keyframes rise { to { transform: translateY(-6px) scale(1.04); } }
+
+/* Flash blanc de l'entrée : couvre l'écran au seuil des portes, puis se dissipe dans le Hall */
+.flash {
+  position: fixed; inset: 0; z-index: 29; pointer-events: none; opacity: 0;
+  background: radial-gradient(70% 70% at 50% 45%, #FFFFFF, #FFFCF4 65%, #FAF5EC);
+}
+@media (prefers-reduced-motion: reduce) {
+  .start__lines path, .start__cols rect { transition: none; }
+  .start.is-ready .start__temple, .start.is-ready .start__oculus { animation: none; }
+}
+
+/* Son et chasse aux moutons ------------------------------------------------ */
+.hud-btn--icon { width: 44px; padding: 0; justify-content: center; }
+.hud-btn--icon svg { width: 20px; height: 20px; }
+.hud-sheep {
+  position: fixed; top: calc(var(--s-5) + 52px); right: var(--s-5); z-index: 12;
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px;
+  font-size: .8125rem; color: var(--c-dark-muted); background: rgba(30, 21, 18, .55);
+  border: 1px solid rgba(201, 162, 75, .25); border-radius: 999px; opacity: .55;
+  transition: opacity 300ms, color 300ms;
+}
+.hud:not(.is-live) .hud-sheep { display: none; }
+.hud-sheep svg { width: 18px; height: 18px; color: var(--c-gold); }
+.hud-sheep__of { opacity: .7; }
+.hud-sheep.is-found { opacity: .9; color: var(--c-dark-text); }
+.hud-sheep.is-done { color: var(--c-gold); border-color: var(--c-gold); }
+.hud-sheep.is-pulse { animation: sheep-pulse 900ms var(--ease-out); }
+@keyframes sheep-pulse { 30% { transform: scale(1.25); border-color: var(--c-gold); color: var(--c-gold); } }
+@media (prefers-reduced-motion: reduce) { .hud-sheep.is-pulse { animation: none; } }
+.hud-btn--lang { width: auto; min-width: 48px; padding: 0 12px; font: 700 .875rem var(--font-body); letter-spacing: .06em; }

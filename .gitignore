@@ -1,0 +1,11 @@
+# sources lourdes et notes de travail : hors du site publié
+.claude/
+.playwright-mcp/
+archive/
+blender/
+*.blend
+*.blend1
+consigne.md
+schema portfolio.png
+# le portail manech.fun vit dans son propre dépôt
+portail/

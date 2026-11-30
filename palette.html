@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palette — Où est mon livre ?</title>
+<style>
+  :root{
+    --cream:#FAF5EC; --cream-el:#FFFCF4; --sel:#F5E7E7; --surface:#FFFDF8; --surface-muted:#F3EBDD;
+    --text:#2B1B17; --muted:#7A6A62; --secondary:#9A8A80; --accent:#6B1E2E; --gold:#C9A24B;
+    --on-accent:#FFFDF8; --border:#E6DACB; --rayon:#6F9A76; --commander:#C98A3E; --indisp:#A4574C;
+    --dark-bg:#1E1512; --dark-el:#261B16; --dark-sel:#3E2628; --dark-surface:#2A1D18; --dark-sm:#352721;
+    --dark-text:#F3E9DC; --dark-muted:#B8A79B; --dark-secondary:#9C8B7F; --dark-accent:#A33A4F;
+    --dark-border:#3B2A23; --dark-rayon:#87B592; --dark-commander:#DDA465; --dark-indisp:#CE8B7E;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--text);font:16px/1.6 Inter,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0 0 .3em}
+  h1{font-size:38px} h2{font-size:26px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border)}
+  h3{font-size:19px;margin-top:28px}
+  p.lead{color:var(--muted);max-width:70ch}
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 24px 96px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sw{height:86px;display:flex;align-items:flex-end;padding:8px 10px;font-size:12px;font-weight:600}
+  .meta{padding:12px 14px 14px}
+  .meta .name{font-weight:700}
+  .meta .code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-size:13px}
+  .meta .use{color:var(--muted);font-size:13.5px;margin-top:6px}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:1px 8px;color:var(--muted);margin-top:8px}
+  .light-txt{color:var(--text)} .dark-txt{color:#fff}
+  .pair{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:8px}
+  .pairbox{border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+  .pairbox .ptitle{font-size:17px;font-weight:700;margin-bottom:4px}
+  .pairbox .desc{font-size:13.5px;opacity:.8}
+  .pairbox ul{margin:12px 0 0;padding-left:18px;font-size:14px}
+  .sample{margin-top:48px}
+  .demo{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px}
+  .demo .kicker{color:var(--gold);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .demo h3.t{font-family:Georgia,serif;font-size:30px;margin:6px 0 10px}
+  .demo p{color:var(--muted);margin:0 0 18px;max-width:62ch}
+  .btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{border:0;border-radius:12px;padding:13px 22px;font-size:15px;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--accent);color:var(--on-accent)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .chip{border:1px solid var(--border);background:var(--cream-el);border-radius:999px;padding:6px 14px;font-size:13.5px}
+  .badge{display:inline-block;border-radius:999px;padding:5px 13px;font-size:13px;font-weight:600}
+  .b1{background:#EAF1EB;color:#3F6349} .b2{background:#FBEEDC;color:#8A5A1E} .b3{background:#F6E6E3;color:#7C3A31}
+  .table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .table th,.table td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border)}
+  .table th{background:var(--surface-muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .table tr:last-child td{border-bottom:0}
+  .dot{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:8px;border:1px solid rgba(0,0,0,.12)}
+  .darksec{background:var(--dark-bg);color:var(--dark-text);border-radius:var(--radius);padding:26px 28px;margin-top:20px}
+  .darksec h3{margin-top:0}
+  .darkdemo{background:var(--dark-surface);border:1px solid var(--dark-border);border-radius:14px;padding:24px;margin-top:16px}
+  .darkdemo .kicker{color:var(--gold)}
+  .darkdemo p{color:var(--dark-muted)}
+  .darkdemo .btn.primary{background:var(--dark-accent);color:#FFF7F2}
+  .darkdemo .btn.ghost{color:#E08FA1;border-color:var(--dark-accent)}
+  .darkdemo .chip{background:var(--dark-el);border-color:var(--dark-border);color:var(--dark-muted)}
+  .darkdemo .b1{background:#22312A;color:#9FC9AC} .darkdemo .b2{background:#372A1C;color:#E7BC84} .darkdemo .b3{background:#3A2420;color:#E5A99B}
+  .warn{background:#FBEEDC;border:1px solid #E8CFA6;border-radius:12px;padding:14px 18px;color:#7A5216;font-size:14.5px;margin-top:16px}
+  footer{color:var(--secondary);font-size:13px;margin-top:56px;border-top:1px solid var(--border);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Palette &amp; design system</h1>
+  <p class="lead">« Où est mon livre ? » — ambiance bibliothèque : beaucoup d'espace, peu d'ombres, bordures fines, cartes sobres. Source&nbsp;: <code>src/constants/theme.ts</code>. Grille d'espacement 8&nbsp;px, rayons 8/16/20/999.</p>
+
+  <h2>Mode clair — les couleurs</h2>
+  <div class="grid">
+    <div class="card"><div class="sw" style="background:#FAF5EC;color:#2B1B17">Fond</div><div class="meta"><div class="name">background</div><div class="code">#FAF5EC</div><div class="use">Fond général de toutes les écrans (crème).</div><span class="tag">fond</span></div></div>
+    <div class="card"><div class="sw" style="background:#FFFCF4;color:#2B1B17">Fond élément</div><div class="meta"><div class="name">backgroundElement</div><div class="code">#FFFCF4</div><div class="use">Lignes de liste, champs, éléments posés sur le fond.</div><span class="tag">fond</span></div></div>
+    <div class="card"><div class="sw" style="background:#F5E7E7;color:#2B1B17">Sélection</div><div class="meta"><div class="name">backgroundSelected</div><div class="code">#F5E7E7</div><div class="use">Élément sélectionné / actif dans une liste.</div><span class="tag">fond</span></div></div>
+    <div class="card"><div class="sw" style="background:#FFFDF8;color:#2B1B17;border-bottom:1px solid #E6DACB">Surface</div><div class="meta"><div class="name">surface</div><div class="code">#FFFDF8</div><div class="use">Cartes, bottom sheets, bulles.</div><span class="tag">fond</span></div></div>
+    <div class="card"><div class="sw" style="background:#F3EBDD;color:#2B1B17">Surface sourde</div><div class="meta"><div class="name">surfaceMuted</div><div class="code">#F3EBDD</div><div class="use">Blocs secondaires, en-têtes de section, skeletons.</div><span class="tag">fond</span></div></div>
+
+    <div class="card"><div class="sw" style="background:#2B1B17;color:#FFFDF8">Texte</div><div class="meta"><div class="name">text</div><div class="code">#2B1B17</div><div class="use">Texte principal, titres, libellés de boutons sur fond clair.</div><span class="tag">texte</span></div></div>
+    <div class="card"><div class="sw" style="background:#7A6A62;color:#FFFDF8">Texte secondaire</div><div class="meta"><div class="name">textMuted</div><div class="code">#7A6A62</div><div class="use">Paragraphes d'aide, descriptions, horaires, prix en detail.</div><span class="tag">texte</span></div></div>
+    <div class="card"><div class="sw" style="background:#9A8A80;color:#FFFDF8">Texte tertiaire</div><div class="meta"><div class="name">textSecondary</div><div class="code">#9A8A80</div><div class="use">Métadonnées discrètes, dates, mentions légères.</div><span class="tag">texte</span></div></div>
+
+    <div class="card"><div class="sw" style="background:#6B1E2E;color:#FFFDF8">Bordeaux</div><div class="meta"><div class="name">accent</div><div class="code">#6B1E2E</div><div class="use">Boutons principaux, onglet actif, liens, éléments cliquables.</div><span class="tag">accent</span></div></div>
+    <div class="card"><div class="sw" style="background:#C9A24B;color:#2B1B17">Or</div><div class="meta"><div class="name">accentGold</div><div class="code">#C9A24B</div><div class="use">Détails fins : marque-page, étoiles/notes, sur-titres.</div><span class="tag">accent</span></div></div>
+    <div class="card"><div class="sw" style="background:#FFFDF8;color:#6B1E2E;border-bottom:1px solid #E6DACB">Sur accent</div><div class="meta"><div class="name">onAccent</div><div class="code">#FFFDF8</div><div class="use">Texte posé sur un bouton bordeaux.</div><span class="tag">texte</span></div></div>
+    <div class="card"><div class="sw" style="background:#FFFDF8;color:#2B1B17;border-bottom:6px solid #E6DACB">Bordure</div><div class="meta"><div class="name">border</div><div class="code">#E6DACB</div><div class="use">Contours de cartes, séparateurs, champs.</div><span class="tag">bordure</span></div></div>
+
+    <div class="card"><div class="sw" style="background:#6F9A76;color:#fff">En rayon</div><div class="meta"><div class="name">enRayon</div><div class="code">#6F9A76</div><div class="use">Statut « disponible en rayon » (badge + marqueur carte).</div><span class="tag">statut</span></div></div>
+    <div class="card"><div class="sw" style="background:#C98A3E;color:#fff">À commander</div><div class="meta"><div class="name">aCommander</div><div class="code">#C98A3E</div><div class="use">Statut « à commander » (badge + marqueur carte).</div><span class="tag">statut</span></div></div>
+    <div class="card"><div class="sw" style="background:#A4574C;color:#fff">Indisponible</div><div class="meta"><div class="name">indisponible</div><div class="code">#A4574C</div><div class="use">Statut « indisponible » (badge + marqueur carte).</div><span class="tag">statut</span></div></div>
+    <div class="card"><div class="sw" style="background:rgba(43,27,23,.45);color:#fff">Overlay</div><div class="meta"><div class="name">overlay</div><div class="code">rgba(43,27,23,.45)</div><div class="use">Voile au-dessus d'un modal / bottom sheet.</div><span class="tag">effet</span></div></div>
+  </div>
+
+  <h2>Associations de couleurs recommandées</h2>
+  <div class="pair">
+    <div class="pairbox" style="background:#FFFDF8">
+      <div class="ptitle" style="color:#6B1E2E">Bordeaux sur crème</div>
+      <div class="desc" style="color:#7A6A62">L'association signature de l'app.</div>
+      <ul style="color:#2B1B17">
+        <li>Bouton primaire : fond <b>#6B1E2E</b> + texte <b>#FFFDF8</b></li>
+        <li>Titre de section : <b>#2B1B17</b> sur <b>#FAF5EC</b></li>
+        <li>Lien / onglet actif : <b>#6B1E2E</b></li>
+      </ul>
+    </div>
+    <div class="pairbox" style="background:#2A1D18;border-color:#3B2A23">
+      <div class="ptitle" style="color:#F3E9DC">Bordeaux éclairci sur brun</div>
+      <div class="desc" style="color:#B8A79B">Mode sombre — même hiérarchie, teintes remontées pour rester lisibles.</div>
+      <ul style="color:#F3E9DC">
+        <li>Bouton primaire : fond <b>#A33A4F</b> + texte <b>#FFF7F2</b></li>
+        <li>Fond <b>#1E1512</b> / surface <b>#2A1D18</b></li>
+        <li>Bordures <b>#3B2A23</b></li>
+      </ul>
+    </div>
+    <div class="pairbox" style="background:#FFFDF8">
+      <div class="ptitle" style="color:#6B1E2E">Bordeaux + or</div>
+      <div class="desc" style="color:#7A6A62">Accents jumeaux — l'or ne sert QUE de touche.</div>
+      <ul style="color:#2B1B17">
+        <li>Or <b>#C9A24B</b> : sur-titre, étoile de note, marque-page</li>
+        <li>Jamais un bouton entier en or</li>
+        <li>Jamais de texte or sur crème (contraste trop faible)</li>
+      </ul>
+    </div>
+    <div class="pairbox" style="background:#FFFDF8">
+      <div class="ptitle" style="color:#6B1E2E">Texte + bordures sobres</div>
+      <div class="desc" style="color:#7A6A62">La lisibilité avant tout.</div>
+      <ul style="color:#2B1B17">
+        <li>Corps : <b>#2B1B17</b> sur <b>#FAF5EC</b> (contraste élevé)</li>
+        <li>Aide : <b>#7A6A62</b></li>
+        <li>Séparateur : <b>#E6DACB</b>, jamais d'ombre forte</li>
+      </ul>
+    </div>
+    <div class="pairbox" style="background:#FFFDF8">
+      <div class="ptitle" style="color:#6B1E2E">Badges de statut sur pastel</div>
+      <div class="desc" style="color:#7A6A62">Fond teinté clair + texte foncé du même hue (AA garanti).</div>
+      <div style="margin-top:10px">
+        <span class="badge b1">En rayon</span> <span class="badge b2">À commander</span> <span class="badge b3">Indisponible</span>
+      </div>
+      <ul style="color:#2B1B17">
+        <li>Fond : <b>#EAF1EB / #FBEEDC / #F6E6E3</b></li>
+        <li>Texte : <b>#3F6349 / #8A5A1E / #7C3A31</b></li>
+        <li>Couleurs pleines réservées aux marqueurs de carte</li>
+      </ul>
+    </div>
+    <div class="pairbox" style="background:#F5E7E7">
+      <div class="ptitle" style="color:#6B1E2E">Fond sélection</div>
+      <div class="desc" style="color:#7A6A62">Item actif d'une liste.</div>
+      <ul style="color:#2B1B17">
+        <li>Fond <b>#F5E7E7</b> + texte <b>#2B1B17</b></li>
+        <li>Optionnel : filet gauche <b>#6B1E2E</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn">⚠️ Interdits : or (#C9A24B) en texte sur crème, blanc pur (#FFFFFF) en fond, plus de deux boutons d'accent côte à côte, et toute couleur hors de ce nuancier dans les écrans.</div>
+
+  <h2>Rôles typographiques</h2>
+  <table class="table">
+    <tr><th>Rôle</th><th>Police</th><th>Taille / interligne</th><th>Couleur</th><th>Utilisation</th></tr>
+    <tr><td>Display</td><td>Playfair Display 700</td><td>32 / 40</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>Titre d'écran, hero de l'accueil</td></tr>
+    <tr><td>Title</td><td>Playfair Display 700</td><td>24 / 32</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>Titre de section, fiche livre</td></tr>
+    <tr><td>Subtitle</td><td>Playfair Display 600</td><td>18 / 26</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>Sous-titre, nom de librairie</td></tr>
+    <tr><td>Body</td><td>Inter 400</td><td>16 / 24</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>Texte courant, résumé de livre</td></tr>
+    <tr><td>Body medium</td><td>Inter 500</td><td>16 / 24</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>Libellés importants, prix</td></tr>
+    <tr><td>Button</td><td>Inter 600</td><td>16 / 22</td><td><span class="dot" style="background:#FFFDF8"></span>#FFFDF8 (sur bordeaux)</td><td>Texte de bouton</td></tr>
+    <tr><td>Caption</td><td>Inter 400</td><td>13 / 18</td><td><span class="dot" style="background:#7A6A62"></span>#7A6A62</td><td>Métadonnées, horaires, distance</td></tr>
+    <tr><td>Surtitre / lien</td><td>Inter 600–700</td><td>13</td><td><span class="dot" style="background:#C9A24B"></span>#C9A24B (or) · <span class="dot" style="background:#6B1E2E"></span>#6B1E2E (lien)</td><td>Kicker de section, lien cliquable</td></tr>
+    <tr><td>Mono</td><td>Space Mono 400</td><td>—</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td>ISBN, identifiants</td></tr>
+  </table>
+
+  <h2>Exemple concret — carte / section</h2>
+  <div class="demo">
+    <div class="kicker">Tendances de la semaine</div>
+    <h3 class="t">Les romans les plus empruntés</h3>
+    <p>Texte d'introduction en <b>#7A6A62</b>, sur surface <b>#FFFDF8</b>, avec bordure <b>#E6DACB</b>.</p>
+    <div class="btns">
+      <button class="btn primary">Voir les librairies</button>
+      <button class="btn ghost">Ajouter à ma wishlist</button>
+    </div>
+    <div class="chips">
+      <span class="chip">Roman</span><span class="chip">Policier</span><span class="chip">Science-fiction</span><span class="chip">BD / Manga</span>
+      <span class="badge b1" style="margin-left:6px">En rayon — 890</span>
+    </div>
+  </div>
+
+  <div class="darksec">
+    <h3 style="color:#F3E9DC">Mode sombre</h3>
+    <div class="grid">
+      <div class="card" style="background:#1E1512;border-color:#3B2A23"><div class="sw" style="background:#1E1512;color:#F3E9DC">Fond</div><div class="meta" style="color:#F3E9DC"><div class="name">background</div><div class="code" style="color:#E08FA1">#1E1512</div><div class="use" style="color:#B8A79B">Fond général.</div></div></div>
+      <div class="card" style="background:#2A1D18;border-color:#3B2A23"><div class="sw" style="background:#2A1D18;color:#F3E9DC">Surface</div><div class="meta" style="color:#F3E9DC"><div class="name">surface</div><div class="code" style="color:#E08FA1">#2A1D18</div><div class="use" style="color:#B8A79B">Cartes et sheets.</div></div></div>
+      <div class="card" style="background:#261B16;border-color:#3B2A23"><div class="sw" style="background:#261B16;color:#F3E9DC">Fond élément</div><div class="meta" style="color:#F3E9DC"><div class="name">backgroundElement</div><div class="code" style="color:#E08FA1">#261B16</div><div class="use" style="color:#B8A79B">Lignes, champs.</div></div></div>
+      <div class="card" style="background:#3E2628;border-color:#3B2A23"><div class="sw" style="background:#3E2628;color:#F3E9DC">Sélection</div><div class="meta" style="color:#F3E9DC"><div class="name">backgroundSelected</div><div class="code" style="color:#E08FA1">#3E2628</div><div class="use" style="color:#B8A79B">Item actif.</div></div></div>
+      <div class="card" style="background:#352721;border-color:#3B2A23"><div class="sw" style="background:#352721;color:#F3E9DC">Surface sourde</div><div class="meta" style="color:#F3E9DC"><div class="name">surfaceMuted</div><div class="code" style="color:#E08FA1">#352721</div><div class="use" style="color:#B8A79B">Blocs secondaires.</div></div></div>
+      <div class="card" style="background:#F3E9DC;border-color:#3B2A23"><div class="sw" style="background:#F3E9DC;color:#1E1512">Texte</div><div class="meta" style="color:#F3E9DC"><div class="name">text</div><div class="code" style="color:#E08FA1">#F3E9DC</div><div class="use" style="color:#B8A79B">Texte principal (crème).</div></div></div>
+      <div class="card" style="background:#B8A79B;border-color:#3B2A23"><div class="sw" style="background:#B8A79B;color:#1E1512">Texte secondaire</div><div class="meta" style="color:#F3E9DC"><div class="name">textMuted</div><div class="code" style="color:#E08FA1">#B8A79B</div><div class="use" style="color:#B8A79B">Aides et descriptions.</div></div></div>
+      <div class="card" style="background:#9C8B7F;border-color:#3B2A23"><div class="sw" style="background:#9C8B7F;color:#1E1512">Texte tertiaire</div><div class="meta" style="color:#F3E9DC"><div class="name">textSecondary</div><div class="code" style="color:#E08FA1">#9C8B7F</div><div class="use" style="color:#B8A79B">Métadonnées discrètes.</div></div></div>
+      <div class="card" style="background:#A33A4F;border-color:#3B2A23"><div class="sw" style="background:#A33A4F;color:#FFF7F2">Accent</div><div class="meta" style="color:#F3E9DC"><div class="name">accent</div><div class="code" style="color:#E08FA1">#A33A4F</div><div class="use" style="color:#B8A79B">Boutons, onglet actif, liens.</div></div></div>
+      <div class="card" style="background:#C9A24B;border-color:#3B2A23"><div class="sw" style="background:#C9A24B;color:#1E1512">Or</div><div class="meta" style="color:#F3E9DC"><div class="name">accentGold</div><div class="code" style="color:#E08FA1">#C9A24B</div><div class="use" style="color:#B8A79B">Détails (identique au mode clair).</div></div></div>
+      <div class="card" style="background:#3B2A23;border-color:#3B2A23"><div class="sw" style="background:#3B2A23;color:#F3E9DC">Bordure</div><div class="meta" style="color:#F3E9DC"><div class="name">border</div><div class="code" style="color:#E08FA1">#3B2A23</div><div class="use" style="color:#B8A79B">Contours et séparateurs.</div></div></div>
+      <div class="card" style="background:#87B592;border-color:#3B2A23"><div class="sw" style="background:#87B592;color:#1E1512">En rayon</div><div class="meta" style="color:#F3E9DC"><div class="name">enRayon</div><div class="code" style="color:#E08FA1">#87B592</div><div class="use" style="color:#B8A79B">Statut disponible.</div></div></div>
+      <div class="card" style="background:#DDA465;border-color:#3B2A23"><div class="sw" style="background:#DDA465;color:#1E1512">À commander</div><div class="meta" style="color:#F3E9DC"><div class="name">aCommander</div><div class="code" style="color:#E08FA1">#DDA465</div><div class="use" style="color:#B8A79B">Statut à commander.</div></div></div>
+      <div class="card" style="background:#CE8B7E;border-color:#3B2A23"><div class="sw" style="background:#CE8B7E;color:#1E1512">Indisponible</div><div class="meta" style="color:#F3E9DC"><div class="name">indisponible</div><div class="code" style="color:#E08FA1">#CE8B7E</div><div class="use" style="color:#B8A79B">Statut indisponible.</div></div></div>
+      <div class="card" style="background:#FFF7F2;border-color:#3B2A23"><div class="sw" style="background:#FFF7F2;color:#1E1512">Sur accent</div><div class="meta" style="color:#F3E9DC"><div class="name">onAccent</div><div class="code" style="color:#E08FA1">#FFF7F2</div><div class="use" style="color:#B8A79B">Texte du bouton primaire.</div></div></div>
+    </div>
+
+    <div class="darkdemo">
+      <div class="kicker">Tendances de la semaine</div>
+      <h3 class="t" style="font-family:Georgia,serif;font-size:26px;margin:6px 0 10px;color:#F3E9DC">Les romans les plus empruntés</h3>
+      <p>Texte d'aide en <b>#B8A79B</b> sur surface <b>#2A1D18</b>, bordure <b>#3B2A23</b>.</p>
+      <div class="btns">
+        <button class="btn primary">Voir les librairies</button>
+        <button class="btn ghost">Ajouter à ma wishlist</button>
+      </div>
+      <div class="chips">
+        <span class="chip">Roman</span><span class="chip">Policier</span><span class="chip">Science-fiction</span>
+        <span class="badge b1" style="margin-left:6px">En rayon — 890</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>Emoji / couleur par rôle (résumé)</h2>
+  <table class="table">
+    <tr><th>Ce que c'est</th><th>Clair</th><th>Sombre</th></tr>
+    <tr><td>Fond d'écran</td><td><span class="dot" style="background:#FAF5EC"></span>#FAF5EC</td><td><span class="dot" style="background:#1E1512"></span>#1E1512</td></tr>
+    <tr><td>Carte / surface</td><td><span class="dot" style="background:#FFFDF8"></span>#FFFDF8</td><td><span class="dot" style="background:#2A1D18"></span>#2A1D18</td></tr>
+    <tr><td>Texte titre</td><td><span class="dot" style="background:#2B1B17"></span>#2B1B17</td><td><span class="dot" style="background:#F3E9DC"></span>#F3E9DC</td></tr>
+    <tr><td>Texte secondaire</td><td><span class="dot" style="background:#7A6A62"></span>#7A6A62</td><td><span class="dot" style="background:#B8A79B"></span>#B8A79B</td></tr>
+    <tr><td>Accent (bouton, lien, actif)</td><td><span class="dot" style="background:#6B1E2E"></span>#6B1E2E</td><td><span class="dot" style="background:#A33A4F"></span>#A33A4F</td></tr>
+    <tr><td>Accent décoratif</td><td><span class="dot" style="background:#C9A24B"></span>#C9A24B</td><td><span class="dot" style="background:#C9A24B"></span>#C9A24B</td></tr>
+    <tr><td>Bordure / séparateur</td><td><span class="dot" style="background:#E6DACB"></span>#E6DACB</td><td><span class="dot" style="background:#3B2A23"></span>#3B2A23</td></tr>
+    <tr><td>Statuts</td><td><span class="dot" style="background:#6F9A76"></span><span class="dot" style="background:#C98A3E"></span><span class="dot" style="background:#A4574C"></span></td><td><span class="dot" style="background:#87B592"></span><span class="dot" style="background:#DDA465"></span><span class="dot" style="background:#CE8B7E"></span></td></tr>
+  </table>
+
+  <footer>Généré à partir de <code>src/constants/theme.ts</code> — « Où est mon livre ? ». Grille : 4/8/12/16/24/32/40/48 px · Rayons : 8/16/20/999 · Touch target : 48 px · Contenu max : 720 px.</footer>
+</div>
+</body>
+</html>

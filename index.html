@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JqvrJLTAbTOsvIJCpZ+vyylyW5MsR5zarDWNg5c5vBQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Manech, développement web &amp; mobile — Le musée</title>
+  <meta name="description" content="Portfolio de Manech, développeur web et mobile, conçu comme un musée en 3D à visiter à la première personne : Hall d'entrée, Grande Salle Rouge des projets, salle des expérimentations et boutique pour me contacter.">
+  <meta name="theme-color" content="#1E1512">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Manech — Le musée, en trois dimensions">
+  <meta property="og:description" content="Visitez mes projets web et mobiles accrochés comme des œuvres, dans un musée modélisé dans Blender et rendu en WebGL.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/hud.css">
+  <link rel="stylesheet" href="assets/css/panels.css">
+  <link rel="stylesheet" href="assets/css/boutique.css">
+  <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three/three.module.js",
+        "three/addons/": "./assets/vendor/three/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#texte">Aller à la version texte</a>
+
+  <div class="stage" data-stage></div>
+
+  <!-- Arrivée : le portique se dessine pendant le chargement, puis la visite s'ouvre seule -->
+  <section class="start" data-start aria-labelledby="start-title">
+    <div class="start__inner">
+      <svg class="start__temple" viewBox="0 0 240 150" aria-hidden="true" data-temple>
+        <g class="start__lines" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path pathLength="1" d="M18 52 L120 12 L222 52 Z"/>
+          <path pathLength="1" d="M48 46 L120 22 L192 46"/>
+          <path pathLength="1" d="M14 52 H226 M18 60 H222 M22 66 H218"/>
+          <path pathLength="1" d="M10 136 H230 M16 130 H224 M22 124 H218"/>
+          <path pathLength="1" d="M104 124 V84 Q120 74 136 84 V124"/>
+        </g>
+        <g class="start__cols">
+          <rect x="34" y="66" width="12" height="58"/>
+          <rect x="66" y="66" width="12" height="58"/>
+          <rect x="162" y="66" width="12" height="58"/>
+          <rect x="194" y="66" width="12" height="58"/>
+        </g>
+        <circle class="start__oculus" cx="120" cy="38" r="5"/>
+      </svg>
+      <p class="start__kicker">Portfolio, musée en trois dimensions</p>
+      <h1 class="start__title" id="start-title">Manech Blossier</h1>
+      <p class="start__role">Etudiant en IA</p>
+      <p class="start__status mono" data-status aria-live="polite">On allume les lustres…</p>
+      <p class="start__how">Z Q S D ou W A S D pour marcher, souris pour regarder, clic pour examiner. <span class="touch-only">Sur écran tactile : pouce gauche pour marcher, glisser pour regarder.</span></p>
+      <a class="start__text" href="#texte">Préférer la version texte</a>
+      <a class="start__text start__portal" href="https://manech.fun/">Retour à l'accueil manech.fun</a>
+    </div>
+  </section>
+  <div class="flash" data-flash aria-hidden="true"></div>
+
+  <!-- Version texte : accessible aux lecteurs d'écran et affichée si WebGL est indisponible -->
+  <main class="texte" id="texte" tabindex="-1">
+    <header>
+      <p class="mono">Version texte du musée</p>
+      <h2>Manech, développement web &amp; mobile</h2>
+      <p>Je conçois des applications qui partent d'un geste du quotidien : choisir quoi cuisiner cette semaine, trouver un livre dans la librairie du coin, ouvrir une case chaque matin de décembre. Je développe avec TypeScript, de l'interface jusqu'au serveur.</p>
+    </header>
+    <section aria-labelledby="t-projets">
+      <h3 id="t-projets">Grande Salle Rouge : projets principaux</h3>
+      <article>
+        <h4>Où est mon livre ? (2026), le grand tableau au bout de la salle</h4>
+        <p>Chercher un livre, voir quelles librairies l'ont près de chez soi, en rayon ou à commander, et le réserver. Expo, React Native, TypeScript, Zod, TanStack Query, Supabase.</p>
+        <p><a href="https://manechblssr.github.io/ou-est-mon-livre-site/">Site</a> · <a href="https://github.com/manechblssr/ou-est-mon-livre">Code source</a></p>
+      </article>
+      <article>
+        <h4>SmartLine (2026)</h4>
+        <p>Des terre-pleins centraux motorisés et connectés qui se déplacent selon le trafic pour ouvrir une voie de plus. Finaliste des Olympiades de sciences de l'ingénieur 2026. Arduino Mega, capteurs ultrasons, caméra IA, énergie solaire.</p>
+        <p><a href="https://manechblssr.github.io/SmartLine/">Site</a> · <a href="https://www.instagram.com/smartline.fr">Instagram</a></p>
+      </article>
+      <article>
+        <h4>Biblio B1 (2026)</h4>
+        <p>La bibliothèque d'étude de la promo B1 : cours, exercices exécutables corrigés automatiquement, questions et réponses, devoirs. Next.js, TypeScript, Supabase, WebAssembly.</p>
+        <p><a href="https://biblio-b1.github.io/biblio-b1/">Site</a> · <a href="https://github.com/Biblio-B1/biblio-b1">Code source</a></p>
+      </article>
+    </section>
+    <section aria-labelledby="t-annexes">
+      <h3 id="t-annexes">Salle d'exposition : galerie de dessins et peintures</h3>
+      <p>47 œuvres, 34 dessins au crayon et au fusain et 13 peintures à l'huile et à l'acrylique, accrochées comme au Salon de l'Académie. <a href="https://galerie.manech.fun/">Voir la galerie</a></p>
+    </section>
+    <section aria-labelledby="t-contact">
+      <h3 id="t-contact">Boutique du musée : contact</h3>
+      <ul>
+        <li>Courriel : <a href="mailto:manechb29@gmail.com">manechb29@gmail.com</a></li>
+        <li>GitHub : <a href="https://github.com/manechblssr">manechblssr</a></li>
+        <li>LinkedIn, Instagram (Smartline) et l'application Où est mon livre ? : bientôt.</li>
+      </ul>
+    </section>
+  </main>
+
+  <noscript><p class="noscript">La visite en 3D a besoin de JavaScript. La version texte ci-dessus reste lisible.</p></noscript>
+</body>
+</html>

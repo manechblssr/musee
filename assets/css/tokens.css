@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Jetons visuels — repris à l'identique de palette.html (« Où est mon livre ? »)
+   Deux éclairages : « jour » (mode clair) et « nocturne » (mode sombre).
+   Aucune couleur hors nuancier : les lumières et ombres sont des alphas
+   des teintes de la palette.
+   ========================================================================== */
+
+:root {
+  /* Palette brute — mode clair */
+  --c-cream: #FAF5EC;
+  --c-cream-el: #FFFCF4;
+  --c-sel: #F5E7E7;
+  --c-surface: #FFFDF8;
+  --c-surface-muted: #F3EBDD;
+  --c-text: #2B1B17;
+  --c-muted: #7A6A62;
+  --c-tertiary: #9A8A80;
+  --c-accent: #6B1E2E;
+  --c-gold: #C9A24B;
+  --c-on-accent: #FFFDF8;
+  --c-border: #E6DACB;
+  --c-rayon: #6F9A76;
+  --c-commander: #C98A3E;
+  --c-indisp: #A4574C;
+
+  /* Palette brute — mode sombre */
+  --c-dark-bg: #1E1512;
+  --c-dark-el: #261B16;
+  --c-dark-sel: #3E2628;
+  --c-dark-surface: #2A1D18;
+  --c-dark-sm: #352721;
+  --c-dark-text: #F3E9DC;
+  --c-dark-muted: #B8A79B;
+  --c-dark-tertiary: #9C8B7F;
+  --c-dark-accent: #A33A4F;
+  --c-dark-on-accent: #FFF7F2;
+  --c-dark-border: #3B2A23;
+  --c-dark-rayon: #87B592;
+  --c-dark-commander: #DDA465;
+  --c-dark-indisp: #CE8B7E;
+
+  /* Typographie (rôles de la palette) */
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --fs-caption: 0.8125rem;   /* 13 */
+  --fs-body: 1rem;           /* 16 */
+  --fs-subtitle: 1.125rem;   /* 18 */
+  --fs-title: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --fs-display: clamp(2.5rem, 1.4rem + 5vw, 5.5rem);
+  --fs-monument: clamp(3.25rem, 1rem + 10vw, 9.5rem);
+
+  /* Grille 4/8/12/16/24/32/40/48 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 40px; --s-8: 48px;
+  --s-9: 64px; --s-10: 96px; --s-11: 128px;
+
+  /* Rayons 8/16/20/999 */
+  --r-sm: 8px; --r-md: 16px; --r-lg: 20px; --r-pill: 999px;
+
+  --touch: 48px;
+  --content: 720px;
+  --wide: 1240px;
+
+  --ease-out: cubic-bezier(.22, .8, .24, 1);
+  --ease-inout: cubic-bezier(.65, 0, .35, 1);
+  --dur-1: 160ms; --dur-2: 280ms; --dur-3: 520ms; --dur-4: 900ms;
+
+  --hud-h: 64px;
+}
+
+/* --------------------------------------------------------------------------
+   Éclairage « jour » — pierre claire, lumière zénithale
+   -------------------------------------------------------------------------- */
+:root,
+[data-light="jour"] {
+  color-scheme: light;
+  --bg: var(--c-cream);
+  --bg-el: var(--c-cream-el);
+  --bg-sel: var(--c-sel);
+  --surface: var(--c-surface);
+  --surface-muted: var(--c-surface-muted);
+  --text: var(--c-text);
+  --text-muted: var(--c-muted);
+  --text-tertiary: var(--c-tertiary);
+  --accent: var(--c-accent);
+  --on-accent: var(--c-on-accent);
+  --gold: var(--c-gold);
+  --border: var(--c-border);
+  --ok: var(--c-rayon);
+  --warn: var(--c-commander);
+  --err: var(--c-indisp);
+  --badge-ok-bg: #EAF1EB;   --badge-ok-fg: #3F6349;
+  --badge-warn-bg: #FBEEDC; --badge-warn-fg: #8A5A1E;
+  --badge-err-bg: #F6E6E3;  --badge-err-fg: #7C3A31;
+  --overlay: rgba(43, 27, 23, .45);
+  --link-strong: var(--c-accent);
+
+  /* Scénographie */
+  --wall: var(--c-surface-muted);
+  --wall-joint: rgba(122, 106, 98, .12);
+  --spot: rgba(255, 252, 244, .9);
+  --spot-warm: rgba(201, 162, 75, .14);
+  --shade: rgba(43, 27, 23, .14);
+  --shade-deep: rgba(43, 27, 23, .26);
+  --hud-bg: rgba(255, 253, 248, .86);
+}
+
+/* --------------------------------------------------------------------------
+   Éclairage « nocturne » — salle obscure, projecteurs sur les œuvres
+   -------------------------------------------------------------------------- */
+[data-light="nocturne"] {
+  color-scheme: dark;
+  --bg: var(--c-dark-bg);
+  --bg-el: var(--c-dark-el);
+  --bg-sel: var(--c-dark-sel);
+  --surface: var(--c-dark-surface);
+  --surface-muted: var(--c-dark-sm);
+  --text: var(--c-dark-text);
+  --text-muted: var(--c-dark-muted);
+  --text-tertiary: var(--c-dark-tertiary);
+  --accent: var(--c-dark-accent);
+  --on-accent: var(--c-dark-on-accent);
+  --gold: var(--c-gold);
+  --border: var(--c-dark-border);
+  --ok: var(--c-dark-rayon);
+  --warn: var(--c-dark-commander);
+  --err: var(--c-dark-indisp);
+  --badge-ok-bg: #22312A;   --badge-ok-fg: #9FC9AC;
+  --badge-warn-bg: #372A1C; --badge-warn-fg: #E7BC84;
+  --badge-err-bg: #3A2420;  --badge-err-fg: #E5A99B;
+  --overlay: rgba(30, 21, 18, .72);
+  --link-strong: #E08FA1;
+
+  --wall: var(--c-dark-bg);
+  --wall-joint: rgba(243, 233, 220, .045);
+  --spot: rgba(243, 233, 220, .16);
+  --spot-warm: rgba(201, 162, 75, .16);
+  --shade: rgba(30, 21, 18, .6);
+  --shade-deep: rgba(30, 21, 18, .92);
+  --hud-bg: rgba(38, 27, 22, .86);
+}

@@ -1,0 +1,80 @@
+{
+ "stone": {
+  "albedo": "stone_albedo.webp",
+  "normal": "large_sandstone_blocks_01_normal.webp",
+  "arm": "large_sandstone_blocks_01_arm.webp",
+  "meters": 3.0
+ },
+ "plaster": {
+  "albedo": "plaster_albedo.webp",
+  "normal": "plaster_grey_04_normal.webp",
+  "arm": "plaster_grey_04_arm.webp",
+  "meters": 1.5
+ },
+ "shopwall": {
+  "albedo": "shopwall_albedo.webp",
+  "normal": "painted_plaster_wall_normal.webp",
+  "arm": "painted_plaster_wall_arm.webp",
+  "meters": 2.0
+ },
+ "darkwall": {
+  "albedo": "darkwall_albedo.webp",
+  "normal": "plaster_grey_04_normal.webp",
+  "arm": "plaster_grey_04_arm.webp",
+  "meters": 1.5
+ },
+ "parquet": {
+  "albedo": "parquet_albedo.webp",
+  "normal": "herringbone_parquet_normal.webp",
+  "arm": "herringbone_parquet_arm.webp",
+  "meters": 3.4
+ },
+ "wooddark": {
+  "albedo": "wooddark_albedo.webp",
+  "normal": "dark_wood_normal.webp",
+  "arm": "dark_wood_arm.webp",
+  "meters": 2.0
+ },
+ "woodlight": {
+  "albedo": "woodlight_albedo.webp",
+  "normal": "oak_veneer_01_normal.webp",
+  "arm": "oak_veneer_01_arm.webp",
+  "meters": 1.83
+ },
+ "woodfloor": {
+  "albedo": "woodfloor_albedo.webp",
+  "normal": "plank_flooring_02_normal.webp",
+  "arm": "plank_flooring_02_arm.webp",
+  "meters": 1.98
+ },
+ "concrete": {
+  "albedo": "concrete_albedo.webp",
+  "normal": "concrete_floor_02_normal.webp",
+  "arm": "concrete_floor_02_arm.webp",
+  "meters": 2.0
+ },
+ "molding": {
+  "albedo": "molding_albedo.webp",
+  "normal": "plaster_grey_04_normal.webp",
+  "arm": "plaster_grey_04_arm.webp",
+  "meters": 1.0
+ },
+ "plinth": {
+  "albedo": "plinth_albedo.webp",
+  "normal": "plaster_grey_04_normal.webp",
+  "arm": "plaster_grey_04_arm.webp",
+  "meters": 1.0
+ },
+ "leather": {
+  "albedo": "leather_albedo.webp",
+  "normal": "fabric_leather_02_normal.webp",
+  "arm": "fabric_leather_02_arm.webp",
+  "meters": 0.5
+ },
+ "terracotta": {
+  "albedo": "terracotta_albedo.webp",
+  "normal": "clay_plaster_normal.webp",
+  "arm": "clay_plaster_arm.webp",
+  "meters": 0.9
+ }
+}

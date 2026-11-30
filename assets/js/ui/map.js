@@ -1,0 +1,158 @@
+/**
+ * Plan du musée : dessiné une fois pour la table d'orientation du Hall (dans le décor)
+ * et pour la carte du guide de visite (touche M). Les deux renvoient des zones
+ * cliquables qui téléportent vers la salle.
+ */
+import { L } from "../core/i18n.js";
+import { rooms, roomOrder } from "../data/rooms.js";
+import { FONT, INK, paper, roundRect } from "../core/canvas.js";
+
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {object} plan  musee.json
+ * @param {object} o     { x, y, w, h } zone de dessin, player {x, z, yaw}, hover (id de salle), legend
+ * @returns {Array<{id:string,x:number,y:number,w:number,h:number}>} zones cliquables
+ */
+export function drawMap(ctx, W, H, plan, o = {}) {
+  const regions = [];
+  // la table d'orientation a son filet doré ; dans la fenêtre, la marque de cuvette en tient lieu
+  paper(ctx, W, H, { tone: INK.creamEl, border: Boolean(o.legend) });
+  const pad = Math.min(W, H) * 0.07;
+  const legendW = o.legend ? W * 0.38 : 0;
+  const area = { x: pad, y: pad * 1.4, w: W - legendW - pad * 2, h: H - pad * 2.4 };
+
+  // emprise du bâtiment
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const r of plan.rooms) {
+    x0 = Math.min(x0, r.min[0]); x1 = Math.max(x1, r.max[0]);
+    z0 = Math.min(z0, r.min[1]); z1 = Math.max(z1, r.max[1]);
+  }
+  const s = Math.min(area.w / (x1 - x0), area.h / (z1 - z0));
+  const ox = area.x + (area.w - (x1 - x0) * s) / 2;
+  const oy = area.y + (area.h - (z1 - z0) * s) / 2;
+  const px = (x) => ox + (x - x0) * s;
+  const py = (z) => oy + (z - z0) * s;
+
+  ctx.fillStyle = INK.text;
+  ctx.font = `700 ${Math.round(H * 0.06)}px ${FONT.display}`;
+  ctx.textAlign = "left";
+  ctx.fillText(L("Plan du musée", "Museum plan"), pad, pad * 1.05);
+
+  const unit = Math.max(1, s * 0.25);
+  for (const r of plan.rooms) {
+    const meta = rooms[r.id];
+    const rx = px(r.min[0]);
+    const ry = py(r.min[1]);
+    const rw = (r.max[0] - r.min[0]) * s;
+    const rh = (r.max[1] - r.min[1]) * s;
+    const hot = o.hover === r.id;
+    ctx.fillStyle = meta.mapColor;
+    ctx.fillRect(rx, ry, rw, rh);
+    if (hot) {
+      ctx.fillStyle = "rgba(201,162,75,.35)";
+      ctx.fillRect(rx, ry, rw, rh);
+    }
+    ctx.strokeStyle = hot ? INK.gold : INK.text;
+    ctx.lineWidth = hot ? unit * 2.4 : unit * 1.4;
+    ctx.strokeRect(rx, ry, rw, rh);
+    const dark = ["rouge", "expo"].includes(r.id);
+    ctx.fillStyle = dark ? INK.creamEl : INK.text;
+    ctx.textAlign = "center";
+    const fs = Math.max(10, Math.min(rw * 0.13, H * 0.034));
+    ctx.font = `600 ${Math.round(fs)}px ${FONT.body}`;
+    const label = r.id === "rouge" ? L("Salle Rouge", "Red Gallery") : r.id === "expo" ? L("Exposition", "Exhibition") : meta.name.replace(" du musée", "").replace(" d'entrée", "").replace("Museum ", "").replace("Entrance ", "");
+    ctx.save();
+    if (r.id === "rouge") {
+      ctx.translate(rx + rw / 2, ry + rh / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(label, 0, fs * 0.35);
+    } else {
+      ctx.fillText(label, rx + rw / 2, ry + rh / 2 + fs * 0.35);
+    }
+    ctx.restore();
+    regions.push({ id: r.id, x: rx, y: ry, w: rw, h: rh });
+  }
+
+  // boussole
+  const cx = px(x1) - unit * 14;
+  const cy = py(z1) - unit * 14;
+  ctx.fillStyle = INK.accent;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - unit * 9);
+  ctx.lineTo(cx + unit * 3.5, cy);
+  ctx.lineTo(cx - unit * 3.5, cy);
+  ctx.fill();
+  ctx.fillStyle = INK.text;
+  ctx.font = `700 ${Math.round(unit * 6)}px ${FONT.mono}`;
+  ctx.textAlign = "center";
+  ctx.fillText("N", cx, cy + unit * 7);
+
+  // visiteur
+  if (o.player) {
+    const { x, z, yaw } = o.player;
+    const vx = px(x);
+    const vy = py(z);
+    const r = Math.max(6, unit * 4);
+    ctx.save();
+    ctx.translate(vx, vy);
+    ctx.rotate(-yaw);
+    const cone = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 4);
+    cone.addColorStop(0, "rgba(201,162,75,.55)");
+    cone.addColorStop(1, "rgba(201,162,75,0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r * 4, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    ctx.fill();
+    ctx.fillStyle = INK.accent;
+    ctx.strokeStyle = INK.creamEl;
+    ctx.lineWidth = r * 0.35;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (o.legend) {
+    const lx = W - legendW;
+    const lw = legendW - pad;
+    let ly = pad * 1.4;
+    ctx.textAlign = "left";
+    ctx.fillStyle = INK.muted;
+    ctx.font = `italic 400 ${Math.round(H * 0.036)}px ${FONT.display}`;
+    ctx.fillText(L("Touchez une salle pour vous y rendre", "Tap a room to go there"), lx, ly);
+    ly += H * 0.03;
+    const rowH = (H - ly - pad) / roomOrder.length;
+    roomOrder.forEach((id) => {
+      const meta = rooms[id];
+      const hot = o.hover === id;
+      roundRect(ctx, lx, ly + rowH * 0.1, lw, rowH * 0.8, rowH * 0.18);
+      ctx.fillStyle = hot ? INK.accent : INK.surfaceMuted;
+      ctx.fill();
+      ctx.fillStyle = meta.mapColor;
+      ctx.fillRect(lx + rowH * 0.2, ly + rowH * 0.32, rowH * 0.36, rowH * 0.36);
+      ctx.strokeStyle = INK.text;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(lx + rowH * 0.2, ly + rowH * 0.32, rowH * 0.36, rowH * 0.36);
+      ctx.fillStyle = hot ? INK.creamEl : INK.text;
+      ctx.font = `600 ${Math.round(rowH * 0.24)}px ${FONT.body}`;
+      ctx.fillText(meta.name, lx + rowH * 0.75, ly + rowH * 0.47);
+      ctx.fillStyle = hot ? INK.border : INK.muted;
+      ctx.font = `400 ${Math.round(rowH * 0.17)}px ${FONT.body}`;
+      ctx.fillText(meta.subtitle, lx + rowH * 0.75, ly + rowH * 0.7);
+      regions.push({ id, x: lx, y: ly + rowH * 0.1, w: lw, h: rowH * 0.8 });
+      ly += rowH;
+    });
+  }
+  return regions;
+}
+
+export function regionAt(regions, x, y) {
+  // la légende est ajoutée après les salles : on la teste d'abord
+  for (let i = regions.length - 1; i >= 0; i--) {
+    const r = regions[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+  }
+  return null;
+}

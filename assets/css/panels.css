@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Interfaces de visite : étiquettes d'examen, bulle de parole des visiteurs,
+   fenêtres (billet, livre d'or, commentaire, carte).
+   Vocabulaire muséal : papier d'inventaire, fil doré, marque de cuvette des gravures.
+   ========================================================================== */
+
+/* Examen d'une œuvre : étiquettes suspendues ------------------------------ */
+.inspect { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.inspect__threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.inspect__threads path { fill: none; stroke: var(--c-gold); stroke-width: 1.1; }
+.inspect__threads circle { fill: var(--c-gold); }
+.inspect__tags { position: absolute; inset: 0; }
+
+.tag {
+  position: absolute; left: 0; top: 0; width: 250px; opacity: 0;
+  outline: none; will-change: transform;
+}
+.tag.is-live { pointer-events: auto; }
+.tag__sway { transform-origin: 50% 0; animation: tag-sway var(--sway-dur, 6s) ease-in-out infinite; animation-delay: var(--sway-delay, 0s); }
+@keyframes tag-sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.tag__card {
+  position: relative; display: grid; gap: 4px; padding: 22px 18px 14px;
+  color: var(--c-text);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    linear-gradient(180deg, #FFFCF4, #F6EEDF);
+  border-radius: 3px 3px 10px 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -18px rgba(30, 21, 18, .75), 0 2px 6px rgba(30, 21, 18, .25);
+  filter: brightness(calc(.78 + var(--focus, 0) * .22));
+  transition: filter var(--dur-2), box-shadow var(--dur-2);
+}
+/* œillet renforcé où s'attache le fil */
+.tag__eyelet {
+  position: absolute; top: 8px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--c-dark-bg); box-shadow: 0 0 0 2px var(--c-gold);
+}
+.tag--left .tag__eyelet { right: 10px; }
+.tag--right .tag__eyelet { left: 10px; }
+.tag--bottom .tag__eyelet { left: calc(50% - 4.5px); top: 6px; }
+.tag__title { font: 700 1.0625rem/1.2 var(--font-display); color: var(--c-text); }
+.tag__lead { font-size: .8125rem; line-height: 1.4; color: var(--c-muted); }
+/* Zoom progressif : --z (0 → 1) suit le survol avec un amortissement calculé en JS,
+   puis redescend doucement quand le curseur quitte l'étiquette. */
+.tag { width: calc(250px + 80px * var(--z, 0)); z-index: calc(1 + var(--zi, 0)); }
+.tag__card { transform: scale(calc(1 + .07 * var(--z, 0))); transform-origin: 50% 0; }
+.tag--left .tag__card { transform-origin: 100% 0; }
+.tag--right .tag__card { transform-origin: 0 0; }
+.tag__body {
+  display: grid; gap: 8px; overflow: hidden;
+  max-height: calc(46vh * var(--z, 0)); padding-top: calc(8px * var(--z, 0));
+  opacity: clamp(0, calc(var(--z, 0) * 1.6 - .5), 1);
+}
+.tag.is-zoomed .tag__body { overflow: auto; }
+.tag.is-hot .tag__card { filter: none; box-shadow: 0 0 0 1px var(--c-gold), 0 24px 50px -16px rgba(30, 21, 18, .8); }
+.tag.is-hot .tag__sway { animation-play-state: paused; }
+.tag__text, .tag__note { font: 400 .9375rem/1.55 var(--font-display); }
+.tag__fine { font-size: .75rem; color: var(--c-tertiary); }
+.tag__list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: .8125rem; line-height: 1.45; }
+.tag__list li::marker { color: var(--c-accent); font-family: var(--font-display); font-style: italic; }
+.tag__stack { margin: 0; display: grid; gap: 6px; }
+.tag__stack div { display: grid; gap: 1px; font-size: .8125rem; }
+.tag__stack dt { font-weight: 600; }
+.tag__stack dd { margin: 0; color: var(--c-muted); }
+.tag__arch { display: grid; gap: 6px; }
+.tag__arch p { font-size: .8125rem; line-height: 1.4; }
+.tag__arch b { display: block; font: 600 italic .875rem var(--font-display); color: var(--c-accent); }
+.tag__links { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag__links .btn, .tag__cta { min-height: 40px; padding: 0 14px; font-size: .8125rem; }
+.tag__badge { margin-bottom: 2px; }
+.tag__comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tag__comments li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--c-gold); }
+.tag__comments q { font: italic 400 .9375rem/1.45 var(--font-display); }
+.tag__comments span { font-size: .75rem; color: var(--c-muted); }
+.tag__cta { justify-self: start; }
+
+/* barre de navigation entre les œuvres */
+.inspect__bar {
+  position: absolute; left: 50%; bottom: max(var(--s-5), env(safe-area-inset-bottom));
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: auto;
+  display: flex; align-items: center; gap: var(--s-2);
+  transition: opacity var(--dur-3), transform var(--dur-3) var(--ease-out);
+}
+.inspect.is-open .inspect__bar { opacity: 1; transform: translate(-50%, 0); }
+.inspect__where {
+  display: grid; justify-items: center; min-width: 190px; max-width: 42vw; padding: 6px 18px;
+  color: var(--c-dark-text);
+}
+.inspect__where [data-title] { font: 700 1rem/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.inspect__where [data-pos] { font-size: .75rem; color: var(--c-dark-muted); white-space: nowrap; }
+
+/* écran étroit : les étiquettes se rangent en bandeau sous l'œuvre */
+.inspect.is-narrow .inspect__threads { display: none; }
+.inspect.is-narrow .inspect__tags {
+  top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); height: auto; display: flex; gap: 10px;
+  overflow-x: auto; padding: 8px 14px 14px; scroll-snap-type: x mandatory; pointer-events: auto;
+  scrollbar-width: none;
+}
+.inspect.is-narrow .inspect__tags::-webkit-scrollbar { display: none; }
+.inspect.is-narrow .tag { position: relative; flex: 0 0 78vw; width: 78vw; transform: none !important; scroll-snap-align: center; }
+.inspect.is-narrow .tag__sway { animation: none; }
+.inspect.is-narrow .tag__card { filter: none; }
+.inspect.is-narrow .tag, .inspect.is-narrow .tag:hover, .inspect.is-narrow .tag.is-open { width: 78vw; }
+.inspect.is-narrow .tag__card { transform: none; }
+.inspect.is-narrow .inspect__where { min-width: 0; }
+.inspect.is-narrow .inspect__where [data-title] { display: none; }
+.inspect.is-narrow .plaque-btn--close span { display: none; }
+
+/* Bulle de parole d'un visiteur ------------------------------------------- */
+.speech {
+  position: fixed; left: 0; top: 0; z-index: 22; width: min(360px, calc(100vw - 24px));
+  padding: 16px 18px 14px; display: grid; gap: 8px;
+  color: var(--c-text); background: linear-gradient(180deg, #FFFCF4, #F6EEDF);
+  border-radius: 14px; box-shadow: 0 0 0 1px rgba(201, 162, 75, .6), 0 22px 50px -18px rgba(30, 21, 18, .8);
+  opacity: 0; transition: opacity var(--dur-2), filter var(--dur-2);
+}
+.speech.is-open { opacity: 1; }
+.speech.is-offscreen { opacity: .35; }
+.speech::after {
+  content: ""; position: absolute; left: calc(var(--tail-x, 50%) - 10px); bottom: -9px;
+  width: 20px; height: 20px; background: #F6EEDF; transform: rotate(45deg);
+  box-shadow: 1px 1px 0 rgba(201, 162, 75, .6); border-radius: 0 0 4px 0;
+}
+.speech__who { font-size: .8125rem; color: var(--c-muted); }
+.speech__name { font: italic 700 1rem var(--font-display); color: var(--c-accent); }
+.speech__text { margin: 0; font: 400 1.125rem/1.5 var(--font-display); min-height: 1.5em; quotes: "« " " »"; }
+.speech__text::before { content: open-quote; color: var(--c-gold); }
+.speech__text::after { content: close-quote; color: var(--c-gold); }
+.speech__date { font-size: .75rem; color: var(--c-tertiary); }
+.speech__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.speech__actions .btn { min-height: 40px; padding: 0 14px; font-size: .8125rem; }
+
+/* Fenêtres : cartel encadré, marque de cuvette ---------------------------- */
+.modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--s-4); }
+.modal__scrim { position: absolute; inset: 0; background: rgba(30, 21, 18, .66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity var(--dur-2); }
+.modal__card {
+  position: relative; width: min(560px, 100%); max-height: calc(100svh - 32px); overflow: hidden auto;
+  padding: 36px 34px 30px; display: grid; gap: var(--s-4);
+  color: var(--c-text);
+  background: linear-gradient(180deg, #FFFCF4, #F8F1E4);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 10px #FFFCF4, inset 0 0 0 11px rgba(201, 162, 75, .7),
+    inset 0 0 0 14px #FFFCF4, inset 0 0 0 15px rgba(201, 162, 75, .3),
+    0 30px 90px rgba(0, 0, 0, .5);
+  transform: translateY(14px); opacity: 0;
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2);
+}
+.modal.is-open .modal__scrim { opacity: 1; }
+.modal.is-open .modal__card { transform: none; opacity: 1; }
+.modal__close { position: absolute; top: 22px; right: 22px; }
+.modal__title { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); padding-right: 56px; }
+.modal__lead { color: var(--c-muted); font-size: .9375rem; max-width: 60ch; }
+
+.ticket-form, .book-form { display: grid; gap: var(--s-4); }
+.ticket-form__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.ticket-form__to { color: var(--c-muted); font-size: .875rem; }
+.ticket-form__done { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-3); border-radius: 4px; background: var(--badge-ok-bg); color: var(--badge-ok-fg); font-size: .875rem; }
+.ticket-form__done svg { width: 18px; flex: none; }
+.field__hint { font-size: .75rem; color: var(--c-tertiary); }
+
+.book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); max-height: 240px; overflow: auto; }
+.book-list:empty { display: none; }
+.book-list li { display: grid; gap: 2px; padding: 4px 0 4px 12px; border-left: 2px solid var(--c-gold); }
+.book-list q { font: italic 400 1rem/1.45 var(--font-display); }
+.book-list .mono, .book-list__by { color: var(--c-accent); font-size: .75rem; font-family: var(--font-body); letter-spacing: 0; }
+
+/* Carte : gravure sur papier */
+.modal--map .modal__card { width: min(980px, 100%); padding: 30px; }
+.map-canvas { width: 100%; height: auto; display: block; }
+.map-rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.map-rooms .btn { min-height: 40px; padding: 0 var(--s-4); font-size: .875rem; }
+.map-rooms kbd { color: var(--c-accent); }
+
+@media (max-width: 640px) {
+  .modal__card { padding: 30px 22px 24px; }
+  .modal__close { top: 16px; right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag__sway { animation: none; }
+}
+
+.book-list__del { margin-left: auto; padding: 2px 8px; font: 600 .75rem var(--font-body); color: var(--c-muted, #7A6A62); background: none; border: 1px solid currentColor; border-radius: 999px; cursor: pointer; }
+.book-list__del:hover, .book-list__del:focus-visible { color: var(--c-accent, #6B1E2E); }
