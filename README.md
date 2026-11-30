@@ -135,6 +135,13 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   mobilier et les autres visiteurs, et laisse passer le joueur.
 - **Dialogue** : un clic sur un visiteur le fait se tourner vers vous et parler avec les mains. Une bulle cite
   son commentaire et l'œuvre dont il parle.
+- **File d'attente** : pendant l'arrivée, une personne attend sur le parvis pour chaque visiteur unique du site
+  (compteur de l'API, `GET/POST /visits`). Les couloirs en serpentin, entre potelets dorés et cordons bordeaux,
+  partent des portes vers la droite, puis vers la gauche, à l'écart de l'axe de la caméra. 500 personnes au plus
+  à l'écran (180 sur mobile). Tout est instancié et figé, pour un coût de quelques appels de dessin.
+- **Mise en ligne** : `node tools/version.mjs` avant chaque envoi. Il ajoute l'empreinte de chaque module et
+  feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
+  recalcule l'empreinte CSP.
 - **Choix du visiteur** : le formulaire de commentaire propose les quatre personnages (vignettes rendues dans la
   tenue courante) et un aperçu 3D qui tourne. « Autre tenue » tire une autre graine. Le visiteur qui entre dans
   la salle est exactement celui de l'aperçu (même modèle, même tenue, même carrure).

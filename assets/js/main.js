@@ -24,6 +24,7 @@ import { createVisitors } from "./world/visitors.js";
 import { comments } from "./data/comments.js";
 import { createBoutique, loadGuestbook } from "./ui/boutique.js";
 import { guestbook } from "./data/guestbook.js";
+import { visitCount } from "./data/visits.js";
 import { loadFonts } from "./core/canvas.js";
 import { exhibitById, exhibitsInRoom } from "./data/collection.js";
 import { roomOrder } from "./data/rooms.js";
@@ -48,6 +49,8 @@ async function boot() {
     document.documentElement.classList.add("no-webgl");
     return;
   }
+  // nombre de visiteurs du site (file d'attente devant le musée), demandé pendant le chargement
+  const visitsP = visitCount();
 
   /* Rendu ----------------------------------------------------------------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -152,6 +155,9 @@ async function boot() {
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
   const visitors = await createVisitors({ scene, world, colliders: world.colliders });
+  // la file d'attente sur le parvis : une personne par visiteur du site, vue pendant l'arrivée
+  const queue = visitors.queue(await visitsP, coarse ? 180 : 500);
+  scene.add(queue);
 
   /* Son et chasse aux moutons dorés --------------------------------------- */
   const sound = createSound();
@@ -483,6 +489,7 @@ async function boot() {
     onReveal: () => hud.reveal(),
     onGesture: () => { if (!coarse) controls.lock(); },
     onCut: () => {
+      queue.visible = false; // dehors : plus visible une fois dans le Hall
       controls.teleport(spawn.pos[0], spawn.pos[2], spawn.yaw);
       controls.update(0.016);
       renderer.shadowMap.needsUpdate = true;
@@ -493,6 +500,7 @@ async function boot() {
   const resume = takeResume();
   if (resume) {
     if (world.title) world.title.group.visible = false;
+    queue.visible = false;
     controls.teleport(resume.x, resume.z, resume.yaw ?? 0, resume.pitch ?? 0);
     controls.update(0.016);
     hud.reveal();

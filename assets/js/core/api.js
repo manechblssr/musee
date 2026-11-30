@@ -43,6 +43,8 @@ export const api = {
   comments: () => call("/comments").then((d) => (Array.isArray(d.comments) ? d.comments : [])),
   postComment: (body) => call("/comments", { method: "POST", body }),
   deleteComment: (id, token) => call(`/comments/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  visits: () => call("/visits").then((d) => Number(d.count) || 0),
+  addVisit: () => call("/visits", { method: "POST" }).then((d) => Number(d.count) || 0),
   guestbook: () => call("/guestbook").then((d) => (Array.isArray(d.entries) ? d.entries : [])),
   postGuestbook: (body) => call("/guestbook", { method: "POST", body }),
   deleteGuestbook: (id, token) => call(`/guestbook/${encodeURIComponent(id)}`, { method: "DELETE", token }),

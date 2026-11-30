@@ -34,3 +34,14 @@ CREATE TABLE IF NOT EXISTS hits (
 );
 CREATE INDEX IF NOT EXISTS idx_hits_author ON hits (author, kind, ts);
 CREATE INDEX IF NOT EXISTS idx_hits_ts ON hits (ts);
+
+-- Visiteurs uniques (empreinte d'IP salée) : chacun ajoute une personne à la file d'attente devant le musée.
+CREATE TABLE IF NOT EXISTS visits (
+  author      TEXT PRIMARY KEY,
+  first_seen  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS stats (
+  key    TEXT PRIMARY KEY,
+  value  INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO stats (key, value) VALUES ('visits', 0);

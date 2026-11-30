@@ -30,8 +30,9 @@ const T = {
 
 // plan large : position, assiette, focale
 const CRANE = [
-  { t: 0, pos: [0, 11.5, 52], pitch: 0.06, fov: 44 },
-  { t: 2.6, pos: [0, 9.5, 44], pitch: 0.08, fov: 46 },
+  // légèrement plongeant : le titre au-dessus du toit et la file d'attente sur le parvis
+  { t: 0, pos: [0, 11.5, 52], pitch: -0.05, fov: 44 },
+  { t: 2.6, pos: [0, 9.5, 44], pitch: -0.02, fov: 46 },
   { t: S + 0.7, pos: [0, 1.65, 21.5], pitch: 0.16, fov: 68 },
 ];
 

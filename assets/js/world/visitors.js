@@ -145,6 +145,129 @@ export async function createVisitors({ scene, world, colliders }) {
     return { rand, look, index };
   }
 
+  /**
+   * File d'attente devant le musée, vue pendant l'arrivée : une personne par visiteur du site.
+   * Couloirs en serpentin entre potelets dorés et cordons bordeaux, à droite des portes puis à gauche,
+   * toujours à l'écart de l'axe central où passe la caméra. Tout est figé (matrices calculées une fois,
+   * maillages instanciés) : le coût par image est celui de quelques appels de dessin.
+   */
+  function buildQueue(count, max = 500) {
+    // couloirs larges et serrés près du portique : la file reste dans le plan large de l'arrivée
+    const SP = 0.85, LS = 1.45, XA = 2.7, XB = 26, Z0 = 12.4, ZMAX = 74;
+    const perLane = Math.floor((XB - XA) / SP) + 1;
+    const lanesPerSide = Math.floor((ZMAX - Z0) / LS) + 1;
+    const capacity = perLane * lanesPerSide * 2;
+    // ~2 500 triangles par personne : au-delà du plafond, la file ne s'allonge plus à l'écran
+    const n = Math.max(0, Math.min(count, capacity, max));
+    const people = [];
+    for (let i = 0; i < n; i++) {
+      const lane = Math.floor(i / perLane);
+      const side = lane < lanesPerSide ? 1 : -1;
+      const l = lane % lanesPerSide;
+      const k = i % perLane;
+      const forward = l % 2 === 0; // couloir pair : on avance vers la porte (vers l'axe central)
+      const xa = XA + (forward ? k : perLane - 1 - k) * SP;
+      const r = rng(0x9e3779b1 ^ Math.imul(i + 1, 2654435761));
+      people.push({
+        x: side * (xa + (r() - 0.5) * 0.14),
+        z: Z0 + l * LS + (r() - 0.5) * 0.18,
+        // chacun regarde la personne devant lui (avant = +z à yaw 0) : vers l'axe dans un couloir pair,
+        // vers l'extérieur dans un couloir impair
+        yaw: (forward ? -1 : 1) * side * Math.PI / 2 + (r() - 0.5) * 0.5,
+        seed: (Math.imul(i + 7, 2246822519) ^ 0x5bd1e995) >>> 0,
+      });
+    }
+    const lanesUsed = [Math.min(lanesPerSide, Math.ceil(n / perLane)), Math.max(0, Math.ceil(n / perLane) - lanesPerSide)];
+
+    const q = new THREE.Group();
+    q.name = "file-attente";
+    const m4 = new THREE.Matrix4();
+    const pm = new THREE.Matrix4();
+    const quat = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    const color = new THREE.Color();
+
+    // personnes : par modèle, un maillage instancié par pièce, matrice = personne × pièce (pose de repos)
+    const dressed = people.map((p) => ({ p, d: dress(p.seed) }));
+    templates.forEach((template, mi) => {
+      const mine = dressed.filter((e) => e.d.index === mi);
+      if (!mine.length) return;
+      template.updateMatrixWorld(true);
+      const prims = [];
+      template.traverse((o) => o.isMesh && prims.push(o));
+      for (const prim of prims) {
+        const mat = prim.material.clone();
+        mat.color.set("#ffffff");
+        mat.flatShading = true;
+        // léger halo chaud (réverbères du parvis) : la file reste lisible la nuit, imperceptible le jour
+        mat.emissive = new THREE.Color("#2B1B17");
+        mat.emissiveIntensity = 0.35;
+        const im = new THREE.InstancedMesh(prim.geometry, mat, mine.length);
+        mine.forEach(({ p, d }, j) => {
+          const h = 0.94 + d.rand() * 0.12;
+          pm.compose(pos.set(p.x, 0, p.z), quat.setFromAxisAngle(up, p.yaw), scl.set(h, h, h));
+          im.setMatrixAt(j, m4.multiplyMatrices(pm, prim.matrixWorld));
+          im.setColorAt(j, color.set(d.look[prim.material.name] ?? "#ffffff"));
+        });
+        im.computeBoundingSphere();
+        im.receiveShadow = true;
+        q.add(im);
+      }
+    });
+    const shadows = new THREE.InstancedMesh(blobGeo, blobMat, Math.max(1, n));
+    shadows.count = n;
+    people.forEach((p, j) => shadows.setMatrixAt(j, m4.makeTranslation(p.x, 0.012, p.z)));
+    shadows.computeBoundingSphere();
+    shadows.renderOrder = 1;
+    q.add(shadows);
+
+    // potelets et cordons : une ligne entre deux couloirs, ouverte au bout où l'on tourne
+    const posts = [];
+    const ropes = [];
+    [1, -1].forEach((side, si) => {
+      const used = lanesUsed[si];
+      if (!used) return;
+      for (let b = 0; b <= used; b++) {
+        const z = Z0 + (b - 0.5) * LS;
+        let x0 = XA - 0.45, x1 = XB + 0.45;
+        // entre deux couloirs, passage laissé à l'extrémité du virage
+        if (b > 0 && b < used) { if (b % 2 === 1) x1 -= 1.1; else x0 += 1.1; }
+        const steps = Math.max(1, Math.round((x1 - x0) / 2.6));
+        for (let s = 0; s <= steps; s++) posts.push([side * (x0 + ((x1 - x0) * s) / steps), z]);
+        for (let s = 0; s < steps; s++) ropes.push([side * (x0 + ((x1 - x0) * s) / steps), side * (x0 + ((x1 - x0) * (s + 1)) / steps), z]);
+      }
+    });
+    if (posts.length) {
+      const gold = new THREE.MeshStandardMaterial({ color: "#C9A24B", metalness: 0.85, roughness: 0.32 });
+      const red = new THREE.MeshStandardMaterial({ color: "#6B1E2E", roughness: 0.7 });
+      const postGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.95, 10).translate(0, 0.475, 0);
+      const baseGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.035, 18).translate(0, 0.0175, 0);
+      const knobGeo = new THREE.SphereGeometry(0.05, 12, 8).translate(0, 0.97, 0);
+      const ropeGeo = new THREE.CylinderGeometry(0.02, 0.02, 1, 8).rotateZ(Math.PI / 2);
+      for (const geo of [postGeo, baseGeo, knobGeo]) {
+        const im = new THREE.InstancedMesh(geo, gold, posts.length);
+        posts.forEach(([x, z], j) => im.setMatrixAt(j, m4.makeTranslation(x, 0, z)));
+        im.computeBoundingSphere();
+        q.add(im);
+      }
+      const rim = new THREE.InstancedMesh(ropeGeo, red, ropes.length);
+      ropes.forEach(([a, b, z], j) => {
+        const len = Math.abs(b - a);
+        // le cordon pend légèrement : centre un peu plus bas que les attaches
+        rim.setMatrixAt(j, pm.compose(pos.set((a + b) / 2, 0.84, z), quat.identity(), scl.set(len, 1, 1)));
+      });
+      rim.computeBoundingSphere();
+      q.add(rim);
+    }
+    // jamais écartée du rendu : le premier rendu (depuis le Hall, avant l'arrivée) envoie déjà
+    // toute la file à la carte graphique, sans à-coup quand elle apparaît à l'écran
+    q.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    q.userData.count = n;
+    return q;
+  }
+
   /* Création d'un visiteur ------------------------------------------------- */
   function spawn(comment, { enter = false } = {}) {
     const a = art.get(comment.work);
@@ -370,6 +493,8 @@ export async function createVisitors({ scene, world, colliders }) {
       list.forEach((c) => spawn(c));
     },
     modelCount: models.length,
+    /** File d'attente de `count` personnes devant l'entrée (groupe à ajouter à la scène). */
+    queue: (count, max) => buildQueue(count, max),
     /**
      * Personnage autonome pour un aperçu (sélecteur du formulaire de commentaire) : même modèle,
      * même tenue que le visiteur qui entrera dans la salle. Matériaux propres, à libérer avec dispose().

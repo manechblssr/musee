@@ -162,6 +162,18 @@ async function postGuestbook(env, author, body) {
   return { entry, token };
 }
 
+/* Visites : une personne de plus dans la file d'attente par visiteur unique ---------- */
+async function visitCount(env) {
+  const row = await env.DB.prepare("SELECT value FROM stats WHERE key = 'visits'").first();
+  return Number(row?.value) || 0;
+}
+async function addVisit(env, author) {
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO visits (author, first_seen) VALUES (?, ?)").bind(author, new Date().toISOString()).run();
+  const changed = Number(r?.meta?.changes ?? r?.changes ?? 0);
+  if (changed > 0) await env.DB.prepare("UPDATE stats SET value = value + 1 WHERE key = 'visits'").run();
+  return { count: await visitCount(env), counted: changed > 0 };
+}
+
 async function remove(env, table, id, request) {
   if (!/^[cg][a-z0-9]{6,40}$/i.test(id)) throw new HttpError(404, "id", "Introuvable.");
   const auth = request.headers.get("Authorization") || "";
@@ -185,6 +197,7 @@ export default {
       const path = url.pathname.replace(/\/+$/, "");
       if (request.method === "GET" && path === "/comments") return json({ comments: await listComments(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       if (request.method === "GET" && path === "/guestbook") return json({ entries: await listGuestbook(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
+      if (request.method === "GET" && path === "/visits") return json({ count: await visitCount(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=30" });
       if (request.method === "GET" && path === "") return json({ ok: true, service: "musee-api" }, 200, cors.h);
 
       // écriture : uniquement depuis le site (origine sur liste blanche)
@@ -197,6 +210,7 @@ export default {
       let out;
       if (request.method === "POST" && path === "/comments") out = await postComment(env, author, await readBody(request));
       else if (request.method === "POST" && path === "/guestbook") out = await postGuestbook(env, author, await readBody(request));
+      else if (request.method === "POST" && path === "/visits") out = await addVisit(env, author);
       else if (request.method === "DELETE" && path.startsWith("/comments/")) out = await remove(env, "comments", path.slice(10), request);
       else if (request.method === "DELETE" && path.startsWith("/guestbook/")) out = await remove(env, "guestbook", path.slice(11), request);
       else throw new HttpError(404, "route", "Introuvable.");
