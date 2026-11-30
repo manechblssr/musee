@@ -1,0 +1,157 @@
+/* Version texte du musée : papier crème, titres bordeaux, filets d'or ; sommaire des salles à gauche
+   sur grand écran, en bandeau d'onglets sur téléphone. Contenu généré par assets/js/ui/texte.js. */
+.texte:target, .no-webgl .texte, .show-texte .texte {
+  position: fixed; inset: 0; z-index: 60; width: auto; height: auto; clip: auto; overflow: auto;
+  display: block; padding: 0; max-width: none;
+  background: #FAF5EC; color: #2B1B17; scroll-behavior: smooth; overscroll-behavior: contain;
+}
+.texte > * { max-width: none; margin: 0; }
+.show-texte body { overflow: hidden; }
+
+.tx-page { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100%; }
+.tx-body { max-width: 780px; padding: 56px clamp(20px, 5vw, 72px) 96px; display: grid; gap: 72px; }
+
+/* Sommaire */
+.tx-nav {
+  position: sticky; top: 0; align-self: start; height: 100vh; padding: 40px 24px; display: flex; flex-direction: column; gap: 20px;
+  background: #1E1512; color: #EFE6D6; border-right: 1px solid rgba(201, 162, 75, .35);
+}
+.tx-nav__brand { margin: 0; font: italic 400 1.125rem var(--font-display); color: #C9A24B; }
+.tx-nav ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tx-nav a { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 3px; color: inherit; text-decoration: none; font-size: .9375rem; }
+.tx-nav a:hover, .tx-nav a:focus-visible { background: rgba(201, 162, 75, .14); color: #FAF5EC; }
+.tx-nav .tx-num { font: 400 .8125rem var(--font-mono); color: #C9A24B; min-width: 1.2em; }
+.tx-nav__actions { margin-top: auto; display: grid; gap: 8px; }
+.tx-nav .tx-btn { justify-content: center; }
+.tx-nav .tx-btn--ghost { color: #EFE6D6; border-color: rgba(201, 162, 75, .5); }
+
+/* Typographie éditoriale */
+.tx-kicker { margin: 0; font: 400 .8125rem var(--font-mono); letter-spacing: .02em; color: #6B1E2E; display: flex; gap: 10px; align-items: baseline; }
+.tx-kicker .tx-num { font: italic 700 2.25rem/1 var(--font-display); color: #C9A24B; }
+.tx-head { display: grid; gap: 10px; padding-bottom: 32px; border-bottom: 3px double rgba(201, 162, 75, .7); }
+.tx-head h2 { margin: 0; font: 700 clamp(2.5rem, 5vw, 3.75rem)/1.05 var(--font-display); }
+.tx-role { margin: 0; font: italic 400 1.25rem var(--font-display); color: #6B1E2E; }
+.tx-meta { margin: 0; font-size: .875rem; color: #7A6A62; }
+.texte p { max-width: 68ch; line-height: 1.6; }
+.texte h4 { margin: 0 0 12px; font: 700 1.5rem/1.2 var(--font-display); color: #2B1B17; }
+.texte h5 { margin: 0 0 8px; font: 600 .8125rem var(--font-body); letter-spacing: .02em; color: #6B1E2E; }
+.tx-count { font: 400 .8125rem var(--font-mono); color: #7A6A62; }
+
+/* Salles */
+.tx-room { display: grid; gap: 32px; scroll-margin-top: 24px; }
+.tx-room__head { display: grid; gap: 6px; padding-bottom: 20px; border-bottom: 1px solid rgba(201, 162, 75, .6); }
+.tx-room__title { margin: 0; font: 700 clamp(2rem, 4vw, 2.75rem)/1.1 var(--font-display); color: #6B1E2E; }
+.tx-room__sub { margin: 0; font: italic 400 1.0625rem var(--font-display); color: #5A4A42; }
+.tx-lead { margin: 6px 0 0; font-size: 1.0625rem; }
+.tx-block { display: grid; gap: 10px; }
+.tx-block--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.tx-name { margin: 0; font: 700 1.25rem var(--font-display); }
+.tx-name span { font: italic 400 1rem var(--font-display); color: #6B1E2E; margin-left: 8px; }
+
+.tx-roman { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.tx-roman > li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
+.tx-roman__n { font: italic 400 2rem/1 var(--font-display); color: #C9A24B; }
+.tx-roman h5 { font: 700 1.125rem var(--font-display); color: #2B1B17; letter-spacing: 0; }
+.tx-roman p { margin: 0; }
+
+.tx-timeline { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid #C9A24B; display: grid; gap: 18px; }
+.tx-timeline > li { position: relative; }
+.tx-timeline > li::before { content: ""; position: absolute; left: -29px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #C9A24B; }
+.tx-tense { margin: 0 0 6px; font: 400 .8125rem var(--font-mono); color: #6B1E2E; }
+.tx-timeline ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+.tx-orient { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tx-orient li { display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; }
+.tx-orient li > span:first-child { font-size: 1.25rem; color: #C9A24B; grid-row: span 2; }
+.tx-orient a { color: #6B1E2E; font-weight: 600; }
+.tx-keys { margin: 0; display: grid; gap: 8px; }
+.tx-keys div { display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 12px; align-items: baseline; }
+.tx-keys dd { margin: 0; font-size: .9375rem; }
+.texte kbd { display: inline-block; padding: 2px 8px; font: 700 .75rem var(--font-mono); border: 1px solid #C9A24B; border-radius: 4px; background: rgba(201, 162, 75, .12); white-space: nowrap; }
+
+/* Cartels de la Grande Salle Rouge */
+.tx-cartel {
+  display: grid; gap: 18px; padding: 32px; background: linear-gradient(180deg, #FFFCF4, #F8F1E4); border-radius: 4px;
+  box-shadow: inset 0 0 0 8px #FFFCF4, inset 0 0 0 9px rgba(201, 162, 75, .7), 0 12px 32px rgba(43, 27, 23, .08);
+  scroll-margin-top: 24px;
+}
+.tx-cartel__head { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; }
+.tx-cartel__num { font: italic 700 2.75rem/1 var(--font-display); color: #C9A24B; text-align: center; padding-top: 2px; }
+.tx-cartel h4 { margin: 0 0 4px; font-size: 1.75rem; }
+.tx-year { font: 400 1rem var(--font-mono); color: #7A6A62; margin-left: 6px; }
+.tx-medium { margin: 0 0 8px; font-size: .9375rem; color: #5A4A42; }
+.tx-summary { margin: 0; font: italic 400 1.125rem/1.55 var(--font-display); }
+.tx-note { padding-left: 16px; border-left: 2px solid #6B1E2E; }
+.tx-note p { margin: 0; }
+.tx-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.tx-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.tx-stack { margin: 0; display: grid; gap: 8px; }
+.tx-stack div { display: grid; gap: 2px; }
+.tx-stack dt { font-weight: 600; }
+.tx-stack dd { margin: 0; font-size: .875rem; color: #5A4A42; }
+.tx-status { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 3px 12px 3px 10px; font: 600 .8125rem var(--font-body); border-radius: 999px; width: fit-content; }
+.tx-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.tx-status--ok { color: #3D6B4A; background: rgba(111, 154, 118, .16); }
+.tx-status--warn { color: #8A5A12; background: rgba(201, 162, 75, .2); }
+.tx-status--err { color: #6B1E2E; background: rgba(107, 30, 46, .12); }
+
+.tx-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.tx-btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 3px;
+  font: 600 .875rem var(--font-body); text-decoration: none; color: #FAF5EC; background: #6B1E2E;
+  border: 1px solid #6B1E2E; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(201, 162, 75, .5);
+}
+.tx-btn:hover { background: #561826; }
+.tx-btn--ghost { color: #6B1E2E; background: transparent; box-shadow: none; border-color: rgba(107, 30, 46, .45); }
+.tx-btn--ghost:hover { background: rgba(107, 30, 46, .06); }
+.texte a:focus-visible, .texte button:focus-visible { outline: 2px solid #C9A24B; outline-offset: 2px; }
+.tx-soon { font-size: .9375rem; color: #7A6A62; }
+
+.tx-comments { padding-top: 14px; border-top: 1px solid rgba(201, 162, 75, .45); }
+.tx-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tx-quotes li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid #C9A24B; }
+.tx-quotes q { font: italic 400 1rem/1.5 var(--font-display); }
+.tx-quotes span { font-size: .8125rem; color: #6B1E2E; }
+.tx-quotes--book { max-height: 520px; overflow: auto; padding-right: 8px; }
+
+/* Salle d'exposition : chiffres et œuvres */
+.tx-figures { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tx-figures li { display: grid; gap: 2px; padding: 14px 16px; background: #1E1512; color: #EFE6D6; border-radius: 3px; }
+.tx-figures strong { font: 700 2.25rem/1 var(--font-display); color: #C9A24B; }
+.tx-figures span:not(.tx-meta) { font: 700 1rem var(--font-display); }
+.tx-figures .tx-meta { color: rgba(239, 230, 214, .7); font-size: .8125rem; }
+.tx-works { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.tx-works a { display: grid; gap: 6px; color: inherit; text-decoration: none; }
+.tx-works img { width: 100%; height: 150px; object-fit: contain; background: #F3EBDD; padding: 6px; border: 5px solid #3A241C; box-shadow: inset 0 0 0 1px #C9A24B; }
+.tx-works a:hover img { border-color: #6B1E2E; }
+.tx-work__title { font: 700 .9375rem/1.3 var(--font-display); }
+
+.tx-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tx-contacts li { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: baseline; }
+.tx-contacts a { color: #6B1E2E; font-weight: 600; }
+.tx-plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.tx-foot { padding-top: 24px; border-top: 3px double rgba(201, 162, 75, .7); font-size: .875rem; }
+.tx-foot a { color: #6B1E2E; }
+
+@media (max-width: 960px) {
+  .tx-page { grid-template-columns: 1fr; }
+  .tx-nav { position: sticky; top: 0; z-index: 2; height: auto; padding: 10px 12px; flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; }
+  .tx-nav__brand { display: none; }
+  .tx-nav ol { display: flex; gap: 4px; }
+  .tx-nav a { white-space: nowrap; padding: 8px 10px; font-size: .875rem; }
+  .tx-nav__actions { margin: 0 0 0 auto; display: flex; }
+  .tx-nav .tx-btn { min-height: 36px; padding: 0 12px; white-space: nowrap; font-size: .8125rem; }
+  .tx-body { padding: 36px 18px 72px; gap: 56px; }
+  .tx-room, .tx-cartel { scroll-margin-top: 72px; }
+}
+@media (max-width: 640px) {
+  .tx-block--two, .tx-cols { grid-template-columns: 1fr; }
+  .tx-cartel { padding: 22px 18px; }
+  .tx-cartel__head { grid-template-columns: 40px 1fr; gap: 10px; }
+  .tx-cartel__num { font-size: 2rem; }
+  .tx-figures { grid-template-columns: 1fr; }
+  .tx-contacts li { grid-template-columns: 1fr; gap: 0; }
+  .tx-works { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tx-works img { height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .texte { scroll-behavior: auto; } }

@@ -3,7 +3,10 @@
  * Choisi à l'entrée du musée, gardé sur l'appareil ; il signe les commentaires (et son PNJ),
  * le livre d'or, et le représente auprès des autres visiteurs connectés.
  */
-import { cleanName } from "../core/security.js";
+import { checkPseudo, safePseudo } from "../core/pseudo.js";
+
+// pseudo mémorisé relu avec les règles du moment : s'il n'est plus valide, on le vide
+const validName = (v) => { const r = checkPseudo(v); return r.ok ? r.name : ""; };
 
 const KEY = "musee:moi";
 const MODELS = 4;
@@ -14,7 +17,7 @@ function load() {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (v && typeof v === "object") {
       return {
-        name: cleanName(v.name ?? ""),
+        name: validName(v.name ?? ""),
         model: Number.isInteger(v.model) && v.model >= 0 && v.model < MODELS ? v.model : 0,
         seed: Number(v.seed) >>> 0 || randomSeed(),
         online: v.online !== false,
@@ -39,9 +42,9 @@ let me = load();
 export const moi = {
   get: () => ({ ...me }),
   /** Pseudo affiché : celui choisi, sinon « Visiteur ». */
-  get name() { return me.name.length >= 2 ? me.name : "Visiteur"; },
+  get name() { return safePseudo(me.name); },
   set(patch) {
-    me = { ...me, ...patch, name: cleanName(patch.name ?? me.name), known: true };
+    me = { ...me, ...patch, name: validName(patch.name ?? me.name), known: true };
     try { localStorage.setItem(KEY, JSON.stringify({ name: me.name, model: me.model, seed: me.seed, online: me.online })); } catch { /* stockage indisponible */ }
     return moi.get();
   },

@@ -8,6 +8,10 @@ import * as THREE from "three";
 import { profile } from "../data/profile.js";
 import { exhibitById, exhibitsInRoom } from "../data/collection.js";
 import { rooms } from "../data/rooms.js";
+import { museum, galleryStats } from "../data/musee.js";
+
+// œuvres de la galerie par technique (totem de la Salle 3), calculées depuis galerie.json au chargement
+let galleryCounts = { dessin: 0, peinture: 0, total: 0 };
 import { FONT, INK, STATUS_COLOR, canvasTexture, fitPaint, makeCanvas, paper, roundRect, rule, surfaceFrame, wrap } from "../core/canvas.js";
 import { paintArtwork } from "./paintings.js";
 import { buildGallery } from "./galerie.js";
@@ -114,7 +118,7 @@ const PANELS = {
     ctx.textAlign = "left";
     ctx.fillStyle = INK.gold;
     ctx.font = `400 ${Math.round(H * 0.035)}px ${FONT.mono}`;
-    ctx.fillText(L("SALLE 1 · HALL D'ENTRÉE · LE CONSERVATEUR", "ROOM 1 · ENTRANCE HALL · THE CURATOR"), m, m + H * 0.03);
+    ctx.fillText(`${museum.hall.kicker} · ${museum.hall.curator}`.toUpperCase(), m, m + H * 0.03);
     ctx.fillStyle = INK.creamEl;
     ctx.font = `700 ${Math.round(H * 0.17)}px ${FONT.display}`;
     ctx.fillText(profile.name, m, m + H * 0.22);
@@ -132,7 +136,7 @@ const PANELS = {
   },
   PANEL_demarche(ctx, W, H) {
     darkPanel(ctx, W, H);
-    let { m, y } = panelHeader(ctx, W, H, L("Salle 1 · Hall d'entrée", "Room 1 · Entrance hall"), L("Ma démarche", "My approach"));
+    let { m, y } = panelHeader(ctx, W, H, museum.hall.kicker, museum.hall.approach);
     const nums = ["I", "II", "III"];
     profile.approach.forEach((a, i) => {
       ctx.fillStyle = INK.gold;
@@ -149,7 +153,7 @@ const PANELS = {
   },
   PANEL_parcours(ctx, W, H) {
     darkPanel(ctx, W, H, "#3E2628");
-    let { m, y } = panelHeader(ctx, W, H, L("Salle 1 · Hall d'entrée", "Room 1 · Entrance hall"), L("Parcours", "Journey"));
+    let { m, y } = panelHeader(ctx, W, H, museum.hall.kicker, museum.hall.journey);
     const lineX = m + W * 0.02;
     ctx.strokeStyle = INK.gold;
     ctx.lineWidth = H * 0.004;
@@ -177,15 +181,8 @@ const PANELS = {
   },
   PANEL_visite(ctx, W, H) {
     darkPanel(ctx, W, H, "#3E2628");
-    let { m, y } = panelHeader(ctx, W, H, L("Salle 1 · Hall d'entrée", "Room 1 · Entrance hall"), L("Guide de visite", "Visitor guide"));
-    const rows = [
-      ["Z Q S D · W A S D", L("Marcher (Maj pour presser le pas)", "Walk (Shift to speed up)")],
-      [L("Souris", "Mouse"), L("Regarder autour de soi", "Look around")],
-      [L("Clic", "Click"), L("Examiner une œuvre, lire un panneau, ouvrir une carte", "Examine a work, read a panel, open a card")],
-      ["M", L("Carte du musée et téléportation", "Museum map and teleport")],
-      [L("1 à 5", "1 to 5"), L("Aller directement à une salle", "Go straight to a room")],
-      [L("Échap", "Esc"), L("Libérer la souris, revenir de l'examen", "Release the mouse, leave the close-up")],
-    ];
+    let { m, y } = panelHeader(ctx, W, H, museum.hall.kicker, museum.hall.guide);
+    const rows = museum.hall.controls;
     for (const [k, v] of rows) {
       ctx.font = `700 ${Math.round(H * 0.034)}px ${FONT.mono}`;
       const kw = ctx.measureText(k).width + H * 0.04;
@@ -208,26 +205,22 @@ const PANELS = {
   },
   PANEL_expo(ctx, W, H) {
     darkPanel(ctx, W, H, "#1E1512");
-    let { m, y } = panelHeader(ctx, W, H, L("Salle 3 · Salle d'exposition", "Room 3 · Exhibition room"), L("Dessin et peinture", "Drawing and painting"));
+    let { m, y } = panelHeader(ctx, W, H, museum.expo.kicker, museum.expo.title);
     ctx.fillStyle = INK.nightText;
     ctx.font = `400 ${Math.round(H * 0.042)}px ${FONT.body}`;
-    y = wrap(ctx, L("Toute la salle accueille la galerie de Manech : dessins au crayon et au fusain, peintures à l'huile et à l'acrylique, accrochés serrés comme au Salon de l'Académie, chacun dans un cadre taillé à ses proportions. L'accrochage change à chaque visite.", "The whole room hosts Manech's gallery: drawings in pencil and charcoal, oil and acrylic paintings, hung close together as at the Paris Salon, each in a frame cut to its proportions. The selection changes with every visit."), m, y + H * 0.02, W - 2 * m, H * 0.062);
+    y = wrap(ctx, museum.expo.text, m, y + H * 0.02, W - 2 * m, H * 0.062);
     y += H * 0.03;
     ctx.fillStyle = INK.gold;
     ctx.font = `400 ${Math.round(H * 0.036)}px ${FONT.mono}`;
-    y = wrap(ctx, L("Cliquez une œuvre pour l'ouvrir sur galerie.manech.fun", "Click a work to open it on galerie.manech.fun"), m, y + H * 0.02, W - 2 * m, H * 0.055);
+    y = wrap(ctx, museum.expo.hint, m, y + H * 0.02, W - 2 * m, H * 0.055);
   },
   PANEL_boutique(ctx, W, H) {
     paper(ctx, W, H, { tone: INK.creamEl });
-    let { m, y } = panelHeader(ctx, W, H, L("Salle 4 · Boutique du musée", "Room 4 · Museum shop"), "Contact", { dark: false });
+    let { m, y } = panelHeader(ctx, W, H, museum.boutique.kicker, museum.boutique.title, { dark: false });
     const a = profile.availability;
     statusPill(ctx, m, y - H * 0.02, H * 0.085, a.status, a.label);
     y += H * 0.13;
-    const rows = [
-      ["Le comptoir", L("Écrire au conservateur : un billet à remplir, envoyé depuis votre messagerie.", "Write to the curator: a ticket to fill in, sent from your email app.")],
-      [L("Le livre d'or", "The guestbook"), L("Laisser un mot de passage, à droite de l'entrée.", "Leave a note in passing, to the right of the entrance.")],
-      [L("Les cartes", "The cards"), L("Courriel, GitHub et réseaux, au mur derrière le comptoir.", "Email, GitHub and social networks, on the wall behind the counter.")],
-    ];
+    const rows = museum.boutique.rows;
     for (const [t, d] of rows) {
       ctx.fillStyle = INK.accent;
       ctx.font = `700 ${Math.round(H * 0.05)}px ${FONT.display}`;
@@ -247,13 +240,13 @@ const PANELS = {
     ctx.fillStyle = INK.gold;
     ctx.textAlign = "center";
     ctx.font = `italic 400 ${Math.round(H * 0.5)}px ${FONT.display}`;
-    ctx.fillText(L("Cartes postales · Coordonnées & réseaux", "Postcards · Contact & networks"), W / 2, H * 0.66);
+    ctx.fillText(museum.boutique.cards, W / 2, H * 0.66);
   },
   PLAQUE_wc_hommes(ctx, W, H) {
-    paintWcPlaque(ctx, W, H, L("Messieurs", "Gentlemen"), L("Cabinets, lavabos à l'anglaise", "Cubicles, English-style basins"));
+    paintWcPlaque(ctx, W, H, ...museum.wc.men);
   },
   PLAQUE_wc_dames(ctx, W, H) {
-    paintWcPlaque(ctx, W, H, L("Dames", "Ladies"), L("Cabinets et salon de toilette", "Cubicles and powder room"));
+    paintWcPlaque(ctx, W, H, ...museum.wc.women);
   },
   PLAQUE_rouge(ctx, W, H) {
     paper(ctx, W, H, { tone: INK.creamEl, border: false });
@@ -261,13 +254,13 @@ const PANELS = {
     ctx.textAlign = "left";
     ctx.fillStyle = INK.accent;
     ctx.font = `400 ${Math.round(H * 0.06)}px ${FONT.mono}`;
-    ctx.fillText("SALLE 2", m, m + H * 0.04);
+    ctx.fillText(museum.rouge.plaque.toUpperCase(), m, m + H * 0.04);
     ctx.fillStyle = INK.text;
     ctx.font = `700 ${Math.round(H * 0.11)}px ${FONT.display}`;
-    ctx.fillText(L("Grande Salle Rouge", "Great Red Gallery"), m, m + H * 0.18);
+    ctx.fillText(museum.rouge.title, m, m + H * 0.18);
     ctx.font = `400 ${Math.round(H * 0.055)}px ${FONT.body}`;
     ctx.fillStyle = INK.muted;
-    ctx.fillText(L("Projets principaux, accrochés sous verrière.", "Main projects, hung under the glass roof."), m, m + H * 0.27);
+    ctx.fillText(museum.rouge.lead, m, m + H * 0.27);
     let y = m + H * 0.4;
     exhibitsInRoom("rouge").forEach((ex) => {
       ctx.fillStyle = INK.gold;
@@ -319,13 +312,13 @@ export function paintTicketFace(ctx, W, H, { number = 127 } = {}) {
   ctx.textAlign = "left";
   ctx.fillStyle = INK.accent;
   ctx.font = `italic 400 ${Math.round(H * 0.12)}px ${FONT.display}`;
-  ctx.fillText(L("Musée de Manech", "Manech's Museum"), H * 0.18, H * 0.3);
+  ctx.fillText(museum.name, H * 0.18, H * 0.3);
   ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(H * 0.2)}px ${FONT.display}`;
-  ctx.fillText(L("Billet d'entrée", "Admission ticket"), H * 0.18, H * 0.56);
+  ctx.fillText(museum.boutique.ticket, H * 0.18, H * 0.56);
   ctx.fillStyle = INK.muted;
   ctx.font = `400 ${Math.round(H * 0.1)}px ${FONT.body}`;
-  ctx.fillText(L("Valable pour un message au conservateur", "Valid for one message to the curator"), H * 0.18, H * 0.78);
+  ctx.fillText(museum.boutique.ticketValid, H * 0.18, H * 0.78);
   ctx.save();
   ctx.translate(W - stub / 2, H / 2);
   ctx.rotate(-Math.PI / 2);
@@ -373,13 +366,8 @@ function totemFrame(ctx, W, H, kicker, title) {
 }
 
 function paintTotemOrientation(ctx, W, H) {
-  let { m, y } = totemFrame(ctx, W, H, L("Hall d'entrée · vous êtes ici", "Entrance hall · you are here"), "Orientation");
-  const rows = [
-    ["↑", "rouge", L("Tout droit", "Straight ahead")],
-    ["→", "expo", L("Porte de droite", "Door on the right")],
-    ["←", "boutique", L("Porte de gauche", "Door on the left")],
-    ["↙", "wc", L("Par la boutique", "Through the shop")],
-  ];
+  let { m, y } = totemFrame(ctx, W, H, museum.hall.orientationTitle, "Orientation");
+  const rows = museum.hall.orientation;
   const step = (H - y - m) / rows.length;
   for (const [arrow, id, how] of rows) {
     ctx.fillStyle = INK.gold;
@@ -445,8 +433,8 @@ export function paintTotemJour(ctx, W, H, info) {
 }
 
 function paintTotemExpo(ctx, W, H) {
-  let { m, y } = totemFrame(ctx, W, H, "Salle 3", L("La galerie", "The gallery"));
-  const rows = [["34", L("dessins", "drawings"), L("crayon de bois, fusain", "graphite pencil, charcoal")], ["13", L("peintures", "paintings"), L("huile, acrylique", "oil, acrylic")], ["↻", L("accrochage", "hang"), L("tiré au sort à chaque visite, cadres au ratio de chaque œuvre", "drawn at random every visit, frames cut to each work's ratio")]];
+  let { m, y } = totemFrame(ctx, W, H, museum.expo.kicker.split(" · ")[0], museum.expo.totemTitle);
+  const rows = museum.expo.totem(galleryCounts);
   const step = (H - y - m) / (rows.length + 1);
   for (const [n, what, how] of rows) {
     ctx.textAlign = "left";
@@ -463,7 +451,7 @@ function paintTotemExpo(ctx, W, H) {
   }
   ctx.fillStyle = INK.ok;
   ctx.font = `400 ${Math.round(W * 0.045)}px ${FONT.mono}`;
-  wrap(ctx, L("Cliquez une œuvre pour l'ouvrir sur la galerie en ligne", "Click a work to open it in the online gallery"), m, y + W * 0.06, W - 2 * m, W * 0.06);
+  wrap(ctx, museum.expo.totemHint, m, y + W * 0.06, W - 2 * m, W * 0.06);
 }
 
 function paintGuides(ctx, W, H) {
@@ -599,10 +587,10 @@ export function paintGuestbook(ctx, W, H, entries) {
   ctx.textAlign = "center";
   ctx.fillStyle = INK.accent;
   ctx.font = `700 ${Math.round(H * 0.1)}px ${FONT.display}`;
-  ctx.fillText(L("Livre d'or", "Guestbook"), W * 0.26, H * 0.2);
+  ctx.fillText(museum.boutique.guestbook, W * 0.26, H * 0.2);
   ctx.fillStyle = INK.muted;
   ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
-  wrap(ctx, L("Un mot, une impression, un conseil de lecture : la plume est à vous.", "A note, an impression, a book tip: the pen is yours."), W * 0.26, H * 0.34, pw - m, H * 0.07, { align: "center" });
+  wrap(ctx, museum.boutique.guestbookLead, W * 0.26, H * 0.34, pw - m, H * 0.07, { align: "center" });
   ctx.fillStyle = INK.accent;
   ctx.font = `700 ${Math.round(H * 0.045)}px ${FONT.mono}`;
   ctx.fillText(L("CLIQUER POUR SIGNER", "CLICK TO SIGN"), W * 0.26, H * 0.85);
@@ -694,6 +682,7 @@ function paintOnboarding(ctx, W, H) {
  * @returns {{ items: Map<THREE.Mesh, object>, map: object, guestbook: object }}
  */
 export function dressMuseum(world, { guestbookEntries }) {
+  galleryCounts = galleryStats(world.galerie);
   const items = new Map();
   const live = {};
   const ppmFor = (name) => (/^(CARTEL|SOCIAL|DESK|GUESTBOOK|PLAQUE|TOTEM|GUIDES|MIRROR)_/.test(name) ? 900 : /^TICKET_/.test(name) ? 2400 : name.startsWith("CANVAS_") ? 420 : 340);

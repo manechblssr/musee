@@ -16,3 +16,6 @@ server/node_modules/
 server/.wrangler/
 server/.dev.vars
 server/.admin-token
+
+# cache local de Wrangler (compte Cloudflare, métadonnées de connexion) : jamais publié
+.wrangler/

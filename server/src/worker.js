@@ -12,6 +12,8 @@
  * - les textes sont renvoyés bruts en JSON : le site les échappe à l'affichage (jamais d'innerHTML brut).
  */
 
+import { checkPseudo, safePseudo, PSEUDO_REASONS } from "../../assets/js/core/pseudo.js";
+
 const LIMITS = {
   comment: { max: 5, windowMs: 10 * 60e3, gapMs: 20e3, dayMax: 20 },
   guestbook: { max: 3, windowMs: 10 * 60e3, gapMs: 30e3, dayMax: 10 },
@@ -107,9 +109,11 @@ async function admit(env, author, kind, body) {
 }
 
 function validText(body, { textMax, textMin }) {
-  const name = cleanName(body.name);
+  // pseudo : mêmes règles que le site (assets/js/core/pseudo.js), refus expliqué
+  const check = checkPseudo(body.name);
+  if (!check.ok) throw new HttpError(422, "name", `Pseudo refusé : ${PSEUDO_REASONS[check.reason][0]}`);
+  const name = check.name;
   const text = cleanText(body.text, textMax);
-  if (name.length < 2) throw new HttpError(422, "name", "Indiquez un prénom ou un pseudonyme (2 caractères minimum).");
   if (text.length < textMin) throw new HttpError(422, "text", "Écrivez au moins quelques mots.");
   if (URL_LIKE.test(text) || URL_LIKE.test(name)) throw new HttpError(422, "link", "Les liens ne sont pas acceptés.");
   return { name, text };
@@ -245,8 +249,7 @@ export class LiveRoom {
         ws.send(JSON.stringify({ t: "full" }));
         return ws.close(1013, "complet");
       }
-      let name = cleanName(d.name);
-      if (name.length < 2 || URL_LIKE.test(name)) name = "Visiteur";
+      const name = safePseudo(d.name); // pseudo invalide : « Visiteur »
       const model = Number.isInteger(d.model) && d.model >= 0 && d.model < MODELS ? d.model : 0;
       Object.assign(a, { joined: true, name, model, seed: Number(d.seed) >>> 0, x: 0, z: 0, y: 0, m: 0 });
       ws.serializeAttachment(a);

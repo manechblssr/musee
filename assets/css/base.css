@@ -117,16 +117,7 @@ kbd {
 .texte {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
-.texte:target, .no-webgl .texte {
-  position: fixed; inset: 0; width: auto; height: auto; clip: auto; overflow: auto; z-index: 60;
-  background: var(--bg); padding: clamp(24px, 6vw, 72px); display: grid; gap: var(--s-7);
-  align-content: start; max-width: none;
-}
-.texte > * { max-width: var(--content); margin-inline: auto; width: 100%; }
-.texte h2 { font-size: var(--fs-display); }
-.texte h3 { font-size: var(--fs-title); margin-bottom: var(--s-3); color: var(--accent); }
-.texte h4 { font-size: var(--fs-subtitle); margin-top: var(--s-4); }
-.texte header { display: grid; gap: var(--s-4); }
+/* affichage et mise en page : assets/css/texte.css */
 .no-webgl .start { display: none; }
 .noscript { position: fixed; bottom: 0; left: 0; right: 0; padding: var(--s-4); background: var(--surface); text-align: center; }
 

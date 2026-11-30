@@ -16,6 +16,7 @@ import { createIntro } from "./world/intro.js";
 import { createSound } from "./core/sound.js";
 import { LANG, switchLanguage, takeResume } from "./core/i18n.js";
 import { applyStaticEnglish } from "./data/en-static.js";
+import { renderTexte } from "./ui/texte.js";
 import { createSheepHunt } from "./world/moutons.js";
 import { createInspectPanel } from "./ui/inspect.js";
 import { createCommentDialog } from "./ui/comment-dialog.js";
@@ -45,6 +46,8 @@ function webglAvailable() {
 }
 
 applyStaticEnglish();
+// version texte : générée depuis les mêmes sources que le musée 3D, avant tout chargement 3D
+renderTexte();
 
 async function boot() {
   const stage = document.querySelector("[data-stage]");

@@ -142,6 +142,19 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
 - **Mise en ligne** : `node tools/version.mjs` avant chaque envoi. Il ajoute l'empreinte de chaque module et
   feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
   recalcule l'empreinte CSP.
+- **Version texte** : générée par `ui/texte.js` depuis les mêmes sources que le musée 3D.
+  - Sources : `data/musee.js` pour les panneaux, plaques et totems, `profile.js`, `collection.js` et
+    `projects.js` pour les cartels complets, `rooms.js`, `galerie.json` pour les 47 œuvres, et l'API pour les
+    commentaires et le livre d'or.
+  - Aucun texte n'est écrit en double : modifier une source change les deux versions, en français et en anglais.
+  - Navigation : sommaire des salles à gauche sur grand écran, en bandeau sur téléphone ; on y accède par
+    `#texte` ou par une salle (`#t-rouge`…).
+- **Pseudos** : règles communes au site et au serveur (`core/pseudo.js`, importé par le Worker).
+  - Longueur : 2 à 20 caractères.
+  - Caractères : lettres latines, chiffres, espace et `' . _ -` seulement ; aucun caractère de commande ou
+    de balise, aucun autre alphabet (pour éviter les lettres sosies).
+  - Mots refusés : noms réservés (admin, Manech…), mots-clés de code, injures et termes haineux, y compris
+    déguisés (`4dm1n`, `s.a.l.o.p.e`, `fuuuck`).
 - **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son personnage et
   sa tenue (aperçu 3D), et la visite en ligne. « Entrer dans le musée » lance l'arrivée. Le choix est gardé sur
   l'appareil (`data/moi.js`) et signe automatiquement les commentaires (le PNJ prend ce personnage) et le livre

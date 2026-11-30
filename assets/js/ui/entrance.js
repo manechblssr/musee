@@ -4,7 +4,7 @@
  * pour le son et le verrouillage de la souris). Le choix est gardé (data/moi.js) et prérempli ensuite.
  */
 import { L } from "../core/i18n.js";
-import { cleanName, looksLikeLink } from "../core/security.js";
+import { checkPseudo, tidyPseudo, PSEUDO_MAX, PSEUDO_REASONS } from "../core/pseudo.js";
 import { moi } from "../data/moi.js";
 import { createAvatarPicker } from "./avatar-picker.js";
 
@@ -18,7 +18,7 @@ export function createEntrance({ modelCount = 4 } = {}) {
     <p class="entree__kicker">${L("Votre billet d'entrée", "Your entry ticket")}</p>
     <div class="field">
       <label for="entree-pseudo">${L("Votre pseudo", "Your nickname")}</label>
-      <input id="entree-pseudo" name="pseudo" maxlength="24" autocomplete="nickname" placeholder="${L("Visiteur", "Visitor")}" value="">
+      <input id="entree-pseudo" name="pseudo" maxlength="${PSEUDO_MAX}" spellcheck="false" autocapitalize="words" autocomplete="nickname" placeholder="${L("Visiteur", "Visitor")}" value="">
       <p class="field__error" aria-live="polite"></p>
     </div>
     <fieldset class="entree__avatar"><legend>${L("Votre personnage", "Your character")}</legend><div data-avatar></div></fieldset>
@@ -36,18 +36,31 @@ export function createEntrance({ modelCount = 4 } = {}) {
   let resolve;
   const done = new Promise((r) => (resolve = r));
   const err = form.querySelector(".field__error");
+  // pseudo vide : « Visiteur » ; sinon les règles communes au site et au serveur (core/pseudo.js)
+  const pseudoError = (raw) => {
+    if (!tidyPseudo(raw)) return "";
+    const r = checkPseudo(raw);
+    return r.ok ? "" : L(...PSEUDO_REASONS[r.reason]);
+  };
+  const showError = (msg) => {
+    err.textContent = msg;
+    form.elements.pseudo.setAttribute("aria-invalid", String(Boolean(msg)));
+  };
+  // retour pendant la saisie, une fois que la personne s'arrête de taper
+  let typing = 0;
+  form.elements.pseudo.addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => showError(pseudoError(form.elements.pseudo.value)), 450);
+  });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const go = form.querySelector(".entree__go");
     if (go.disabled) return;
-    const raw = form.elements.pseudo.value;
-    const name = cleanName(raw).slice(0, 24);
-    const msg = raw.trim() && name.length < 2 ? L("Deux caractères au moins, ou laissez vide.", "At least two characters, or leave it empty.")
-      : looksLikeLink(name) ? L("Pas de lien dans le pseudo.", "No links in the nickname.") : "";
-    err.textContent = msg;
-    form.elements.pseudo.setAttribute("aria-invalid", String(Boolean(msg)));
+    const msg = pseudoError(form.elements.pseudo.value);
+    showError(msg);
     if (msg) return form.elements.pseudo.focus();
+    const name = tidyPseudo(form.elements.pseudo.value);
     const { model, seed } = picker.value;
     const profile = moi.set({ name, model, seed, online: form.elements.online.checked });
     go.disabled = true;
