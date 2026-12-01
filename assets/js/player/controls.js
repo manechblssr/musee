@@ -153,7 +153,50 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
   let yawGoal = 0;
   let pitchGoal = 0;
 
+  /* Pilote automatique : suit un chemin [[x, z], …], puis se tourne vers `face` */
+  let auto = null;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const AUTO_SPEED = 4.2;
+  function steer(dt) {
+    if (auto.phase === "walk") {
+      const [tx, tz] = auto.path[auto.i];
+      const dx = tx - state.x;
+      const dz = tz - state.z;
+      const d = Math.hypot(dx, dz);
+      const last = auto.i === auto.path.length - 1;
+      if (!last && d < 0.45) { auto.i++; return steer(dt); }
+      if (last && d < 0.1) {
+        auto.phase = "turn";
+        return [0, 0];
+      }
+      const v = AUTO_SPEED * (last ? Math.min(1, 0.25 + d / 1.4) : 1);
+      // le regard suit la marche, sans à-coup ; le tangage revient à l'horizon
+      if (!lookHold) {
+        const want = Math.atan2(-dx, -dz);
+        yawGoal += wrap(want - yawGoal) * Math.min(1, dt * 5);
+        pitchGoal += (-0.04 - pitchGoal) * Math.min(1, dt * 3);
+      }
+      return [(dx / d) * v, (dz / d) * v];
+    }
+    // dernière étape : face à l'œuvre, rotation douce plafonnée
+    const face = auto.face;
+    if (face) {
+      const dy = wrap(face.yaw - yawGoal);
+      const step = Math.min(Math.abs(dy), dt * 3.2);
+      yawGoal += Math.sign(dy) * step;
+      pitchGoal += ((face.pitch ?? 0) - pitchGoal) * Math.min(1, dt * 6);
+      if (Math.abs(dy) > 0.02 || Math.abs(wrap(face.yaw - state.yaw)) > 0.05) return [0, 0];
+    }
+    const done = auto.done;
+    auto = null;
+    done?.();
+    return [0, 0];
+  }
+
+  let lookHold = 0;
   function update(dt) {
+    // le visiteur regarde ailleurs pendant la marche : le pilote ne lui reprend pas le regard
+    lookHold = Math.abs(look.dx) + Math.abs(look.dy) > 0.5 ? 1.4 : Math.max(0, lookHold - dt);
     if (state.enabled) {
       yawGoal -= look.dx * LOOK;
       pitchGoal = clamp(pitchGoal - look.dy * LOOK, -PITCH, PITCH);
@@ -175,13 +218,21 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
     }
     const len = Math.hypot(f, s);
     if (len > 1) { f /= len; s /= len; }
+    // une touche, le joystick ou la souris reprennent la main sur le pilote automatique
+    if (auto && len > 0.05) {
+      const cancel = auto.cancel;
+      auto = null;
+      cancel?.();
+    }
+    const autoVel = auto && state.enabled ? steer(dt) : null;
     const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") || Math.hypot(stick.x, stick.y) > 0.95 ? RUN : WALK;
     const sin = Math.sin(state.yaw);
     const cos = Math.cos(state.yaw);
     // avant = -Z à yaw 0
-    const tx = (-sin * f + cos * s) * speed;
-    const tz = (-cos * f - sin * s) * speed;
-    const k = 1 - Math.exp(-dt * (len > 0 ? 9 : 7));
+    let tx = (-sin * f + cos * s) * speed;
+    let tz = (-cos * f - sin * s) * speed;
+    if (autoVel) [tx, tz] = autoVel;
+    const k = 1 - Math.exp(-dt * (len > 0 || autoVel ? 9 : 7));
     state.vx += (tx - state.vx) * k;
     state.vz += (tz - state.vz) * k;
 
@@ -205,7 +256,21 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
     unlock: () => document.exitPointerLock?.(),
     wasDrag: () => lastDrag > 6,
     setStickUI: (ui) => (stickUI = ui),
+    /** Marche jusqu'au bout de `path`, puis se tourne vers `face` ({yaw, pitch}). */
+    walk(path, { face = null, done = null, cancel = null } = {}) {
+      if (auto) auto.cancel?.();
+      auto = path && path.length > 1 ? { path, i: 1, face, done, cancel, phase: "walk" } : { path: [], i: 0, face, done, cancel, phase: "turn" };
+    },
+    stopWalk() {
+      if (!auto) return;
+      const cancel = auto.cancel;
+      auto = null;
+      cancel?.();
+    },
+    get walking() { return Boolean(auto); },
+    get target() { return auto?.phase === "walk" ? auto.path[auto.path.length - 1] : null; },
     teleport(x, z, yaw, pitch = 0) {
+      auto = null;
       state.x = x;
       state.z = z;
       state.vx = state.vz = 0;

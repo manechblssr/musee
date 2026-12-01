@@ -828,5 +828,5 @@ export function dressMuseum(world, { guestbookEntries }) {
       j.tex.needsUpdate = true;
     },
   };
-  return { items, map, guestbook, jour };
+  return { items, map, guestbook, jour, gallery };
 }

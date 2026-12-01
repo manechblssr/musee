@@ -507,6 +507,8 @@ const PBR_FOR = {
   M_Terracotta: "terracotta",
 };
 
+const RELIEF_BOOST = { M_Stone: 1.9, M_Plaster: 1.6, M_Parquet: 1.4, M_WoodFloor: 1.4, M_Molding: 1.8, M_Plinth: 1.6, M_Leather: 1.7 };
+
 export async function applyPBR(mats, base = "assets/textures/pbr/") {
   let meta;
   try {
@@ -538,7 +540,9 @@ export async function applyPBR(mats, base = "assets/textures/pbr/") {
     const [map, normalMap, arm] = await Promise.all([load(s.albedo, s.meters, true), load(s.normal, s.meters, false), load(s.arm, s.meters, false)]);
     m.map = map;
     m.normalMap = normalMap;
-    m.normalScale = new THREE.Vector2(1, 1);
+    // relief appuyé (grain, joints, veinage) : lecture « semi-peinte » sous la lumière rasante
+    const k = RELIEF_BOOST[name] ?? 1.5;
+    m.normalScale = new THREE.Vector2(k, k);
     m.roughnessMap = arm; // canal vert : rugosité mesurée
     m.roughness = 1;
     m.userData.pbr = true;

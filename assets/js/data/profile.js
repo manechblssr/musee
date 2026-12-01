@@ -39,7 +39,6 @@ export const profile = {
       tense: "Ce que je compte faire",
       items: [
         { project: "ou-est-mon-livre", text: "Publier Où est mon livre ? sur les stores et brancher les stocks réels des libraires." },
-        { project: "un outil de création de site web", text: "Le but serait de pouvoir développer un site web sans coder en déplaçant, écrivant, ajoutant toutes sortes de choses sur une page vierge pour en faire notre site personalisé sans écrire une seule ligne de code(code ajouté en fonction de nos modifications de la page)." },
         { project: null, text: "Ouvrir de nouvelles salles à ce musée : chaque projet terminé y entre avec son cartel." },
       ],
     },

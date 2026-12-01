@@ -44,7 +44,6 @@ export const EN = {
         tense: "What I plan to do",
         items: [
           { text: "Publish Où est mon livre ? on the app stores and connect it to the bookshops' real stock." },
-          { project: "a no-code website builder", text: "The idea is to build a website without coding: move, write and add all kinds of elements on a blank page to make your own personalised site, without writing a single line of code (the code follows the changes you make on the page)." },
           { text: "Open new rooms in this museum: every finished project comes in with its label." },
         ],
       },

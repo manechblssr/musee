@@ -28,15 +28,30 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
     <nav class="hud-actions" aria-label="${L("Guide de visite", "Visitor guide")}">
       <button class="hud-btn hud-btn--icon hud-btn--lang" data-act="lang" lang="${LANG === "en" ? "fr" : "en"}" aria-label="${L("English version", "Version française")}">${LANG === "en" ? "FR" : "EN"}</button>
       <button class="hud-btn hud-btn--icon" data-act="sound" aria-pressed="false" aria-label="${L("Couper le son", "Mute sound")}">${icons.sound}</button>
+      <button class="hud-btn hud-btn--go" data-act="go" aria-expanded="false" aria-controls="hud-go">${icons.tour}<span>${L("Aller à", "Go to")}</span><kbd>G</kbd></button>
       <button class="hud-btn" data-act="map" aria-keyshortcuts="M">${icons.plan}<span>${L("Carte", "Map")}</span><kbd>M</kbd></button>
       <button class="hud-btn hud-btn--help" data-act="help" aria-expanded="false" aria-controls="hud-help">?<span class="sr-only">${L("Commandes", "Controls")}</span></button>
     </nav>
+    <div class="hud-go" id="hud-go" hidden>
+      <p class="hud-go__head">${L("Se rendre directement", "Go straight to")}</p>
+      <ul class="hud-go__list">
+        <li><button type="button" data-go="rouge"><b>${L("Projets", "Projects")}</b><span>${L("Grande Salle Rouge", "Grand Red Gallery")}</span><kbd>2</kbd></button></li>
+        <li><button type="button" data-go="expo"><b>${L("Galerie", "Gallery")}</b><span>${L("Dessins et peintures", "Drawings and paintings")}</span><kbd>3</kbd></button></li>
+        <li><button type="button" data-go="boutique"><b>${L("Contact", "Contact")}</b><span>${L("Boutique, billet, livre d'or", "Shop, ticket, guestbook")}</span><kbd>4</kbd></button></li>
+        <li><button type="button" data-go="hall"><b>${L("Accueil", "Welcome")}</b><span>${L("Hall d'entrée, profil", "Entrance hall, profile")}</span><kbd>1</kbd></button></li>
+      </ul>
+      <div class="hud-go__more">
+        <button type="button" data-go="tour">${icons.tour}<span>${L("Visite guidée pas à pas", "Step-by-step guided tour")}</span></button>
+        <a href="#texte" data-go="texte">${icons.livre}<span>${L("Version texte", "Text version")}</span></a>
+      </div>
+    </div>
     <div class="hud-help" id="hud-help" hidden>
       <h2>${L("Commandes", "Controls")}</h2>
       <dl>
         <div><dt>${L("Z Q S D ou W A S D", "Z Q S D or W A S D")}</dt><dd>${L("Marcher, Maj pour presser le pas", "Walk, Shift to speed up")}</dd></div>
         <div><dt>${L("Souris", "Mouse")}</dt><dd>${L("Regarder (clic dans la scène pour la verrouiller)", "Look around (click the scene to lock the mouse)")}</dd></div>
-        <div><dt>${L("Clic", "Click")}</dt><dd>${L("Examiner, lire, ouvrir", "Examine, read, open")}</dd></div>
+        <div><dt>${L("Clic", "Click")}</dt><dd>${L("Examiner, lire, ouvrir ; viser le sol : s'y rendre à pied", "Examine, read, open; aim at the floor: walk there")}</dd></div>
+        <div><dt>G</dt><dd>${L("Aller à un espace, visite guidée, version texte", "Go to a space, guided tour, text version")}</dd></div>
         <div><dt>${L("M, puis 1 à 5", "M, then 1 to 5")}</dt><dd>${L("Carte du musée, aller à une salle", "Museum map, go to a room")}</dd></div>
         <div><dt>${L("Heure, en haut", "Time, at the top")}</dt><dd>${L("Aperçu de l'aube, du jour, du crépuscule et de la nuit, puis retour à l'heure réelle", "Preview dawn, day, dusk and night, then back to real time")}</dd></div>
         <div><dt>${L("Devant une œuvre", "In front of a work")}</dt><dd>${L("Survolez les étiquettes, glissez la souris pour explorer, molette pour zoomer", "Hover the labels, drag the mouse to explore, scroll to zoom")}</dd></div>
@@ -120,14 +135,31 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
   /* Boutons --------------------------------------------------------------- */
   const help = $("#hud-help");
   const helpBtn = $("[data-act=help]");
+  const go = $("#hud-go");
+  const goBtn = $("[data-act=go]");
+  const setGo = (open) => {
+    go.hidden = !open;
+    goBtn.setAttribute("aria-expanded", String(open));
+    if (open) { help.hidden = true; helpBtn.setAttribute("aria-expanded", "false"); go.querySelector("button")?.focus({ preventScroll: true }); }
+  };
   root.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-go]");
+    if (g) {
+      setGo(false);
+      if (g.dataset.go === "texte") return; // lien #texte : la version texte s'ouvre d'elle-même
+      e.preventDefault();
+      api.requestGo?.(g.dataset.go);
+      return;
+    }
     const b = e.target.closest("[data-act]");
     if (!b) return;
+    if (b.dataset.act === "go") setGo(go.hidden);
     if (b.dataset.act === "map") api.requestMap?.();
     if (b.dataset.act === "cycle") api.requestCycle?.();
     if (b.dataset.act === "sound") api.requestSound?.();
     if (b.dataset.act === "lang") api.requestLang?.();
     if (b.dataset.act === "help") {
+      setGo(false);
       help.hidden = !help.hidden;
       helpBtn.setAttribute("aria-expanded", String(!help.hidden));
     }
@@ -158,6 +190,8 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       $("[data-time-clock]").textContent = info.time.toLocaleTimeString(LANG === "en" ? "en-GB" : "fr-FR", { hour: "2-digit", minute: "2-digit" });
       root.dataset.phase = info.phase;
     },
+    toggleGo(open) { setGo(open ?? go.hidden); },
+    get goOpen() { return !go.hidden; },
     showHelp() {
       help.hidden = false;
       helpBtn.setAttribute("aria-expanded", "true");
@@ -206,8 +240,8 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       const el = $("[data-hint]");
       el.textContent = text ?? "";
       el.classList.toggle("is-on", Boolean(text));
-      root.classList.toggle("is-aiming", Boolean(text));
     },
+    setAiming(v) { root.classList.toggle("is-aiming", v); },
     setLocked(v) { root.classList.toggle("is-locked", v); },
     setInspecting(v) { root.classList.toggle("is-inspecting", v); },
     /** Bouton du son : pictogramme et libellé selon l'état. */

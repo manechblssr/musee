@@ -194,8 +194,14 @@ export function buildGallery(plan, catalog, mats) {
     const ta = [U(cx), V(cy + ch)], tb = [U(cx + cw), V(cy + ch)], tc = [U(cx + cw), V(cy)], td = [U(cx), V(cy)];
     const tri = flip ? [[a, ta], [c, tc], [b, tb], [a, ta], [d, td], [c, tc]] : [[a, ta], [b, tb], [c, tc], [a, ta], [c, tc], [d, td]];
     for (const [pt, t] of tri) { pos.push(pt.x, pt.y, pt.z); nor.push(span.N.x, span.N.y, span.N.z); uv.push(t[0], t[1]); }
+    const mid = P(0, 0);
     works.push({
       ...work,
+      id: `g:${work.slug}`,
+      center: [mid.x, mid.y, mid.z],
+      normal: [span.N.x, span.N.y, span.N.z],
+      width: w,
+      height: h,
       cell: cells[i],
       url: `${base}${work.kind}/${encodeURIComponent(work.slug)}/index.html`,
     });

@@ -11,12 +11,15 @@ import * as THREE from "three";
 import { rooms } from "../data/rooms.js";
 
 const REACH = 11;
+const FLOOR_REACH = 28;
 const OCCLUDERS = ["M_Stone", "M_RedWall", "M_DarkWall", "M_ShopWall", "M_Tile", "M_Molding", "M_WoodDark"];
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export function createInteraction({ camera, dom, world, dressed, controls, onHint, onAction }) {
   const ray = new THREE.Raycaster();
-  ray.far = REACH;
+  ray.far = FLOOR_REACH;
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const groundHit = new THREE.Vector3();
   const targets = [...dressed.items.keys()];
   const occluders = [];
   world.root.traverse((o) => {
@@ -29,6 +32,8 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
   let hoverHit = null;
   let mapHover = null;
   let salonHover = null;
+  let label = null;
+  let floor = null;
   let frame = 0;
 
   // suivi du curseur sur toute la fenêtre : les étiquettes d'examen recouvrent la scène
@@ -37,12 +42,19 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     pointerKnown = true;
   });
 
-  function pick(ndc) {
+  /** Objet désigné (à portée), sinon point du sol visible sous le rayon (clic pour s'y rendre). */
+  function cast(ndc) {
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(pickables, false)[0];
-    if (!hit || !dressed.items.has(hit.object)) return null;
-    return hit;
+    if (hit && hit.distance <= REACH && dressed.items.has(hit.object)) return { hit, floor: null };
+    let point = null;
+    if (ray.ray.direction.y < -0.04 && ray.ray.intersectPlane(ground, groundHit)) {
+      const d = groundHit.distanceTo(ray.ray.origin);
+      if (d < FLOOR_REACH && (!hit || hit.distance > d)) point = groundHit.clone();
+    }
+    return { hit: null, floor: point };
   }
+  const pick = (ndc) => cast(ndc).hit;
 
   function setHovered(mesh) {
     if (hovered === mesh) return;
@@ -50,32 +62,40 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     hovered = mesh;
     if (hovered?.material?.emissiveIntensity !== undefined && !hovered.userData.noGlow) hovered.material.emissiveIntensity = (hovered.userData.baseEmissive ?? 0) + 0.22;
     const item = hovered && dressed.items.get(hovered);
-    onHint(item ? item.hint : null);
+    label = item ? item.hint : null;
     dom.style.cursor = item && !controls.state.locked ? "pointer" : "";
   }
 
   function update(active) {
     if (!active) {
       setHovered(null);
+      floor = null;
       return;
     }
     if (++frame % 2) return;
     const ndc = controls.state.locked || !pointerKnown ? new THREE.Vector2(0, 0) : pointer;
-    hoverHit = pick(ndc);
+    const c = cast(ndc);
+    hoverHit = c.hit;
+    floor = c.floor;
     setHovered(hoverHit?.object ?? null);
     const item = hoverHit && dressed.items.get(hoverHit.object);
     // accrochage de la galerie : le titre de l'œuvre visée, pas celui de tout le mur
     const work = item?.kind === "salon" && hoverHit.uv ? item.workAt(hoverHit.uv) : null;
     if (item?.kind === "salon" && work !== salonHover) {
       salonHover = work;
-      onHint(work ? L(`${work.title} — voir sur la galerie`, `${work.title} — view in the gallery`) : null);
+      label = work ? L(`Examiner « ${work.title} »`, `Examine “${work.title}”`) : null;
     } else if (item?.kind !== "salon") salonHover = null;
     const next = item?.kind === "map" && hoverHit.uv ? dressed.map.roomAtUV(hoverHit.uv) : null;
     if (next !== mapHover) {
       mapHover = next;
-      if (next) onHint(`Aller à : ${rooms[next].name}`);
+      label = next ? L(`Aller à : ${rooms[next].name}`, `Go to: ${rooms[next].name}`) : item?.hint ?? null;
       dressed.map.dirty = true;
     }
+  }
+
+  /** Point du sol sous `ndc`, ou null (mur, objet, trop loin). */
+  function floorAt(ndc) {
+    return cast(ndc).floor;
   }
 
   function click(ndc) {
@@ -217,6 +237,13 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     get explorePan() { return { x: explore.px, y: explore.py }; },
     update,
     click,
+    floorAt,
+    /** Survol courant : objet, action, point visé ; ou sol visé (clic pour marcher). */
+    get hover() {
+      if (hovered) return { mesh: hovered, item: dressed.items.get(hovered), point: hoverHit?.point ?? null, label };
+      return null;
+    },
+    get floor() { return floor; },
     focus,
     release,
     animate,

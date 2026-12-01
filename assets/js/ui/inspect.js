@@ -5,7 +5,7 @@
  * se déplie au survol, au focus clavier ou au toucher. Le curseur fait glisser
  * la caméra : l'étiquette qu'on approche du centre s'éclaire (mise au point).
  */
-import { L } from "../core/i18n.js";
+import { L, LANG } from "../core/i18n.js";
 import { icons } from "../core/icons.js";
 import { comments, formatDate } from "../data/comments.js";
 
@@ -23,7 +23,41 @@ const LAYOUT = [
   { key: "commentaires", fx: 0.5, fy: 1.07, side: "bottom", depth: 1.0 },
 ];
 
+/** Cartel d'un dessin ou d'une peinture de la galerie (accrochage du Salon). */
+function gallerySections(ex) {
+  const w = ex.work;
+  const painting = w.kind === "peinture";
+  const genre = painting ? L("Peinture", "Painting") : L("Dessin", "Drawing");
+  const d = w.date ? new Date(`${w.date}T12:00:00`) : null;
+  const date = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
+  const ratio = w.w && w.h ? (w.w > w.h * 1.05 ? L("Format paysage", "Landscape format") : w.h > w.w * 1.05 ? L("Format portrait", "Portrait format") : L("Format carré", "Square format")) : null;
+  return {
+    cartel: {
+      title: w.title,
+      lead: [genre, w.material].filter(Boolean).join(", "),
+      body: `${date ? `<p class="tag__note">${L("Réalisé le", "Made on")} ${esc(date)}</p>` : ""}
+        <p class="tag__fine">${L("Manech Blossier, accrochage du Salon, salle d'exposition", "Manech Blossier, Salon hang, exhibition room")}</p>`,
+    },
+    technique: {
+      title: L("Technique", "Technique"),
+      lead: w.material || genre,
+      body: `<dl class="tag__stack">
+        <div><dt>${L("Genre", "Genre")}</dt><dd>${esc(genre)}</dd></div>
+        ${w.material ? `<div><dt>${L("Technique", "Medium")}</dt><dd>${esc(w.material)}</dd></div>` : ""}
+        ${date ? `<div><dt>${L("Date", "Date")}</dt><dd>${esc(date)}</dd></div>` : ""}
+        ${ratio ? `<div><dt>${L("Format", "Format")}</dt><dd>${esc(ratio)}</dd></div>` : ""}
+      </dl>`,
+    },
+    liens: {
+      title: L("Voir l'œuvre", "See the work"),
+      lead: L("Sa page sur la galerie en ligne", "Its page in the online gallery"),
+      body: `<div class="tag__links"><a class="btn btn--primary" href="${esc(w.url)}" target="_blank" rel="noopener">${icons.external}${L("Voir sur la galerie", "View in the gallery")}</a></div>`,
+    },
+  };
+}
+
 function sections(ex) {
+  if (ex.gallery) return gallerySections(ex);
   const list = comments.forWork(ex.id);
   const links = [];
   if (ex.links.demo) links.push(`<a class="btn btn--primary" href="${esc(ex.links.demo)}" target="_blank" rel="noopener">${icons.external}${esc(ex.links.demoLabel ?? L("Voir la démo", "See the demo"))}</a>`);

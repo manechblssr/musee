@@ -20,7 +20,8 @@ const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export function createLighting(renderer, scene, plan, { quality, materials }) {
   // les reflets (scene.environment) sont capturés salle par salle par daylight.js
-  const hemi = new THREE.HemisphereLight("#FFF6E8", "#3E2628", 0.55);
+  // direction artistique « théâtrale » : ambiance chaude et basse, les projecteurs sculptent les volumes
+  const hemi = new THREE.HemisphereLight("#FFEFD6", "#5A2E22", 0.44);
   scene.add(hemi);
 
   // Repères : salle de chaque projecteur
@@ -226,7 +227,7 @@ export function createLighting(renderer, scene, plan, { quality, materials }) {
       l.angle = s.angle;
       l.color.set(s.color);
       l.distance = s.p.distanceTo(s.t) * 2.2;
-      l.userData.base = s.intensity * (s.room === room ? 1.25 : 0.6); // éclairage scénographique : œuvres plus détachées
+      l.userData.base = s.intensity * (s.room === room ? 1.45 : 0.6); // éclairage scénographique : œuvres plus détachées
       l.intensity = instant ? effective(l) : 0;
     });
     const ps = [...points].sort((a, b) => rank(a) - rank(b));

@@ -33,6 +33,11 @@ import { api } from "./core/api.js";
 import { loadFonts } from "./core/canvas.js";
 import { exhibitById, exhibitsInRoom } from "./data/collection.js";
 import { roomOrder } from "./data/rooms.js";
+import { createNavigation } from "./player/navigation.js";
+import { createWayfinding } from "./world/wayfinding.js";
+import { createHalo } from "./ui/halo.js";
+import { createTour } from "./ui/tour.js";
+import { GALERIE_URL } from "./data/musee.js";
 
 const coarse = matchMedia("(pointer: coarse)").matches;
 const quality = { shadows: !coarse, sunShadow: coarse ? 1024 : 2048, dust: coarse ? 180 : 520, maxRatio: coarse ? 1.5 : 1.75 };
@@ -107,6 +112,7 @@ async function boot() {
       started = true;
       hud.setRoom(currentRoom ?? "hall");
       if (!coarse && !document.pointerLockElement) hud.hint(L("Cliquez dans la scène pour regarder à la souris", "Click the scene to look around with the mouse"));
+      tour?.invite();
     },
     onTeleport: (id) => teleportTo(id),
     onMapOpen: () => { controls.unlock(); controls.setEnabled(false); },
@@ -167,6 +173,112 @@ async function boot() {
     controls,
     onHint: (t) => hud.hint(t),
     onAction: act,
+  });
+
+  /* Orientation : marche assistée, balisage, halo de survol, visite guidée ---- */
+  const nav = createNavigation(world.plan);
+  const wayfinding = createWayfinding({ scene, plan: world.plan, nav, materials: world.materials });
+  for (const b of wayfinding.blades) interaction.addTarget(b.mesh, { kind: "walkto", id: b.room, hint: L(`Aller à pied : ${b.title}`, `Walk to: ${b.title}`) });
+  const halo = createHalo();
+
+  /** Marche assistée jusqu'à (x, z), puis se tourne vers `face` ({yaw, pitch}). */
+  function goTo(x, z, { face = null, done = null } = {}) {
+    if (interaction.inspecting) closeInspect(true);
+    const s = controls.state;
+    const path = nav.path(s.x, s.z, x, z);
+    if (!path) {
+      hud.toast(L("Cet endroit n'est pas accessible à pied", "That spot cannot be reached on foot"));
+      return false;
+    }
+    const end = path[path.length - 1];
+    wayfinding.setTarget({ x: end[0], z: end[1] });
+    controls.walk(path, {
+      face,
+      done: () => { wayfinding.setTarget(null); done?.(); },
+      cancel: () => { wayfinding.setTarget(null); tour?.interrupted(); },
+    });
+    return true;
+  }
+
+  /** Point d'observation devant une surface habillée (panneau, comptoir, livre d'or…). */
+  function standFor(meshName, dist = 2.2) {
+    const mesh = world.dyn.get(meshName);
+    if (!mesh) return null;
+    const b = new THREE.Box3().setFromObject(mesh);
+    const c = b.getCenter(new THREE.Vector3());
+    const size = b.getSize(new THREE.Vector3());
+    // assez de recul pour embrasser toute la surface (panneaux de 4 m du Hall)
+    dist = Math.max(dist, Math.max(size.x, size.z) * 0.95);
+    const room = world.plan.rooms.find((r) => r.id === roomAt(world.plan, c.x, c.z)) ?? world.plan.rooms[0];
+    const rc = [(room.min[0] + room.max[0]) / 2, (room.min[1] + room.max[1]) / 2];
+    let nx = 0, nz = 0;
+    if (size.x < size.z && size.x < 0.3) nx = Math.sign(rc[0] - c.x) || 1;
+    else if (size.z < 0.3) nz = Math.sign(rc[1] - c.z) || 1;
+    else {
+      const dx = rc[0] - c.x, dz = rc[1] - c.z;
+      const l = Math.hypot(dx, dz) || 1;
+      nx = dx / l; nz = dz / l;
+    }
+    const p = nav.snap(c.x + nx * dist, c.z + nz * dist, 10);
+    if (!p) return null;
+    const pitch = Math.atan2(c.y - world.plan.eye, Math.hypot(c.x - p[0], c.z - p[1]));
+    return { x: p[0], z: p[1], face: { yaw: Math.atan2(-(c.x - p[0]), -(c.z - p[1])), pitch: Math.max(-0.6, Math.min(0.35, pitch)) } };
+  }
+  function standForArt(id) {
+    const a = world.plan.art.find((x) => x.id === id);
+    if (!a) return null;
+    const d = Math.max(3.2, Math.min(6.5, a.width * 1.05));
+    const p = nav.snap(a.center[0] + a.normal[0] * d, a.center[2] + a.normal[2] * d, 12);
+    return p && { x: p[0], z: p[1], face: { yaw: Math.atan2(a.normal[0], a.normal[2]), pitch: 0.12 } };
+  }
+
+  const clip = (t, n = 230) => (t && t.length > n ? `${t.slice(0, t.lastIndexOf(" ", n))}…` : t ?? "");
+  const tourStops = [
+    {
+      id: "accueil", where: () => standFor("PANEL_profil", 2.6),
+      title: L("Accueil : le conservateur", "Welcome: the curator"),
+      text: L("Le Hall présente le profil de Manech, sa démarche et son parcours. Les flèches de laiton au sol mènent aux trois ailes du musée.", "The Hall presents Manech's profile, approach and path. The brass arrows on the floor lead to the museum's three wings."),
+      action: L("Lire le panneau", "Read the panel"),
+      run: () => act({ kind: "read" }, { object: world.dyn.get("PANEL_profil") }),
+    },
+    ...exhibitsInRoom("rouge").filter((ex) => !ex.reserved).map((ex) => ({
+      id: ex.id, where: () => standForArt(ex.id),
+      title: L(`Projet ${ex.numeral} : ${ex.title}`, `Project ${ex.numeral}: ${ex.title}`),
+      text: clip(ex.summary),
+      action: L("Examiner l'œuvre", "Examine the work"),
+      run: () => openExhibit(ex.id),
+    })),
+    {
+      id: "galerie", where: () => ({ x: 16.4, z: -0.6, face: { yaw: 0, pitch: 0.08 } }),
+      title: L("La galerie de dessins", "The drawing gallery"),
+      text: L("Dessins et peintures accrochés à la manière d'un Salon. Cliquez sur une œuvre pour l'examiner de près et lire son cartel ; chacune renvoie à sa page sur la galerie en ligne.", "Drawings and paintings hung Salon-style. Click a piece to look at it closely and read its label; each one links to its page in the online gallery."),
+      action: L("Examiner les œuvres", "Examine the works"),
+      run: () => (galleryExhibits.length ? openExhibit(galleryExhibits[0].id) : open(GALERIE_URL, "_blank", "noopener")),
+    },
+    {
+      id: "contact", where: () => standFor("DESK_contact", 1.6),
+      title: L("Écrire au conservateur", "Write to the curator"),
+      text: L("Le comptoir de la Boutique : un billet pour un message, une proposition de projet ou une question. Réponse par e-mail.", "The Shop counter: a ticket for a message, a project proposal or a question. Answered by email."),
+      action: L("Écrire un billet", "Write a ticket"),
+      run: () => act({ kind: "contact" }),
+    },
+    {
+      id: "livre", where: () => standFor("GUESTBOOK_page", 1.5),
+      title: L("Le livre d'or", "The guestbook"),
+      text: L("Laissez un mot à la fin de la visite. Les signatures sont publiques et visibles de tous les visiteurs.", "Leave a note at the end of your visit. Signatures are public and visible to every visitor."),
+      action: L("Signer le livre d'or", "Sign the guestbook"),
+      run: () => act({ kind: "guestbook" }),
+    },
+  ];
+  const tour = createTour({
+    stops: tourStops,
+    onGo: (stop, done) => {
+      if (inspectId || reading) closeInspect(true);
+      const w = stop.where();
+      if (!w || !goTo(w.x, w.z, { face: w.face, done })) done();
+    },
+    onAction: (stop) => stop.run(),
+    onEnd: () => controls.stopWalk(),
   });
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
@@ -257,23 +369,31 @@ async function boot() {
     });
   }
 
+  /* Œuvres de la galerie (accrochage du Salon) : examinées comme les projets, id « g:<slug> » */
+  const galleryWorks = dressed.gallery?.works ?? [];
+  const galleryExhibits = galleryWorks.map((w) => ({ id: w.id, gallery: true, room: "expo", title: w.title, work: w }));
+  const exhibitOf = (id) => exhibitById(id) ?? galleryExhibits.find((x) => x.id === id) ?? null;
+  const listOf = (ex) => (ex.gallery ? galleryExhibits : exhibitsInRoom(ex.room));
+  const artOf = (id) => world.plan.art.find((x) => x.id === id) ?? galleryWorks.find((w) => w.id === id);
+  const padOf = (a) => (a.style === "vitrine" ? 0.15 : a.slug ? 0.1 : 0.35);
+
   function surfaceOf(id) {
-    const a = world.plan.art.find((x) => x.id === id);
+    const a = artOf(id);
     return {
       center: new THREE.Vector3(...a.center),
       normal: new THREE.Vector3(...a.normal),
-      width: a.width + (a.style === "vitrine" ? 0.3 : 0.7),
-      height: a.height + (a.style === "vitrine" ? 0.3 : 0.7),
+      width: a.width + padOf(a) * 2,
+      height: a.height + padOf(a) * 2,
     };
   }
 
   /** Cadre de l'œuvre projeté à l'écran (en pixels), pour accrocher les étiquettes. */
   const corner = new THREE.Vector3();
   function artRect(id) {
-    const a = world.plan.art.find((x) => x.id === id);
+    const a = artOf(id);
     const n = new THREE.Vector3(a.normal[0], 0, a.normal[2]).normalize();
     const right = new THREE.Vector3(0, 1, 0).cross(n);
-    const pad = a.style === "vitrine" ? 0.05 : 0.32;
+    const pad = a.style === "vitrine" ? 0.05 : a.slug ? 0.06 : 0.32;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       corner.set(...a.center).addScaledVector(right, sx * (a.width / 2 + pad)).add(new THREE.Vector3(0, sy * (a.height / 2 + pad), 0)).project(camera);
@@ -285,9 +405,9 @@ async function boot() {
   }
 
   function openExhibit(id) {
-    const ex = exhibitById(id);
+    const ex = exhibitOf(id);
     if (!ex) return;
-    const list = exhibitsInRoom(ex.room);
+    const list = listOf(ex);
     inspectId = id;
     reading = false;
     controls.unlock();
@@ -299,8 +419,8 @@ async function boot() {
   }
 
   function stepExhibit(d) {
-    const ex = exhibitById(inspectId);
-    const list = exhibitsInRoom(ex.room);
+    const ex = exhibitOf(inspectId);
+    const list = listOf(ex);
     openExhibit(list[(list.indexOf(ex) + d + list.length) % list.length].id);
   }
 
@@ -336,9 +456,20 @@ async function boot() {
         }
         break;
       }
-      case "exhibit":
+      case "exhibit": {
+        // œuvre lointaine : le pilote y conduit d'abord, l'examen s'ouvre à l'arrivée
+        const a = world.plan.art.find((x) => x.id === item.id);
+        const far = a && Math.hypot(controls.state.x - a.center[0], controls.state.z - a.center[2]) > 7;
+        const w = far && standForArt(item.id);
+        if (w && goTo(w.x, w.z, { face: w.face, done: () => openExhibit(item.id) })) break;
         openExhibit(item.id);
         break;
+      }
+      case "walkto": {
+        const room = world.plan.rooms.find((r) => r.id === item.id);
+        if (room) goTo(room.spawn.pos[0], room.spawn.pos[2], { face: { yaw: room.spawn.yaw, pitch: 0 } });
+        break;
+      }
       case "read":
         reading = true;
         interaction.focus(hit.object.userData.frame);
@@ -383,11 +514,11 @@ async function boot() {
         boutique.openTicket();
         break;
       case "salon": {
-        // une œuvre de l'accrochage : sa page sur manech-galerie, dans un nouvel onglet
+        // une œuvre de l'accrochage : zoom et cartel, comme les projets ; le lien vers la galerie est dans le cartel
         const work = hit?.uv && item.workAt(hit.uv);
         if (work) {
-          controls.unlock();
-          window.open(work.url, "_blank", "noopener");
+          sound.open();
+          openExhibit(work.id);
         }
         break;
       }
@@ -408,9 +539,18 @@ async function boot() {
     if (inspectId || visitors.talking) return;
     const ndc = controls.state.locked ? new THREE.Vector2(0, 0) : ndcOf(e);
     const used = interaction.click(ndc);
-    if (!used && !controls.state.locked && !coarse) {
+    if (used) return;
+    // souris : le premier clic verrouille le regard (comme avant) ; regard verrouillé ou tactile,
+    // un clic au sol visé lance la marche assistée jusque-là
+    if (!controls.state.locked && !coarse) {
       hud.hint(null);
       controls.lock();
+      return;
+    }
+    const floor = interaction.floorAt(ndc);
+    if (floor && nav.walkable(floor.x, floor.z)) {
+      hud.hint(null);
+      goTo(floor.x, floor.z);
     }
   });
 
@@ -422,6 +562,8 @@ async function boot() {
       else if (visitors.talking) endTalk();
       else if (boutique.isOpen) boutique.close();
       else if (hud.mapOpen) hud.closeMap();
+      else if (hud.goOpen) hud.toggleGo(false);
+      else if (controls.walking) controls.stopWalk();
       else if (inspectId || reading) closeInspect();
       return;
     }
@@ -434,6 +576,12 @@ async function boot() {
     if (inspectId && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
       e.preventDefault();
       stepExhibit(e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (e.code === "KeyG") {
+      e.preventDefault();
+      if (hud.goOpen) hud.toggleGo(false);
+      else { controls.unlock(); hud.toggleGo(true); }
       return;
     }
     if (e.code === "KeyM" || e.key === "m" || e.key === "M") {
@@ -458,6 +606,15 @@ async function boot() {
     dressed.jour.redraw(info);
   });
 
+  hud.requestGo = (id) => {
+    if (id === "tour") {
+      tour.start();
+      return;
+    }
+    controls.stopWalk();
+    teleportTo(id);
+  };
+
   hud.requestMap = () => {
     if (hud.mapOpen) return hud.closeMap();
     if (inspectId || reading) closeInspect(true);
@@ -473,7 +630,7 @@ async function boot() {
 
   // Accès de diagnostic, seulement avec ?debug dans l'adresse
   if (new URLSearchParams(location.search).has("debug")) {
-    window.__musee = { THREE, camera, controls, interaction, world, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visitors, comments, act };
+    window.__musee = { THREE, camera, controls, interaction, world, nav, goTo, tour, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visitors, comments, act };
   }
 
   /* Préchauffage : compile les shaders avant d'ouvrir les portes ---------- */
@@ -607,7 +764,14 @@ async function boot() {
         dressed.jour.redraw(info);
       }
     }
-    interaction.update(started && !interaction.inspecting && !boutique.isOpen && !hud.mapOpen && !visitors.talking && !commentDialog.isOpen);
+    const free = started && !interaction.inspecting && !boutique.isOpen && !hud.mapOpen && !hud.goOpen && !visitors.talking && !commentDialog.isOpen;
+    interaction.update(free);
+    const hover = free ? interaction.hover : null;
+    halo.update(hover, camera, controls.state.locked);
+    hud.setAiming(Boolean(hover));
+    wayfinding.hoverFloor(free && !hover && controls.state.locked ? interaction.floor : null);
+    wayfinding.update(dt);
+    tour.hide(!free);
     visitors.update(dt, time, camera, currentRoom);
     // ma position pour les autres visiteurs (le personnage regarde là où regarde la caméra)
     if (live && started) {
