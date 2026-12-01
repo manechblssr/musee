@@ -10,6 +10,23 @@ const PROD = "https://musee-api.popote-maison.workers.dev";
 export const API_BASE = LOCAL ? "http://127.0.0.1:8788" : PROD;
 export const apiEnabled = Boolean(API_BASE);
 
+/**
+ * Clé d'appareil du créateur : enregistrée une fois en ouvrant le musée avec « #cle=<secret> »,
+ * puis gardée dans ce navigateur seulement. L'adresse est aussitôt nettoyée (le secret ne reste
+ * ni dans la barre d'adresse ni dans l'historique) ; le serveur n'en garde que l'empreinte.
+ */
+const KEY = "musee:cle";
+try {
+  const m = /^#cle=([A-Za-z0-9_-]{32,128})$/.exec(location.hash);
+  if (m) {
+    localStorage.setItem(KEY, m[1]);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+} catch { /* stockage indisponible : reconnaissance par l'adresse seulement */ }
+export function ownerKey() {
+  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
+}
+
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
   /** Refus du serveur (validation, limite) : à montrer tel quel ; sinon panne réseau. */
@@ -24,6 +41,8 @@ async function call(path, { method = "GET", body, token, timeout = 7000 } = {}) 
     const headers = {};
     if (body) headers["Content-Type"] = "application/json";
     if (token) headers["X-Delete-Token"] = token;
+    const key = method !== "GET" || path === "/whoami" ? ownerKey() : "";
+    if (key) headers["X-Owner-Key"] = key;
     const r = await fetch(`${API_BASE}${path}`, {
       method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctrl.signal,
       mode: "cors", credentials: "omit", cache: method === "GET" ? "no-cache" : "no-store", referrerPolicy: "no-referrer",

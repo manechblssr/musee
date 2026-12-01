@@ -19,3 +19,6 @@ server/.admin-token
 
 # cache local de Wrangler (compte Cloudflare, métadonnées de connexion) : jamais publié
 .wrangler/
+
+server/.owner-key
+server/.owner-key.hash

@@ -4,14 +4,15 @@
  * de vie toutes les 3 s). Reconnexion automatique avec délai croissant ; déconnexion si l'onglet
  * reste caché plus d'une minute (pour ne pas occuper la salle), reconnexion au retour.
  */
-import { API_BASE, apiEnabled } from "./api.js";
+import { API_BASE, apiEnabled, ownerKey } from "./api.js";
 
 const SEND_MS = 100;
 const IDLE_MS = 3000;
 
 export function createLive({ profile, onWelcome, onJoin, onMove, onLeave, onStatus }) {
   if (!apiEnabled) return null;
-  const url = `${API_BASE.replace(/^http/, "ws")}/live`;
+  const key = ownerKey();
+  const url = `${API_BASE.replace(/^http/, "ws")}/live${key ? `?k=${encodeURIComponent(key)}` : ""}`;
   let ws = null;
   let retry = 0;
   let timer = 0;

@@ -159,6 +159,11 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   jamais dans le code ni le dépôt.
   - Changer d'IP : `npx wrangler@4 deploy -c server/wrangler.toml --var "OWNER_IPS:<ip>"` ; `keep_vars` la
     conserve ensuite.
+  - Clé d'appareil, pour un PC sur un réseau partagé (école, travail) où l'IP est celle de tout le monde :
+    ouvrir une fois le lien `#cle=…` du musée dans le navigateur à reconnaître. La clé reste dans ce
+    navigateur (localStorage) et l'adresse est nettoyée aussitôt ; le Worker ne connaît que son empreinte
+    SHA-256, dans `OWNER_KEYS` (plusieurs empreintes séparées par des virgules), gardée hors du dépôt avec
+    le lien (fichiers locaux ignorés de `server/`). Redéployer en passant `OWNER_IPS` et `OWNER_KEYS`.
   - Le site demande seulement `/whoami` (oui ou non). S'il est reconnu, pas de billet : entrée directe sous le
     nom « Manech », avec son personnage exclusif `visiteur-5.glb` (costume bleu ardoise à revers, chemise
     jaune, cravate fine, cheveux bruns ébouriffés), modélisé par `blender/build_visitor.py` sur le même rig.

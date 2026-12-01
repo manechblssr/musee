@@ -54,6 +54,21 @@ function isOwnerIp(env, ip) {
   });
 }
 const requestIp = (request) => request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "";
+
+/**
+ * Créateur reconnu par son adresse (OWNER_IPS) ou par une clé d'appareil : un secret gardé dans
+ * le navigateur du créateur, envoyé en en-tête X-Owner-Key (paramètre « k » pour le WebSocket).
+ * Le serveur ne connaît que l'empreinte SHA-256 des clés (OWNER_KEYS, séparées par des virgules) :
+ * utile sur un réseau partagé (école, travail) où l'adresse est celle de tout le monde.
+ */
+async function isOwner(env, request) {
+  if (isOwnerIp(env, requestIp(request))) return true;
+  const hashes = String(env.OWNER_KEYS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!hashes.length) return false;
+  const key = request.headers.get("X-Owner-Key") || new URL(request.url).searchParams.get("k") || "";
+  if (key.length < 32 || key.length > 128) return false;
+  return hashes.includes(await sha256(key));
+}
 const MIN_FILL_MS = 2500;
 const MAX_BODY = 2048;
 
@@ -91,7 +106,7 @@ function corsHeaders(origin, env) {
   if (origin && allowed.includes(origin)) {
     h["Access-Control-Allow-Origin"] = origin;
     h["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS";
-    h["Access-Control-Allow-Headers"] = "Content-Type, X-Delete-Token";
+    h["Access-Control-Allow-Headers"] = "Content-Type, X-Delete-Token, X-Owner-Key";
     h["Access-Control-Max-Age"] = "86400";
   }
   return { h, ok: Boolean(origin && allowed.includes(origin)) };
@@ -254,7 +269,8 @@ export class LiveRoom {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    const owner = isOwnerIp(this.env, requestIp(request));
+    // décidé par le Worker (seul chemin vers cette salle), qui écrase toute valeur envoyée par le client
+    const owner = request.headers.get("X-Musee-Owner") === "1";
     server.serializeAttachment({ id: randomToken(6).replace(/[-_]/g, "x"), joined: false, owner, n: 0, w: Date.now() });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -336,12 +352,16 @@ export default {
       if (path === "/live") {
         if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") throw new HttpError(426, "upgrade", "WebSocket attendu.");
         if (!cors.ok) throw new HttpError(403, "origin", "Origine non autorisée.");
-        return env.LIVE.get(env.LIVE.idFromName("musee")).fetch(request);
+        const fwd = new URL(request.url);
+        fwd.searchParams.delete("k");
+        const headers = new Headers(request.headers);
+        headers.set("X-Musee-Owner", (await isOwner(env, request)) ? "1" : "0");
+        return env.LIVE.get(env.LIVE.idFromName("musee")).fetch(new Request(fwd, { headers }));
       }
       if (request.method === "GET" && path === "/comments") return json({ comments: await listComments(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       if (request.method === "GET" && path === "/guestbook") return json({ entries: await listGuestbook(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=10" });
       // « est-ce le créateur ? » : oui ou non, jamais l'adresse elle-même
-      if (request.method === "GET" && path === "/whoami") return json({ owner: isOwnerIp(env, requestIp(request)) }, 200, { ...cors.h, "Cache-Control": "no-store, private" });
+      if (request.method === "GET" && path === "/whoami") return json({ owner: await isOwner(env, request) }, 200, { ...cors.h, "Cache-Control": "no-store, private" });
       if (request.method === "GET" && path === "/visits") return json({ count: await visitCount(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=30" });
       if (request.method === "GET" && path === "") return json({ ok: true, service: "musee-api" }, 200, cors.h);
 
@@ -353,7 +373,7 @@ export default {
       const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "0.0.0.0";
       const author = await sha256(`${env.SALT || "dev-salt"}|${ip}`);
       let out;
-      const owner = isOwnerIp(env, requestIp(request));
+      const owner = await isOwner(env, request);
       if (request.method === "POST" && path === "/comments") out = await postComment(env, author, await readBody(request), owner);
       else if (request.method === "POST" && path === "/guestbook") out = await postGuestbook(env, author, await readBody(request), owner);
       else if (request.method === "POST" && path === "/visits") out = await addVisit(env, author);
