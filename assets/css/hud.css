@@ -353,11 +353,14 @@ body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
    (Ce bloc vient en dernier : il redéfinit la matière commune et les couleurs de texte.)
    ========================================================================== */
 :root {
-  --paper: #FBF6EC;
-  --paper-deep: #F1E8DA;
+  /* parchemin vieilli, un peu translucide : il prend la lumière chaude des salles au lieu de trancher */
+  --paper: rgba(214, 196, 164, .9);
+  --paper-solid: #D6C4A4;
+  --paper-deep: #C9B48F;
+  --on-accent: #F3E9DC;
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --ink-line: rgba(43, 27, 23, .16);
-  --card-shadow: 0 1px 0 rgba(43, 27, 23, .06), 0 12px 26px -16px rgba(30, 21, 18, .6);
+  --ink-line: rgba(43, 27, 23, .22);
+  --card-shadow: inset 0 0 0 1px rgba(90, 60, 40, .18), 0 12px 26px -16px rgba(20, 12, 8, .75);
 }
 .plaque, .hud-room, .hud-btn, .hud-time, .hud-help, .hud-go, .tour, .plaque-btn, .inspect__where {
   color: var(--c-text);
@@ -365,14 +368,14 @@ body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
   border: 0;
   border-radius: 2px;
   box-shadow: var(--card-shadow);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
+  backdrop-filter: blur(6px) saturate(1.1); -webkit-backdrop-filter: blur(6px) saturate(1.1);
 }
 
 /* Salle courante : panonceau de salle, numéro en réserve sur bande bordeaux */
 .hud-room { padding: 0 18px 0 0; gap: 14px; align-items: stretch; overflow: hidden; }
 .hud-room__num {
   display: grid; place-items: center; min-width: 46px; padding: 0 12px; border: 0;
-  background: var(--c-accent); color: var(--paper);
+  background: var(--c-accent); color: var(--on-accent);
   font: italic 700 1.625rem/1 var(--font-display);
 }
 .hud-room > div { padding: 9px 0 10px; }
@@ -417,14 +420,14 @@ body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
 .hud-go__more svg { color: var(--c-accent); }
 
 .tour { padding: 0 22px 16px; }
-.tour__step { margin: 0 -22px 12px; padding: 9px 22px; background: var(--c-accent); color: var(--paper); font: 600 .75rem/1.2 var(--font-body); }
+.tour__step { margin: 0 -22px 12px; padding: 9px 22px; background: var(--c-accent); color: var(--on-accent); font: 600 .75rem/1.2 var(--font-body); }
 .tour__title { color: var(--c-text); font-size: 1.375rem; }
 .tour__text { color: var(--c-muted); }
 .tour__btn { color: var(--c-text); border: 1px solid rgba(43, 27, 23, .35); border-radius: 2px; }
 .tour__btn:hover:not(:disabled) { color: var(--c-accent); border-color: var(--c-accent); }
-.tour__btn--main { color: var(--paper); background: var(--c-accent); border-color: var(--c-accent); }
-.tour__btn--main:hover:not(:disabled) { color: var(--paper); background: #561726; }
-.tour__close { top: 2px; color: var(--paper); }
+.tour__btn--main { color: var(--on-accent); background: var(--c-accent); border-color: var(--c-accent); }
+.tour__btn--main:hover:not(:disabled) { color: var(--on-accent); background: #561726; }
+.tour__close { top: 2px; color: var(--on-accent); }
 .tour__close:hover { color: #fff; }
 
 /* Indication et notification : petites fiches */
@@ -434,3 +437,7 @@ body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
 /* Halo de survol : étiquette de papier, pastille bordeaux */
 .halo__tag { background: var(--paper-grain), var(--paper); box-shadow: var(--card-shadow); border-left: 3px solid var(--c-accent); }
 .inspect__where [data-pos] { color: var(--c-muted); }
+
+/* textes secondaires plus sombres sur le parchemin (contraste AA) */
+.hud-room__sub, .hud-help dd, .hud-go__list span, .tour__text, .hud-time__clock, .halo__tag span, .inspect__where [data-pos] { color: #5A463B; }
+.hud-btn kbd, .hud-go__list kbd { color: #5A463B; }

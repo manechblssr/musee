@@ -137,7 +137,7 @@
   padding: 36px 34px 30px; display: grid; gap: var(--s-4);
   color: var(--c-text);
   /* feuille imprimée : carton crème à grain, bande bordeaux en tête, sans double filet doré */
-  background: var(--paper-grain, none), #FBF6EC;
+  background: var(--paper-grain, none), var(--paper-solid, #D6C4A4);
   border-radius: 2px;
   border-top: 6px solid var(--c-accent);
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55), 0 2px 6px rgba(30, 21, 18, .2);

@@ -16,7 +16,7 @@ import { FONT, INK, paper, roundRect } from "../core/canvas.js";
 export function drawMap(ctx, W, H, plan, o = {}) {
   const regions = [];
   // plan imprimé : carton crème, murs à l'encre, salles numérotées (comme un plan de musée plié)
-  paper(ctx, W, H);
+  paper(ctx, W, H, { tone: "#D9C7A7" });
   const pad = Math.min(W, H) * 0.07;
   const legendW = o.legend ? W * 0.38 : 0;
   const area = { x: pad, y: pad * 1.4, w: W - legendW - pad * 2, h: H - pad * 2.4 };
@@ -46,7 +46,7 @@ export function drawMap(ctx, W, H, plan, o = {}) {
     const rw = (r.max[0] - r.min[0]) * s;
     const rh = (r.max[1] - r.min[1]) * s;
     const hot = o.hover === r.id;
-    ctx.fillStyle = hot ? "#EAD9D3" : "#F1E8DA";
+    ctx.fillStyle = hot ? "#D8BFAF" : "#E6D7BC";
     ctx.fillRect(rx, ry, rw, rh);
     // salle survolée : hachures bordeaux, comme une zone signalée sur un plan imprimé
     if (hot) {
