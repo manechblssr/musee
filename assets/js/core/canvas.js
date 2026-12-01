@@ -4,6 +4,7 @@
  * de la géométrie, puis on peint une toile canvas à la bonne densité de pixels.
  */
 import * as THREE from "three";
+import { LITE } from "./device.js";
 
 export const FONT = {
   display: '"Playfair Display", Georgia, serif',
@@ -95,7 +96,8 @@ export function surfaceFrame(mesh) {
 }
 
 /** Toile à la bonne densité pour une surface de w x h mètres. */
-export function makeCanvas(w, h, ppm, max = 2048) {
+export function makeCanvas(w, h, ppm, max = LITE ? 1024 : 2048) {
+  if (LITE) ppm *= 0.6; // téléphone : panneaux peints en résolution réduite (mémoire graphique)
   let cw = Math.round(w * ppm);
   let ch = Math.round(h * ppm);
   const k = Math.min(1, max / Math.max(cw, ch));

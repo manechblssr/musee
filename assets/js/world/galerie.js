@@ -11,8 +11,9 @@
  * Chaque œuvre garde l'adresse exacte de sa page sur la galerie (dessin/<slug>/ ou peinture/<slug>/).
  */
 import * as THREE from "three";
+import { LITE } from "../core/device.js";
 
-const ATLAS = 4096;
+const ATLAS = LITE ? 2048 : 4096; // téléphone : atlas de 2048 px (16 Mo au lieu de 64)
 const GAP = 0.34;
 
 function shuffle(a) {

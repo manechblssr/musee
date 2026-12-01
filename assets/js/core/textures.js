@@ -5,6 +5,7 @@
  * Teintes : nuancier du site (tokens.css), éclaircies ou assombries.
  */
 import * as THREE from "three";
+import { LITE } from "./device.js";
 
 export function rng(seed = 1) {
   let s = seed >>> 0;
@@ -470,6 +471,7 @@ function reliefMaps(src, strength, roughK, blur) {
 
 /** Ajoute cartes de normales et de rugosité aux matériaux texturés de la bibliothèque. */
 export function withRelief(mats) {
+  if (LITE) return; // téléphone : pas de cartes de relief calculées (mémoire graphique)
   const cache = new Map();
   for (const [name, [strength, roughK, blur]] of Object.entries(RELIEF)) {
     const m = mats[name];
@@ -537,8 +539,14 @@ export async function applyPBR(mats, base = "assets/textures/pbr/") {
     const m = mats[name];
     const s = meta[key];
     if (!m || !s) return;
-    const [map, normalMap, arm] = await Promise.all([load(s.albedo, s.meters, true), load(s.normal, s.meters, false), load(s.arm, s.meters, false)]);
+    // mode léger (téléphone) : la photo de la matière seule, sans cartes de relief ni de rugosité
+    const [map, normalMap, arm] = await Promise.all([load(s.albedo, s.meters, true), LITE ? null : load(s.normal, s.meters, false), LITE ? null : load(s.arm, s.meters, false)]);
     m.map = map;
+    if (LITE) {
+      m.userData.pbr = true;
+      m.needsUpdate = true;
+      return;
+    }
     m.normalMap = normalMap;
     // relief appuyé (grain, joints, veinage) : lecture « semi-peinte » sous la lumière rasante
     const k = RELIEF_BOOST[name] ?? 1.5;
@@ -633,6 +641,7 @@ export function applyWear(mats) {
  *  le soleil et les projecteurs restent dynamiques. Les matériaux partagés avec des objets
  *  sans uv1 (portes, socles habillés…) reçoivent une copie sans carte. */
 export async function applyBakedAO(mats, root, base = "assets/models/ao/") {
+  if (LITE) return; // téléphone : 37 cartes d'AO pèseraient ~160 Mo de mémoire graphique
   let list;
   try {
     const r = await fetch(`${base}ao.json`);
