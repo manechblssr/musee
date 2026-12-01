@@ -198,7 +198,7 @@ export function fitPaint(ctx, W, H, paint, { margin = 0.055 } = {}) {
   ctx.__fitting = false;
 }
 
-export function rule(ctx, x, y, w, color = INK.gold, lw = 2) {
+export function rule(ctx, x, y, w, color = INK.accent, lw = 2) {
   ctx.strokeStyle = color;
   ctx.lineWidth = lw;
   ctx.beginPath();
@@ -217,20 +217,51 @@ export function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** Fond papier crème avec léger grain et filet doré. */
-export function paper(ctx, W, H, { tone = INK.creamEl, border = true } = {}) {
+/**
+ * Carton imprimé de musée : teinte crème, nuages de fibres, grain fin et bords à peine plus sombres
+ * (la lumière glisse sur un papier épais). Pas de filet doré : la hiérarchie vient de la typographie.
+ */
+export function paper(ctx, W, H, { tone = "#F2E9D8" } = {}) {
   ctx.fillStyle = tone;
   ctx.fillRect(0, 0, W, H);
-  ctx.globalAlpha = 0.05;
-  for (let i = 0; i < (W * H) / 900; i++) {
-    ctx.fillStyle = i % 2 ? "#7A6A62" : "#FFFFFF";
-    ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+  const r = Math.max(W, H);
+  // nuages de fibres : grandes taches très légères
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * W, y = Math.random() * H, rad = r * (0.08 + Math.random() * 0.22);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, i % 2 ? "rgba(122,106,98,.045)" : "rgba(255,255,255,.07)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // fibres : petits traits orientés au hasard
+  ctx.lineWidth = Math.max(0.6, r / 1400);
+  for (let i = 0; i < (W * H) / 2600; i++) {
+    const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI, l = r * (0.004 + Math.random() * 0.01);
+    ctx.strokeStyle = i % 3 ? "rgba(122,106,98,.07)" : "rgba(255,255,255,.12)";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
+  }
+  // grain
+  ctx.globalAlpha = 0.06;
+  for (let i = 0; i < (W * H) / 700; i++) {
+    ctx.fillStyle = i % 2 ? "#5A4A42" : "#FFFFFF";
+    ctx.fillRect(Math.random() * W, Math.random() * H, 1.4, 1.4);
   }
   ctx.globalAlpha = 1;
-  if (border) {
-    const m = Math.min(W, H) * 0.035;
-    ctx.strokeStyle = INK.gold;
-    ctx.lineWidth = Math.max(2, m * 0.12);
-    ctx.strokeRect(m, m, W - 2 * m, H - 2 * m);
-  }
+  // bords légèrement plus sombres
+  const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, r * 0.75);
+  v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop(1, "rgba(90,60,40,.09)");
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/** Petite capitale d'étiquette : Inter demi-gras, couleur d'accent, casse normale. */
+export function kicker(ctx, text, x, y, size, color = INK.accent) {
+  ctx.fillStyle = color;
+  ctx.font = `600 ${Math.round(size)}px ${FONT.body}`;
+  ctx.fillText(text, x, y);
 }

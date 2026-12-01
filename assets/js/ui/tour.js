@@ -45,23 +45,23 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
     el.dataset.mode = mode;
     if (mode === "invite") {
       step.textContent = L("Bienvenue", "Welcome");
-      title.textContent = L("Par où commencer ?", "Where to start?");
+      title.textContent = L("Bienvenue au musée", "Welcome to the museum");
       text.textContent = L(
-        `Suivez la visite guidée en ${stops.length} étapes : le pilote vous conduit d'une œuvre à l'autre. Ou explorez librement : cliquez dans la scène pour regarder, sur une œuvre pour l'examiner.`,
-        `Follow the ${stops.length}-step guided tour: you are walked from one piece to the next. Or explore freely: click the scene to look around, a work to examine it.`,
+        `La visite guidée fait ${stops.length} arrêts et vous emmène d'une œuvre à l'autre. Vous pouvez aussi vous promener seul : un clic dans la scène pour regarder, un clic sur une œuvre pour la voir de près.`,
+        `The guided tour makes ${stops.length} stops and walks you from one work to the next. You can also wander on your own: click the scene to look around, click a work to see it up close.`,
       );
       prev.hidden = true;
       act.hidden = false;
-      act.textContent = L("Commencer la visite guidée", "Start the guided tour");
+      act.textContent = L("Suivre la visite", "Take the tour");
       next.hidden = false;
-      next.textContent = L("Explorer librement", "Explore freely");
+      next.textContent = L("Me promener seul", "Wander on my own");
       return;
     }
     if (mode !== "tour") return;
     const s = stops[i];
     step.textContent = arrived
-      ? L(`Étape ${i + 1} sur ${stops.length}`, `Step ${i + 1} of ${stops.length}`)
-      : L(`Étape ${i + 1} sur ${stops.length}, en chemin…`, `Step ${i + 1} of ${stops.length}, on the way…`);
+      ? L(`Arrêt ${i + 1} sur ${stops.length}`, `Stop ${i + 1} of ${stops.length}`)
+      : L(`Arrêt ${i + 1} sur ${stops.length}, on y va…`, `Stop ${i + 1} of ${stops.length}, on our way…`);
     title.textContent = s.title;
     text.textContent = s.text;
     prev.hidden = i === 0;
@@ -69,7 +69,7 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
     act.textContent = s.action ?? "";
     act.disabled = !arrived;
     next.hidden = false;
-    next.textContent = i === stops.length - 1 ? L("Terminer la visite", "Finish the tour") : L("Étape suivante", "Next step");
+    next.textContent = i === stops.length - 1 ? L("Finir la visite", "End the tour") : L("Arrêt suivant", "Next stop");
   }
 
   function go(k) {

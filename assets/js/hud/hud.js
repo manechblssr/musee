@@ -33,7 +33,7 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       <button class="hud-btn hud-btn--help" data-act="help" aria-expanded="false" aria-controls="hud-help">?<span class="sr-only">${L("Commandes", "Controls")}</span></button>
     </nav>
     <div class="hud-go" id="hud-go" hidden>
-      <p class="hud-go__head">${L("Se rendre directement", "Go straight to")}</p>
+      <p class="hud-go__head">${L("Où aller ?", "Where to?")}</p>
       <ul class="hud-go__list">
         <li><button type="button" data-go="rouge"><b>${L("Projets", "Projects")}</b><span>${L("Grande Salle Rouge", "Grand Red Gallery")}</span><kbd>2</kbd></button></li>
         <li><button type="button" data-go="expo"><b>${L("Galerie", "Gallery")}</b><span>${L("Dessins et peintures", "Drawings and paintings")}</span><kbd>3</kbd></button></li>
@@ -41,21 +41,21 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
         <li><button type="button" data-go="hall"><b>${L("Accueil", "Welcome")}</b><span>${L("Hall d'entrée, profil", "Entrance hall, profile")}</span><kbd>1</kbd></button></li>
       </ul>
       <div class="hud-go__more">
-        <button type="button" data-go="tour">${icons.tour}<span>${L("Visite guidée pas à pas", "Step-by-step guided tour")}</span></button>
+        <button type="button" data-go="tour">${icons.tour}<span>${L("Visite guidée, en 7 arrêts", "Guided tour, 7 stops")}</span></button>
         <a href="#texte" data-go="texte">${icons.livre}<span>${L("Version texte", "Text version")}</span></a>
       </div>
     </div>
     <div class="hud-help" id="hud-help" hidden>
       <h2>${L("Commandes", "Controls")}</h2>
       <dl>
-        <div><dt>${L("Z Q S D ou W A S D", "Z Q S D or W A S D")}</dt><dd>${L("Marcher, Maj pour presser le pas", "Walk, Shift to speed up")}</dd></div>
-        <div><dt>${L("Souris", "Mouse")}</dt><dd>${L("Regarder (clic dans la scène pour la verrouiller)", "Look around (click the scene to lock the mouse)")}</dd></div>
-        <div><dt>${L("Clic", "Click")}</dt><dd>${L("Examiner, lire, ouvrir ; viser le sol : s'y rendre à pied", "Examine, read, open; aim at the floor: walk there")}</dd></div>
-        <div><dt>G</dt><dd>${L("Aller à un espace, visite guidée, version texte", "Go to a space, guided tour, text version")}</dd></div>
-        <div><dt>${L("M, puis 1 à 5", "M, then 1 to 5")}</dt><dd>${L("Carte du musée, aller à une salle", "Museum map, go to a room")}</dd></div>
-        <div><dt>${L("Heure, en haut", "Time, at the top")}</dt><dd>${L("Aperçu de l'aube, du jour, du crépuscule et de la nuit, puis retour à l'heure réelle", "Preview dawn, day, dusk and night, then back to real time")}</dd></div>
-        <div><dt>${L("Devant une œuvre", "In front of a work")}</dt><dd>${L("Survolez les étiquettes, glissez la souris pour explorer, molette pour zoomer", "Hover the labels, drag the mouse to explore, scroll to zoom")}</dd></div>
-        <div><dt>${L("Un visiteur", "A visitor")}</dt><dd>${L("Clic pour l'écouter : il répète son commentaire", "Click to listen: they repeat their comment")}</dd></div>
+        <div><dt>${L("Z Q S D ou W A S D", "W A S D or Z Q S D")}</dt><dd>${L("Marcher, Maj pour aller plus vite", "Walk, Shift to go faster")}</dd></div>
+        <div><dt>${L("Souris", "Mouse")}</dt><dd>${L("Regarder, après un clic dans la scène", "Look around, after one click in the scene")}</dd></div>
+        <div><dt>${L("Clic", "Click")}</dt><dd>${L("Voir de près, lire, ouvrir ; sur le sol, y aller à pied", "Look closely, read, open; on the floor, walk there")}</dd></div>
+        <div><dt>G</dt><dd>${L("Changer de salle, visite guidée, version texte", "Change room, guided tour, text version")}</dd></div>
+        <div><dt>${L("M, ou 1 à 5", "M, or 1 to 5")}</dt><dd>${L("Plan du musée ; les chiffres mènent droit à une salle", "Museum plan; the numbers take you straight to a room")}</dd></div>
+        <div><dt>${L("Heure, en haut", "Time, at the top")}</dt><dd>${L("Faire défiler l'aube, le jour, le soir et la nuit, puis revenir à l'heure réelle", "Run through dawn, day, evening and night, then back to the real time")}</dd></div>
+        <div><dt>${L("Devant une œuvre", "In front of a work")}</dt><dd>${L("Passez sur les étiquettes pour les déplier ; la molette rapproche", "Point at the labels to open them; the wheel moves you closer")}</dd></div>
+        <div><dt>${L("Un visiteur", "A visitor")}</dt><dd>${L("Un clic, et il répète son commentaire", "Click and they repeat their comment")}</dd></div>
         <div><dt>${L("Échap", "Esc")}</dt><dd>${L("Libérer la souris, revenir", "Release the mouse, go back")}</dd></div>
         <div class="touch-only"><dt>${L("Tactile", "Touch")}</dt><dd>${L("Pouce gauche pour marcher, glisser pour regarder, toucher pour examiner", "Left thumb to walk, swipe to look, tap to examine")}</dd></div>
       </dl>

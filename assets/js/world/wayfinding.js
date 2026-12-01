@@ -9,11 +9,12 @@
  */
 import * as THREE from "three";
 import { L } from "../core/i18n.js";
-import { FONT } from "../core/canvas.js";
+import { FONT, paper } from "../core/canvas.js";
 import { roomAt } from "./museum.js";
 
 const GOLD = "#C9A24B";
-const INK = "#2B1B17";
+const INK_C = "#2B1B17";
+const BURGUNDY = "#6B1E2E";
 const CREAM = "#FAF5EC";
 
 /** Destinations balisées : depuis (salle de départ), vers (salle), libellé. */
@@ -44,30 +45,29 @@ function plaqueTexture(title, sub, { w = 512, h = 192, arrow = 0 } = {}) {
   c.width = w;
   c.height = h;
   const x = c.getContext("2d");
-  x.fillStyle = INK;
-  x.fillRect(0, 0, w, h);
-  x.strokeStyle = GOLD;
-  x.lineWidth = 6;
-  x.strokeRect(10, 10, w - 20, h - 20);
-  x.lineWidth = 1.5;
-  x.strokeRect(20, 20, w - 40, h - 40);
-  const left = arrow < 0 ? 90 : 40;
-  const right = arrow > 0 ? w - 90 : w - 40;
-  x.fillStyle = CREAM;
+  // plaque émaillée crème, bande bordeaux côté flèche
+  paper(x, w, h);
+  x.fillStyle = BURGUNDY;
+  if (arrow > 0) x.fillRect(w - 110, 0, 110, h);
+  else if (arrow < 0) x.fillRect(0, 0, 110, h);
+  else x.fillRect(0, h - 14, w, 14);
+  const left = arrow < 0 ? 140 : 40;
+  const right = arrow > 0 ? w - 140 : w - 40;
   x.textAlign = arrow < 0 ? "right" : arrow > 0 ? "left" : "center";
   const tx = arrow < 0 ? right : arrow > 0 ? left : w / 2;
+  x.fillStyle = INK_C;
   x.font = `700 ${Math.round(h * 0.34)}px ${FONT.display}`;
   x.fillText(title, tx, h * 0.52);
-  x.fillStyle = "#D9C9A8";
+  x.fillStyle = "#7A6A62";
   x.font = `500 ${Math.round(h * 0.15)}px ${FONT.body}`;
-  x.fillText(sub, tx, h * 0.76);
+  x.fillText(sub, tx, h * 0.78);
   if (arrow) {
-    x.fillStyle = GOLD;
-    const ax = arrow > 0 ? w - 60 : 60;
+    x.fillStyle = CREAM;
+    const ax = arrow > 0 ? w - 55 : 55;
     x.beginPath();
-    x.moveTo(ax + arrow * 28, h / 2);
-    x.lineTo(ax - arrow * 14, h / 2 - 34);
-    x.lineTo(ax - arrow * 14, h / 2 + 34);
+    x.moveTo(ax + arrow * 26, h / 2);
+    x.lineTo(ax - arrow * 16, h / 2 - 30);
+    x.lineTo(ax - arrow * 16, h / 2 + 30);
     x.closePath();
     x.fill();
   }
@@ -171,7 +171,7 @@ export function createWayfinding({ scene, plan, nav, materials }) {
     arm.rotation.y = yaw;
     arm.position.y = 2.22 - i * 0.32;
     const face = (side) => new THREE.MeshStandardMaterial({ map: plaqueTexture(r.title, r.sub, { arrow: side }), roughness: 0.55, metalness: 0.1 });
-    const wood = new THREE.MeshStandardMaterial({ color: INK, roughness: 0.6 });
+    const wood = new THREE.MeshStandardMaterial({ color: BURGUNDY, roughness: 0.6 });
     const blade = new THREE.Mesh(bladeGeo, [wood, wood, wood, wood, face(1), face(-1)]);
     blade.position.x = 0.52;
     blade.castShadow = true;

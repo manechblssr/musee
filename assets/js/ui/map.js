@@ -15,8 +15,8 @@ import { FONT, INK, paper, roundRect } from "../core/canvas.js";
  */
 export function drawMap(ctx, W, H, plan, o = {}) {
   const regions = [];
-  // la table d'orientation a son filet doré ; dans la fenêtre, la marque de cuvette en tient lieu
-  paper(ctx, W, H, { tone: INK.creamEl, border: Boolean(o.legend) });
+  // plan imprimé : carton crème, murs à l'encre, salles numérotées (comme un plan de musée plié)
+  paper(ctx, W, H);
   const pad = Math.min(W, H) * 0.07;
   const legendW = o.legend ? W * 0.38 : 0;
   const area = { x: pad, y: pad * 1.4, w: W - legendW - pad * 2, h: H - pad * 2.4 };
@@ -46,18 +46,38 @@ export function drawMap(ctx, W, H, plan, o = {}) {
     const rw = (r.max[0] - r.min[0]) * s;
     const rh = (r.max[1] - r.min[1]) * s;
     const hot = o.hover === r.id;
-    ctx.fillStyle = meta.mapColor;
+    ctx.fillStyle = hot ? "#EAD9D3" : "#F1E8DA";
     ctx.fillRect(rx, ry, rw, rh);
+    // salle survolée : hachures bordeaux, comme une zone signalée sur un plan imprimé
     if (hot) {
-      ctx.fillStyle = "rgba(201,162,75,.35)";
-      ctx.fillRect(rx, ry, rw, rh);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rx, ry, rw, rh);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(107,30,46,.35)";
+      ctx.lineWidth = unit * 0.8;
+      for (let d = -rh; d < rw; d += unit * 5) {
+        ctx.beginPath();
+        ctx.moveTo(rx + d, ry + rh);
+        ctx.lineTo(rx + d + rh, ry);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.strokeStyle = hot ? INK.gold : INK.text;
-    ctx.lineWidth = hot ? unit * 2.4 : unit * 1.4;
+    ctx.strokeStyle = INK.text;
+    ctx.lineWidth = unit * (hot ? 2.6 : 2);
     ctx.strokeRect(rx, ry, rw, rh);
-    const dark = ["rouge", "expo"].includes(r.id);
-    ctx.fillStyle = dark ? INK.creamEl : INK.text;
+    // numéro de salle dans une pastille bordeaux, coin haut gauche
+    const rr = Math.max(9, unit * 5);
+    ctx.fillStyle = INK.accent;
+    ctx.beginPath();
+    ctx.arc(rx + rr * 1.5, ry + rr * 1.5, rr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK.creamEl;
     ctx.textAlign = "center";
+    ctx.font = `700 ${Math.round(rr * 1.15)}px ${FONT.display}`;
+    ctx.fillText(meta.key, rx + rr * 1.5, ry + rr * 1.9);
+    ctx.fillStyle = hot ? INK.accent : INK.text;
     const fs = Math.max(10, Math.min(rw * 0.13, H * 0.034));
     ctx.font = `600 ${Math.round(fs)}px ${FONT.body}`;
     const label = r.id === "rouge" ? L("Salle Rouge", "Red Gallery") : r.id === "expo" ? L("Exposition", "Exhibition") : meta.name.replace(" du musée", "").replace(" d'entrée", "").replace("Museum ", "").replace("Entrance ", "");
@@ -76,7 +96,7 @@ export function drawMap(ctx, W, H, plan, o = {}) {
   // boussole
   const cx = px(x1) - unit * 14;
   const cy = py(z1) - unit * 14;
-  ctx.fillStyle = INK.accent;
+  ctx.fillStyle = INK.text;
   ctx.beginPath();
   ctx.moveTo(cx, cy - unit * 9);
   ctx.lineTo(cx + unit * 3.5, cy);
@@ -97,8 +117,8 @@ export function drawMap(ctx, W, H, plan, o = {}) {
     ctx.translate(vx, vy);
     ctx.rotate(-yaw);
     const cone = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 4);
-    cone.addColorStop(0, "rgba(201,162,75,.55)");
-    cone.addColorStop(1, "rgba(201,162,75,0)");
+    cone.addColorStop(0, "rgba(107,30,46,.4)");
+    cone.addColorStop(1, "rgba(107,30,46,0)");
     ctx.fillStyle = cone;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -121,24 +141,26 @@ export function drawMap(ctx, W, H, plan, o = {}) {
     ctx.textAlign = "left";
     ctx.fillStyle = INK.muted;
     ctx.font = `italic 400 ${Math.round(H * 0.036)}px ${FONT.display}`;
-    ctx.fillText(L("Touchez une salle pour vous y rendre", "Tap a room to go there"), lx, ly);
+    ctx.fillText(L("Touchez une salle pour y aller", "Tap a room to go there"), lx, ly);
     ly += H * 0.03;
     const rowH = (H - ly - pad) / roomOrder.length;
     roomOrder.forEach((id) => {
       const meta = rooms[id];
       const hot = o.hover === id;
-      roundRect(ctx, lx, ly + rowH * 0.1, lw, rowH * 0.8, rowH * 0.18);
-      ctx.fillStyle = hot ? INK.accent : INK.surfaceMuted;
-      ctx.fill();
-      ctx.fillStyle = meta.mapColor;
-      ctx.fillRect(lx + rowH * 0.2, ly + rowH * 0.32, rowH * 0.36, rowH * 0.36);
-      ctx.strokeStyle = INK.text;
+      // index du plan : numéro en grand, nom, sous-titre, filet fin entre les lignes
+      ctx.strokeStyle = "rgba(43,27,23,.18)";
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(lx + rowH * 0.2, ly + rowH * 0.32, rowH * 0.36, rowH * 0.36);
-      ctx.fillStyle = hot ? INK.creamEl : INK.text;
-      ctx.font = `600 ${Math.round(rowH * 0.24)}px ${FONT.body}`;
-      ctx.fillText(meta.name, lx + rowH * 0.75, ly + rowH * 0.47);
-      ctx.fillStyle = hot ? INK.border : INK.muted;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly + rowH * 0.95);
+      ctx.lineTo(lx + lw, ly + rowH * 0.95);
+      ctx.stroke();
+      ctx.fillStyle = INK.accent;
+      ctx.font = `italic 700 ${Math.round(rowH * 0.42)}px ${FONT.display}`;
+      ctx.fillText(meta.key, lx + rowH * 0.05, ly + rowH * 0.62);
+      ctx.fillStyle = hot ? INK.accent : INK.text;
+      ctx.font = `700 ${Math.round(rowH * 0.25)}px ${FONT.display}`;
+      ctx.fillText(meta.name, lx + rowH * 0.55, ly + rowH * 0.47);
+      ctx.fillStyle = INK.muted;
       ctx.font = `400 ${Math.round(rowH * 0.17)}px ${FONT.body}`;
       ctx.fillText(meta.subtitle, lx + rowH * 0.75, ly + rowH * 0.7);
       regions.push({ id, x: lx, y: ly + rowH * 0.1, w: lw, h: rowH * 0.8 });

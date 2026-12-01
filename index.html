@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jLt+o2yuYvzCfs6MN66pMhrG9+/E9oJ/j0N9PHJ/PVg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9yIYKGmQujyjJqrDa2SNLo00wOc/9HAZileQ2fh+MGE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech, développement web &amp; mobile — Le musée</title>
@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
   <link rel="stylesheet" href="assets/css/base.css?v=2e2f3aec79">
-  <link rel="stylesheet" href="assets/css/hud.css?v=1d3bd8c6b7">
-  <link rel="stylesheet" href="assets/css/panels.css?v=68a9111cce">
+  <link rel="stylesheet" href="assets/css/hud.css?v=ab355b65ee">
+  <link rel="stylesheet" href="assets/css/panels.css?v=78bc0f2607">
   <link rel="stylesheet" href="assets/css/boutique.css?v=26111aa581">
   <link rel="stylesheet" href="assets/css/texte.css?v=5107488a91">
   <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
@@ -29,7 +29,7 @@
         "three": "./assets/vendor/three/three.module.js",
         "three/addons/": "./assets/vendor/three/addons/",
         "./assets/js/core/api.js": "./assets/js/core/api.js?v=44817e8f49",
-        "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=c9ae2f67b4",
+        "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=48f07043b8",
         "./assets/js/core/i18n.js": "./assets/js/core/i18n.js?v=3e210ef590",
         "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=5b8828bd11",
         "./assets/js/core/live.js": "./assets/js/core/live.js?v=8934eefe3d",
@@ -44,12 +44,12 @@
         "./assets/js/data/en.js": "./assets/js/data/en.js?v=c61545826f",
         "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=ff80ab1103",
         "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=d590bca899",
-        "./assets/js/data/musee.js": "./assets/js/data/musee.js?v=51320266d4",
+        "./assets/js/data/musee.js": "./assets/js/data/musee.js?v=01af4f510c",
         "./assets/js/data/profile.js": "./assets/js/data/profile.js?v=82043a7bd2",
         "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=966fd8a0ec",
         "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=d36833bc33",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
-        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=89c7009310",
+        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=0275c31f82",
         "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=27eea976ba",
         "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=0d5b4838d4",
         "./assets/js/player/navigation.js": "./assets/js/player/navigation.js?v=680cbda94b",
@@ -61,10 +61,10 @@
         "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=2682c6076d",
         "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=7424096b33",
         "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=7144411872",
-        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=e3f9b85b63",
+        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=40a33b9909",
         "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=e9960e27fc",
-        "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=e79ef4b189",
-        "./assets/js/world/content.js": "./assets/js/world/content.js?v=71fdf22828",
+        "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=e487218c73",
+        "./assets/js/world/content.js": "./assets/js/world/content.js?v=d05ba499b1",
         "./assets/js/world/daylight.js": "./assets/js/world/daylight.js?v=e6c8adc9ae",
         "./assets/js/world/galerie.js": "./assets/js/world/galerie.js?v=415b725776",
         "./assets/js/world/intro.js": "./assets/js/world/intro.js?v=c98dfc7132",
@@ -73,11 +73,11 @@
         "./assets/js/world/museum.js": "./assets/js/world/museum.js?v=e6e48ea5aa",
         "./assets/js/world/paintings.js": "./assets/js/world/paintings.js?v=6adc9a70d6",
         "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=16925d1688",
-        "./assets/js/world/wayfinding.js": "./assets/js/world/wayfinding.js?v=fb2135bd46"
+        "./assets/js/world/wayfinding.js": "./assets/js/world/wayfinding.js?v=b3e1ca3949"
       }
     }
   </script>
-  <script type="module" src="assets/js/main.js?v=ca74a9bcf8"></script>
+  <script type="module" src="assets/js/main.js?v=be650f82ff"></script>
 </head>
 <body>
   <a class="skip-link" href="#texte">Aller à la version texte</a>

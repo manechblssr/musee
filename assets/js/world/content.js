@@ -12,7 +12,7 @@ import { museum, galleryStats } from "../data/musee.js";
 
 // œuvres de la galerie par technique (totem de la Salle 3), calculées depuis galerie.json au chargement
 let galleryCounts = { dessin: 0, peinture: 0, total: 0 };
-import { FONT, INK, STATUS_COLOR, canvasTexture, fitPaint, makeCanvas, paper, roundRect, rule, surfaceFrame, wrap } from "../core/canvas.js";
+import { FONT, INK, STATUS_COLOR, canvasTexture, fitPaint, makeCanvas, paper, kicker, roundRect, rule, surfaceFrame, wrap } from "../core/canvas.js";
 import { paintArtwork } from "./paintings.js";
 import { buildGallery } from "./galerie.js";
 import { drawMap, regionAt } from "../ui/map.js";
@@ -61,54 +61,41 @@ function statusPill(ctx, x, y, h, status, label) {
 }
 
 function paintCartel(ctx, W, H, ex) {
-  paper(ctx, W, H, { tone: INK.creamEl, border: false });
+  paper(ctx, W, H);
   const m = W * 0.07;
   ctx.textAlign = "left";
-  ctx.fillStyle = INK.accent;
-  ctx.font = `400 ${Math.round(H * 0.06)}px ${FONT.mono}`;
-  ctx.fillText(`N° ${ex.numeral} · ${rooms[ex.room].name.toUpperCase()}`, m, m + H * 0.04);
+  kicker(ctx, `N° ${ex.numeral}, ${rooms[ex.room].name}`, m, m + H * 0.04, H * 0.06);
   ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(H * 0.11)}px ${FONT.display}`;
   let y = wrap(ctx, ex.title, m, m + H * 0.18, W - 2 * m, H * 0.12, { maxLines: 2 });
   ctx.fillStyle = INK.muted;
   ctx.font = `italic 400 ${Math.round(H * 0.065)}px ${FONT.display}`;
-  y = wrap(ctx, `${ex.year} · ${ex.medium}`, m, y + H * 0.02, W - 2 * m, H * 0.075, { maxLines: 2 });
-  rule(ctx, m, y + H * 0.01, W * 0.18, INK.gold, H * 0.008);
+  y = wrap(ctx, `${ex.year}, ${ex.medium}`, m, y + H * 0.02, W - 2 * m, H * 0.075, { maxLines: 2 });
+  rule(ctx, m, y + H * 0.01, W * 0.06, INK.accent, H * 0.012);
   ctx.fillStyle = INK.text;
   ctx.font = `400 ${Math.round(H * 0.056)}px ${FONT.body}`;
   wrap(ctx, ex.summary, m, y + H * 0.09, W - 2 * m, H * 0.07, { maxLines: 3 });
   statusPill(ctx, m, H - m - H * 0.1, H * 0.1, ex.status, ex.statusLabel);
   ctx.fillStyle = INK.accent;
   ctx.textAlign = "right";
-  ctx.font = `700 ${Math.round(H * 0.05)}px ${FONT.mono}`;
-  ctx.fillText("EXAMINER ▸", W - m, H - m - H * 0.03);
+  ctx.font = `italic 400 ${Math.round(H * 0.065)}px ${FONT.display}`;
+  ctx.fillText(L("Voir de près", "See up close"), W - m, H - m - H * 0.03);
 }
-
-function panelHeader(ctx, W, H, kicker, title, { dark = true } = {}) {
+function panelHeader(ctx, W, H, kick, title) {
   const m = W * 0.07;
   ctx.textAlign = "left";
-  ctx.fillStyle = INK.gold;
-  ctx.font = `400 ${Math.round(H * 0.035)}px ${FONT.mono}`;
-  ctx.fillText(kicker.toUpperCase(), m, m + H * 0.03);
-  ctx.fillStyle = dark ? INK.creamEl : INK.text;
+  kicker(ctx, kick, m, m + H * 0.035, H * 0.038);
+  ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(H * 0.1)}px ${FONT.display}`;
-  ctx.fillText(title, m, m + H * 0.15);
-  rule(ctx, m, m + H * 0.2, W * 0.14, INK.gold, H * 0.006);
+  ctx.fillText(title, m, m + H * 0.155);
+  rule(ctx, m, m + H * 0.2, W * 0.06, INK.accent, H * 0.012);
   return { m, y: m + H * 0.28 };
 }
-
+/** Panneau mural imprimé : carton crème, bande de couleur sur le bord gauche (bordeaux, prune ou nuit). */
 function darkPanel(ctx, W, H, base = INK.accent) {
+  paper(ctx, W, H);
   ctx.fillStyle = base;
-  ctx.fillRect(0, 0, W, H);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "rgba(255,255,255,.06)");
-  g.addColorStop(1, "rgba(0,0,0,.22)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  const b = Math.min(W, H) * 0.03;
-  ctx.strokeStyle = "rgba(201,162,75,.65)";
-  ctx.lineWidth = Math.max(2, b * 0.12);
-  ctx.strokeRect(b, b, W - 2 * b, H - 2 * b);
+  ctx.fillRect(0, 0, W * 0.022, H);
 }
 
 const PANELS = {
@@ -116,37 +103,35 @@ const PANELS = {
     darkPanel(ctx, W, H);
     const m = W * 0.07;
     ctx.textAlign = "left";
-    ctx.fillStyle = INK.gold;
-    ctx.font = `400 ${Math.round(H * 0.035)}px ${FONT.mono}`;
-    ctx.fillText(`${museum.hall.kicker} · ${museum.hall.curator}`.toUpperCase(), m, m + H * 0.03);
-    ctx.fillStyle = INK.creamEl;
+    kicker(ctx, `${museum.hall.kicker}, ${museum.hall.curator.toLowerCase()}`, m, m + H * 0.035, H * 0.038);
+    ctx.fillStyle = INK.text;
     ctx.font = `700 ${Math.round(H * 0.17)}px ${FONT.display}`;
     ctx.fillText(profile.name, m, m + H * 0.22);
-    ctx.fillStyle = INK.gold;
+    ctx.fillStyle = INK.accent;
     ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
     ctx.fillText(profile.role, m, m + H * 0.3);
-    rule(ctx, m, m + H * 0.335, W * 0.14, INK.gold, H * 0.006);
+    rule(ctx, m, m + H * 0.335, W * 0.14, INK.accent, H * 0.006);
     // deux paragraphes bornés : le pied de panneau reste toujours lisible
-    ctx.fillStyle = INK.nightText;
+    ctx.fillStyle = INK.text;
     ctx.font = `400 ${Math.round(H * 0.035)}px ${FONT.body}`;
     let y = wrap(ctx, profile.intro, m, m + H * 0.41, W - 2 * m, H * 0.05, { maxLines: 9 });
-    ctx.fillStyle = INK.nightMuted;
-    ctx.font = `400 ${Math.round(H * 0.03)}px ${FONT.mono}`;
-    ctx.fillText(`${profile.location.toUpperCase()} · ${profile.availability.label.toUpperCase()}`, m, H - m * 0.62);
+    ctx.fillStyle = INK.muted;
+    ctx.font = `500 ${Math.round(H * 0.032)}px ${FONT.body}`;
+    ctx.fillText(`${profile.location}. ${profile.availability.label}.`, m, H - m * 0.62);
   },
   PANEL_demarche(ctx, W, H) {
     darkPanel(ctx, W, H);
     let { m, y } = panelHeader(ctx, W, H, museum.hall.kicker, museum.hall.approach);
     const nums = ["I", "II", "III"];
     profile.approach.forEach((a, i) => {
-      ctx.fillStyle = INK.gold;
+      ctx.fillStyle = INK.accent;
       ctx.font = `italic 400 ${Math.round(H * 0.075)}px ${FONT.display}`;
       ctx.textAlign = "left";
       ctx.fillText(nums[i], m, y + H * 0.05);
-      ctx.fillStyle = INK.creamEl;
+      ctx.fillStyle = INK.text;
       ctx.font = `700 ${Math.round(H * 0.05)}px ${FONT.display}`;
       ctx.fillText(a.title, m + W * 0.1, y + H * 0.045);
-      ctx.fillStyle = INK.nightText;
+      ctx.fillStyle = INK.text;
       ctx.font = `400 ${Math.round(H * 0.036)}px ${FONT.body}`;
       y = wrap(ctx, a.text, m + W * 0.1, y + H * 0.1, W - 2 * m - W * 0.1, H * 0.05, { maxLines: 6 }) + H * 0.035;
     });
@@ -155,23 +140,23 @@ const PANELS = {
     darkPanel(ctx, W, H, "#3E2628");
     let { m, y } = panelHeader(ctx, W, H, museum.hall.kicker, museum.hall.journey);
     const lineX = m + W * 0.02;
-    ctx.strokeStyle = INK.gold;
+    ctx.strokeStyle = INK.accent;
     ctx.lineWidth = H * 0.004;
     ctx.beginPath();
     ctx.moveTo(lineX, y - H * 0.01);
     ctx.lineTo(lineX, H - m);
     ctx.stroke();
     for (const block of profile.timeline) {
-      ctx.fillStyle = INK.gold;
+      ctx.fillStyle = INK.accent;
       ctx.beginPath();
       ctx.arc(lineX, y + H * 0.01, H * 0.014, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = INK.gold;
-      ctx.font = `400 ${Math.round(H * 0.033)}px ${FONT.mono}`;
+      ctx.fillStyle = INK.accent;
+      ctx.font = `600 ${Math.round(H * 0.036)}px ${FONT.body}`;
       ctx.textAlign = "left";
-      ctx.fillText(block.tense.toUpperCase(), lineX + W * 0.04, y + H * 0.022);
+      ctx.fillText(block.tense, lineX + W * 0.04, y + H * 0.022);
       y += H * 0.065;
-      ctx.fillStyle = INK.nightText;
+      ctx.fillStyle = INK.text;
       ctx.font = `400 ${Math.round(H * 0.033)}px ${FONT.body}`;
       for (const item of block.items) {
         y = wrap(ctx, item.text, lineX + W * 0.04, y, W - lineX - m - W * 0.04, H * 0.045, { maxLines: 6 }) + H * 0.02;
@@ -189,34 +174,34 @@ const PANELS = {
       roundRect(ctx, m, y - H * 0.04, kw, H * 0.058, H * 0.012);
       ctx.fillStyle = "rgba(201,162,75,.18)";
       ctx.fill();
-      ctx.strokeStyle = INK.gold;
+      ctx.strokeStyle = INK.accent;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = INK.creamEl;
+      ctx.fillStyle = INK.text;
       ctx.textAlign = "left";
       ctx.fillText(k, m + H * 0.02, y);
-      ctx.fillStyle = INK.nightText;
+      ctx.fillStyle = INK.text;
       ctx.font = `400 ${Math.round(H * 0.034)}px ${FONT.body}`;
       ctx.fillText(v, m + kw + W * 0.03, y);
       y += H * 0.085;
     }
-    ctx.fillStyle = INK.nightMuted;
+    ctx.fillStyle = INK.muted;
     ctx.font = `400 ${Math.round(H * 0.027)}px ${FONT.mono}`;
   },
   PANEL_expo(ctx, W, H) {
     darkPanel(ctx, W, H, "#1E1512");
     let { m, y } = panelHeader(ctx, W, H, museum.expo.kicker, museum.expo.title);
-    ctx.fillStyle = INK.nightText;
+    ctx.fillStyle = INK.text;
     ctx.font = `400 ${Math.round(H * 0.042)}px ${FONT.body}`;
     y = wrap(ctx, museum.expo.text, m, y + H * 0.02, W - 2 * m, H * 0.062);
     y += H * 0.03;
-    ctx.fillStyle = INK.gold;
+    ctx.fillStyle = INK.accent;
     ctx.font = `400 ${Math.round(H * 0.036)}px ${FONT.mono}`;
     y = wrap(ctx, museum.expo.hint, m, y + H * 0.02, W - 2 * m, H * 0.055);
   },
   PANEL_boutique(ctx, W, H) {
-    paper(ctx, W, H, { tone: INK.creamEl });
-    let { m, y } = panelHeader(ctx, W, H, museum.boutique.kicker, museum.boutique.title, { dark: false });
+    paper(ctx, W, H);
+    let { m, y } = panelHeader(ctx, W, H, museum.boutique.kicker, museum.boutique.title, {});
     const a = profile.availability;
     statusPill(ctx, m, y - H * 0.02, H * 0.085, a.status, a.label);
     y += H * 0.13;
@@ -230,9 +215,14 @@ const PANELS = {
       ctx.font = `400 ${Math.round(H * 0.04)}px ${FONT.body}`;
       y = wrap(ctx, d, m, y + H * 0.06, W - 2 * m, H * 0.055, { maxLines: 2 }) + H * 0.045;
     }
+    // l'adresse, en clair et cliquable : c'est l'information qu'on vient chercher ici
+    const mail = profile.contacts.find((x) => x.id === "mail");
+    ctx.fillStyle = INK.accent;
+    ctx.font = `600 ${Math.round(H * 0.05)}px ${FONT.body}`;
+    ctx.fillText(mail.value, m, H - m - H * 0.06);
     ctx.fillStyle = INK.muted;
-    ctx.font = `400 ${Math.round(H * 0.033)}px ${FONT.mono}`;
-    ctx.fillText(a.detail.toUpperCase(), m, H - m);
+    ctx.font = `400 ${Math.round(H * 0.033)}px ${FONT.body}`;
+    ctx.fillText(L(`${a.detail} Cliquez pour écrire.`, `${a.detail} Click to write.`), m, H - m);
   },
   PANEL_reseaux(ctx, W, H) {
     ctx.fillStyle = INK.text;
@@ -249,12 +239,12 @@ const PANELS = {
     paintWcPlaque(ctx, W, H, ...museum.wc.women);
   },
   PLAQUE_rouge(ctx, W, H) {
-    paper(ctx, W, H, { tone: INK.creamEl, border: false });
+    paper(ctx, W, H);
     const m = W * 0.08;
     ctx.textAlign = "left";
     ctx.fillStyle = INK.accent;
-    ctx.font = `400 ${Math.round(H * 0.06)}px ${FONT.mono}`;
-    ctx.fillText(museum.rouge.plaque.toUpperCase(), m, m + H * 0.04);
+    ctx.font = `600 ${Math.round(H * 0.06)}px ${FONT.body}`;
+    ctx.fillText(museum.rouge.plaque, m, m + H * 0.04);
     ctx.fillStyle = INK.text;
     ctx.font = `700 ${Math.round(H * 0.11)}px ${FONT.display}`;
     ctx.fillText(museum.rouge.title, m, m + H * 0.18);
@@ -263,8 +253,8 @@ const PANELS = {
     ctx.fillText(museum.rouge.lead, m, m + H * 0.27);
     let y = m + H * 0.4;
     exhibitsInRoom("rouge").forEach((ex) => {
-      ctx.fillStyle = INK.gold;
-      ctx.font = `700 ${Math.round(H * 0.05)}px ${FONT.mono}`;
+      ctx.fillStyle = INK.accent;
+      ctx.font = `italic 700 ${Math.round(H * 0.06)}px ${FONT.display}`;
       ctx.fillText(ex.numeral, m, y);
       ctx.fillStyle = INK.text;
       ctx.font = `400 ${Math.round(H * 0.055)}px ${FONT.body}`;
@@ -276,14 +266,11 @@ const PANELS = {
 
 /* Toilettes, billetterie --------------------------------------------------- */
 
-/** Plaque émaillée crème à filet d'or, lettres gravées. */
+/** Plaque crème imprimée, nom en bordeaux, bande de couleur en pied. */
 function paintWcPlaque(ctx, W, H, title, sub) {
-  paper(ctx, W, H, { tone: INK.creamEl, border: false });
-  ctx.strokeStyle = INK.gold;
-  ctx.lineWidth = Math.max(2, H * 0.025);
-  ctx.strokeRect(H * 0.08, H * 0.08, W - H * 0.16, H - H * 0.16);
-  ctx.lineWidth = Math.max(1, H * 0.008);
-  ctx.strokeRect(H * 0.14, H * 0.14, W - H * 0.28, H - H * 0.28);
+  paper(ctx, W, H);
+  ctx.fillStyle = INK.accent;
+  ctx.fillRect(0, H * 0.93, W, H * 0.07);
   ctx.textAlign = "center";
   ctx.fillStyle = INK.accent;
   ctx.font = `700 ${Math.round(H * 0.36)}px ${FONT.display}`;
@@ -306,9 +293,8 @@ export function paintTicketFace(ctx, W, H, { number = 127 } = {}) {
     ctx.arc(W - stub, y, H * 0.022, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.strokeStyle = INK.gold;
-  ctx.lineWidth = Math.max(1, H * 0.02);
-  ctx.strokeRect(H * 0.07, H * 0.07, W - stub - H * 0.14, H - H * 0.14);
+  ctx.fillStyle = INK.accent;
+  ctx.fillRect(0, 0, W - stub, H * 0.06);
   ctx.textAlign = "left";
   ctx.fillStyle = INK.accent;
   ctx.font = `italic 400 ${Math.round(H * 0.12)}px ${FONT.display}`;
@@ -346,22 +332,17 @@ function paintMirrorNote(ctx, W, H) {
 }
 
 /* Totems signalétiques ----------------------------------------------------- */
-
-function totemFrame(ctx, W, H, kicker, title) {
-  ctx.fillStyle = INK.nightEl;
-  ctx.fillRect(0, 0, W, H);
+function totemFrame(ctx, W, H, kick, title) {
+  paper(ctx, W, H);
+  ctx.fillStyle = INK.accent;
+  ctx.fillRect(0, 0, W, W * 0.03);
   const m = W * 0.09;
-  ctx.strokeStyle = "rgba(201,162,75,.6)";
-  ctx.lineWidth = Math.max(2, W * 0.008);
-  ctx.strokeRect(m * 0.5, m * 0.5, W - m, H - m);
   ctx.textAlign = "left";
-  ctx.fillStyle = INK.gold;
-  ctx.font = `400 ${Math.round(W * 0.05)}px ${FONT.mono}`;
-  ctx.fillText(kicker.toUpperCase(), m, m * 1.7);
-  ctx.fillStyle = INK.creamEl;
+  kicker(ctx, kick, m, m * 1.7, W * 0.05);
+  ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(W * 0.11)}px ${FONT.display}`;
   const y = wrap(ctx, title, m, m * 1.7 + W * 0.14, W - 2 * m, W * 0.12);
-  rule(ctx, m, y - W * 0.04, W * 0.2, INK.gold, W * 0.008);
+  rule(ctx, m, y - W * 0.04, W * 0.12, INK.accent, W * 0.014);
   return { m, y: y + W * 0.06 };
 }
 
@@ -370,16 +351,16 @@ function paintTotemOrientation(ctx, W, H) {
   const rows = museum.hall.orientation;
   const step = (H - y - m) / rows.length;
   for (const [arrow, id, how] of rows) {
-    ctx.fillStyle = INK.gold;
+    ctx.fillStyle = INK.accent;
     ctx.textAlign = "left";
     ctx.font = `700 ${Math.round(W * 0.14)}px ${FONT.body}`;
     ctx.fillText(arrow, m, y + W * 0.12);
-    ctx.fillStyle = INK.creamEl;
+    ctx.fillStyle = INK.text;
     ctx.font = `700 ${Math.round(W * 0.068)}px ${FONT.display}`;
     wrap(ctx, rooms[id].name, m + W * 0.2, y + W * 0.07, W - 2 * m - W * 0.2, W * 0.075, { maxLines: 2 });
-    ctx.fillStyle = INK.nightMuted;
+    ctx.fillStyle = INK.muted;
     ctx.font = `400 ${Math.round(W * 0.045)}px ${FONT.body}`;
-    ctx.fillText(`${rooms[id].key} · ${how}`, m + W * 0.2, y + W * 0.24);
+    ctx.fillText(L(`${how}, salle ${rooms[id].key}`, `${how}, room ${rooms[id].key}`), m + W * 0.2, y + W * 0.24);
     y += step;
   }
 }
@@ -390,11 +371,11 @@ export function paintTotemJour(ctx, W, H, info) {
   let { m, y } = totemFrame(ctx, W, H, L("Aujourd'hui au musée", "Today at the museum"), info ? info.label : L("Lumière du jour", "Daylight"));
   if (!info) return;
   const date = info.time.toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  ctx.fillStyle = INK.nightText;
+  ctx.fillStyle = INK.text;
   ctx.textAlign = "left";
   ctx.font = `italic 400 ${Math.round(W * 0.065)}px ${FONT.display}`;
   ctx.fillText(date.charAt(0).toUpperCase() + date.slice(1), m, y + W * 0.02);
-  ctx.fillStyle = INK.creamEl;
+  ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(W * 0.2)}px ${FONT.mono}`;
   ctx.fillText(fmtTime(info.time), m, y + W * 0.27);
   if (info.preview) {
@@ -408,10 +389,10 @@ export function paintTotemJour(ctx, W, H, info) {
     [L("Coucher du soleil", "Sunset"), fmtTime(info.set)],
   ];
   for (const [k, v] of rows) {
-    ctx.fillStyle = INK.nightMuted;
+    ctx.fillStyle = INK.muted;
     ctx.font = `400 ${Math.round(W * 0.05)}px ${FONT.body}`;
     ctx.fillText(k, m, y);
-    ctx.fillStyle = INK.gold;
+    ctx.fillStyle = INK.accent;
     ctx.textAlign = "right";
     ctx.font = `700 ${Math.round(W * 0.055)}px ${FONT.mono}`;
     ctx.fillText(v, W - m, y);
@@ -424,27 +405,27 @@ export function paintTotemJour(ctx, W, H, info) {
     crepuscule: L("Le soleil rase les fenêtres ; les appliques s'allument.", "The sun skims the windows; the wall lights come on."),
     nuit: L("Visite nocturne : lustres et appliques allumés, étoiles sur la verrière.", "Night visit: chandeliers and wall lights on, stars over the glass roof."),
   };
-  ctx.fillStyle = INK.nightText;
+  ctx.fillStyle = INK.text;
   ctx.font = `400 ${Math.round(W * 0.048)}px ${FONT.body}`;
   wrap(ctx, notes[info.phase], m, y + W * 0.05, W - 2 * m, W * 0.068, { maxLines: 4 });
-  ctx.fillStyle = INK.nightMuted;
+  ctx.fillStyle = INK.muted;
   ctx.font = `400 ${Math.round(W * 0.038)}px ${FONT.mono}`;
   wrap(ctx, L("Synchronisé sur l'heure de votre appareil", "Synced to your device's time"), m, H - m * 1.4, W - 2 * m, W * 0.05);
 }
 
 function paintTotemExpo(ctx, W, H) {
-  let { m, y } = totemFrame(ctx, W, H, museum.expo.kicker.split(" · ")[0], museum.expo.totemTitle);
+  let { m, y } = totemFrame(ctx, W, H, museum.expo.kicker.split(", ")[0], museum.expo.totemTitle);
   const rows = museum.expo.totem(galleryCounts);
   const step = (H - y - m) / (rows.length + 1);
   for (const [n, what, how] of rows) {
     ctx.textAlign = "left";
-    ctx.fillStyle = INK.gold;
+    ctx.fillStyle = INK.accent;
     ctx.font = `700 ${Math.round(W * 0.16)}px ${FONT.display}`;
     ctx.fillText(n, m, y + W * 0.15);
-    ctx.fillStyle = INK.creamEl;
+    ctx.fillStyle = INK.text;
     ctx.font = `700 ${Math.round(W * 0.07)}px ${FONT.display}`;
     ctx.fillText(what, m + W * 0.3, y + W * 0.09);
-    ctx.fillStyle = INK.nightMuted;
+    ctx.fillStyle = INK.muted;
     ctx.font = `400 ${Math.round(W * 0.05)}px ${FONT.body}`;
     wrap(ctx, how, m + W * 0.3, y + W * 0.16, W - 2 * m - W * 0.3, W * 0.06, { maxLines: 2 });
     y += step;
@@ -453,17 +434,15 @@ function paintTotemExpo(ctx, W, H) {
   ctx.font = `400 ${Math.round(W * 0.045)}px ${FONT.mono}`;
   wrap(ctx, museum.expo.totemHint, m, y + W * 0.06, W - 2 * m, W * 0.06);
 }
-
 function paintGuides(ctx, W, H) {
-  ctx.fillStyle = INK.text;
-  ctx.fillRect(0, 0, W, H);
+  paper(ctx, W, H);
   ctx.textAlign = "center";
-  ctx.fillStyle = INK.gold;
+  ctx.fillStyle = INK.accent;
   ctx.font = `700 ${Math.round(H * 0.36)}px ${FONT.display}`;
   ctx.fillText(L("Guides de visite", "Visitor guides"), W / 2, H * 0.5);
-  ctx.fillStyle = INK.nightMuted;
-  ctx.font = `400 ${Math.round(H * 0.16)}px ${FONT.mono}`;
-  ctx.fillText(L("SERVEZ-VOUS · CLIC POUR LES COMMANDES", "HELP YOURSELF · CLICK FOR CONTROLS"), W / 2, H * 0.8);
+  ctx.fillStyle = INK.muted;
+  ctx.font = `500 ${Math.round(H * 0.15)}px ${FONT.body}`;
+  ctx.fillText(L("Servez-vous : un clic affiche les commandes", "Help yourself: click to see the controls"), W / 2, H * 0.8);
 }
 
 /** Inscription gravée sur la frise du portique : lettres capitales dorées sur pierre. */
@@ -482,48 +461,46 @@ function paintFacade(ctx, W, H) {
   ctx.fillText(text, W / 2, H * 0.55);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
-
+/** Enseigne émaillée au-dessus des portes : fond bordeaux, nom en capitales d'imprimerie crème. */
 function paintSign(ctx, W, H, room) {
-  ctx.fillStyle = INK.text;
+  ctx.fillStyle = INK.accent;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = INK.gold;
-  ctx.lineWidth = Math.max(2, H * 0.03);
-  ctx.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "rgba(255,255,255,.1)");
+  g.addColorStop(0.5, "rgba(255,255,255,0)");
+  g.addColorStop(1, "rgba(0,0,0,.18)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
   const meta = rooms[room];
   ctx.textAlign = "center";
-  ctx.fillStyle = INK.gold;
+  ctx.fillStyle = INK.creamEl;
   ctx.font = `700 ${Math.round(H * 0.4)}px ${FONT.display}`;
   ctx.fillText(meta.name, W / 2, H * 0.55);
-  ctx.fillStyle = INK.nightMuted;
-  // sous-titre ramené à la largeur du panneau (« Salons de toilette, côté Messieurs et côté Dames » est long)
-  const sub = `${meta.key} · ${meta.subtitle.toUpperCase()}`;
+  ctx.fillStyle = "rgba(255,252,244,.78)";
+  const sub = L(`Salle ${meta.key}, ${meta.subtitle.toLowerCase()}`, `Room ${meta.key}, ${meta.subtitle.toLowerCase()}`);
   let size = Math.round(H * 0.15);
-  ctx.font = `400 ${size}px ${FONT.mono}`;
+  ctx.font = `500 ${size}px ${FONT.body}`;
   while (size > 8 && ctx.measureText(sub).width > W - H * 0.4) {
     size -= 1;
-    ctx.font = `400 ${size}px ${FONT.mono}`;
+    ctx.font = `500 ${size}px ${FONT.body}`;
   }
   ctx.fillText(sub, W / 2, H * 0.8);
 }
-
 function paintSideCartel(ctx, W, H, ex) {
-  ctx.fillStyle = INK.nightEl;
-  ctx.fillRect(0, 0, W, H);
+  paper(ctx, W, H);
   const m = W * 0.07;
   ctx.textAlign = "left";
-  ctx.fillStyle = INK.ok;
-  ctx.font = `400 ${Math.round(H * 0.07)}px ${FONT.mono}`;
-  ctx.fillText(`${ex.numeral} · ${ex.year}`, m, m + H * 0.05);
-  ctx.fillStyle = INK.creamEl;
+  kicker(ctx, `${ex.numeral}, ${ex.year}`, m, m + H * 0.05, H * 0.07);
+  ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(H * 0.12)}px ${FONT.display}`;
   const y = wrap(ctx, ex.title, m, m + H * 0.22, W - 2 * m, H * 0.13, { maxLines: 2 });
-  ctx.fillStyle = INK.nightMuted;
+  ctx.fillStyle = INK.muted;
   ctx.font = `400 ${Math.round(H * 0.065)}px ${FONT.body}`;
   wrap(ctx, ex.medium, m, y + H * 0.02, W - 2 * m, H * 0.08, { maxLines: 2 });
-  ctx.fillStyle = INK.gold;
+  ctx.fillStyle = INK.accent;
   ctx.textAlign = "right";
-  ctx.font = `700 ${Math.round(H * 0.06)}px ${FONT.mono}`;
-  ctx.fillText("EXAMINER ▸", W - m, H - m);
+  ctx.font = `italic 400 ${Math.round(H * 0.07)}px ${FONT.display}`;
+  ctx.fillText(L("Voir de près", "See up close"), W - m, H - m);
 }
 
 const GLYPHS = { mail: "@", github: "</>", linkedin: "in", instagram: "◎", livre: "❦" };
@@ -546,28 +523,26 @@ function paintSocial(ctx, W, H, c) {
   ctx.font = `400 ${Math.round(W * 0.065)}px ${FONT.body}`;
   wrap(ctx, c.value, W / 2, H * 0.78, W - 2 * m, W * 0.08, { maxLines: 2, align: "center" });
   ctx.fillStyle = c.href ? INK.accent : INK.tertiary;
-  ctx.font = `700 ${Math.round(W * 0.06)}px ${FONT.mono}`;
-  ctx.fillText(c.href ? "OUVRIR ▸" : "BIENTÔT", W / 2, H - m * 0.9);
+  ctx.font = `italic 400 ${Math.round(W * 0.075)}px ${FONT.display}`;
+  ctx.fillText(c.href ? (c.id === "mail" ? L("Écrire", "Write") : L("Ouvrir", "Open")) : L("Bientôt", "Soon"), W / 2, H - m * 0.9);
 }
 
 function paintDesk(ctx, W, H) {
-  paper(ctx, W, H, { tone: INK.creamEl });
+  paper(ctx, W, H);
   ctx.textAlign = "center";
-  ctx.fillStyle = INK.accent;
-  ctx.font = `400 ${Math.round(H * 0.08)}px ${FONT.mono}`;
-  ctx.fillText("COMPTOIR · CONTACT", W / 2, H * 0.22);
+  kicker(ctx, L("Comptoir", "Counter"), W / 2, H * 0.22, H * 0.075);
   ctx.fillStyle = INK.text;
   ctx.font = `700 ${Math.round(H * 0.115)}px ${FONT.display}`;
   ctx.fillText(L("Écrire au conservateur", "Write to the curator"), W / 2, H * 0.43);
   ctx.fillStyle = INK.muted;
   ctx.font = `400 ${Math.round(H * 0.055)}px ${FONT.body}`;
-  wrap(ctx, L("Un billet à remplir, envoyé depuis votre messagerie.", "A ticket to fill in, sent from your email app."), W / 2, H * 0.57, W * 0.8, H * 0.07, { align: "center" });
+  wrap(ctx, L("Un billet à remplir ; il part depuis votre messagerie.", "A ticket to fill in; it goes out from your email app."), W / 2, H * 0.57, W * 0.8, H * 0.07, { align: "center" });
   roundRect(ctx, W * 0.26, H * 0.7, W * 0.48, H * 0.15, H * 0.075);
   ctx.fillStyle = INK.accent;
   ctx.fill();
   ctx.fillStyle = INK.creamEl;
-  ctx.font = `700 ${Math.round(H * 0.055)}px ${FONT.mono}`;
-  ctx.fillText(L("PRENDRE UN BILLET", "TAKE A TICKET"), W / 2, H * 0.795);
+  ctx.font = `600 ${Math.round(H * 0.06)}px ${FONT.body}`;
+  ctx.fillText(L("Prendre un billet", "Take a ticket"), W / 2, H * 0.795);
 }
 
 export function paintGuestbook(ctx, W, H, entries) {
@@ -592,8 +567,8 @@ export function paintGuestbook(ctx, W, H, entries) {
   ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
   wrap(ctx, museum.boutique.guestbookLead, W * 0.26, H * 0.34, pw - m, H * 0.07, { align: "center" });
   ctx.fillStyle = INK.accent;
-  ctx.font = `700 ${Math.round(H * 0.045)}px ${FONT.mono}`;
-  ctx.fillText(L("CLIQUER POUR SIGNER", "CLICK TO SIGN"), W * 0.26, H * 0.85);
+  ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
+  ctx.fillText(L("Cliquez pour signer", "Click to sign"), W * 0.26, H * 0.85);
   ctx.textAlign = "left";
   let y = H * 0.14;
   const lx = W / 2 + m * 0.6;
@@ -610,7 +585,7 @@ export function paintGuestbook(ctx, W, H, entries) {
     y = wrap(ctx, `« ${e.text} »`, lx, y + H * 0.04, lw, H * 0.058, { maxLines: 3 });
     ctx.fillStyle = INK.accent;
     ctx.font = `400 ${Math.round(H * 0.035)}px ${FONT.mono}`;
-    ctx.fillText(`— ${e.name}, ${e.date}`, lx, y + H * 0.01);
+    ctx.fillText(`${e.name}, ${e.date}`, lx, y + H * 0.01);
     y += H * 0.07;
     if (y > H * 0.85) break;
   }
@@ -718,7 +693,11 @@ export function dressMuseum(world, { guestbookEntries }) {
       items.set(mesh, { kind: "exhibit", id, hint: L("Lire le cartel", "Read the label") });
     } else if (PANELS[name]) {
       fit(() => PANELS[name](ctx, W, H));
-      items.set(mesh, { kind: "read", id: name, hint: L("Lire le panneau", "Read the panel") });
+      // panneau Contact de la Boutique : un clic ouvre directement la messagerie
+      const mail = name === "PANEL_boutique" && profile.contacts.find((x) => x.id === "mail");
+      items.set(mesh, mail
+        ? { kind: "link", id: "mail", contact: mail, hint: L(`Écrire à ${mail.value}`, `Email ${mail.value}`) }
+        : { kind: "read", id: name, hint: L("Lire le panneau", "Read the panel") });
     } else if (prefix === "SIGN") {
       const room = SIGN_TARGET[name];
       fit(() => paintSign(ctx, W, H, room));

@@ -111,7 +111,7 @@ async function boot() {
     onEnter: () => {
       started = true;
       hud.setRoom(currentRoom ?? "hall");
-      if (!coarse && !document.pointerLockElement) hud.hint(L("Cliquez dans la scène pour regarder à la souris", "Click the scene to look around with the mouse"));
+      if (!coarse && !document.pointerLockElement) hud.hint(L("Un clic dans la scène pour regarder autour de vous", "Click the scene to look around"));
       tour?.invite();
     },
     onTeleport: (id) => teleportTo(id),
@@ -237,7 +237,7 @@ async function boot() {
     {
       id: "accueil", where: () => standFor("PANEL_profil", 2.6),
       title: L("Accueil : le conservateur", "Welcome: the curator"),
-      text: L("Le Hall présente le profil de Manech, sa démarche et son parcours. Les flèches de laiton au sol mènent aux trois ailes du musée.", "The Hall presents Manech's profile, approach and path. The brass arrows on the floor lead to the museum's three wings."),
+      text: L("Les trois grands panneaux du Hall racontent qui est Manech, comment il travaille et d'où il vient. Au sol, les flèches de laiton mènent aux trois ailes.", "The three large panels in the Hall tell you who Manech is, how he works and where he comes from. The brass arrows on the floor lead to the three wings."),
       action: L("Lire le panneau", "Read the panel"),
       run: () => act({ kind: "read" }, { object: world.dyn.get("PANEL_profil") }),
     },
@@ -251,21 +251,21 @@ async function boot() {
     {
       id: "galerie", where: () => ({ x: 16.4, z: -0.6, face: { yaw: 0, pitch: 0.08 } }),
       title: L("La galerie de dessins", "The drawing gallery"),
-      text: L("Dessins et peintures accrochés à la manière d'un Salon. Cliquez sur une œuvre pour l'examiner de près et lire son cartel ; chacune renvoie à sa page sur la galerie en ligne.", "Drawings and paintings hung Salon-style. Click a piece to look at it closely and read its label; each one links to its page in the online gallery."),
+      text: L("Dessins et peintures sont accrochés serrés, comme dans un Salon. Un clic sur une œuvre la montre de près, avec son cartel et le lien vers sa page en ligne.", "Drawings and paintings hang close together, Salon-style. Click a work to see it up close, with its label and a link to its page online."),
       action: L("Examiner les œuvres", "Examine the works"),
       run: () => (galleryExhibits.length ? openExhibit(galleryExhibits[0].id) : open(GALERIE_URL, "_blank", "noopener")),
     },
     {
       id: "contact", where: () => standFor("DESK_contact", 1.6),
       title: L("Écrire au conservateur", "Write to the curator"),
-      text: L("Le comptoir de la Boutique : un billet pour un message, une proposition de projet ou une question. Réponse par e-mail.", "The Shop counter: a ticket for a message, a project proposal or a question. Answered by email."),
+      text: L("Au comptoir, un billet pour un message, une idée de projet ou une question. La réponse arrive par courriel.", "At the counter, a ticket for a message, a project idea or a question. The reply comes by email."),
       action: L("Écrire un billet", "Write a ticket"),
       run: () => act({ kind: "contact" }),
     },
     {
       id: "livre", where: () => standFor("GUESTBOOK_page", 1.5),
       title: L("Le livre d'or", "The guestbook"),
-      text: L("Laissez un mot à la fin de la visite. Les signatures sont publiques et visibles de tous les visiteurs.", "Leave a note at the end of your visit. Signatures are public and visible to every visitor."),
+      text: L("Un mot pour finir la visite. Les signatures sont publiques : tous les visiteurs les lisent.", "A note to end the visit. Signatures are public and every visitor can read them."),
       action: L("Signer le livre d'or", "Sign the guestbook"),
       run: () => act({ kind: "guestbook" }),
     },
@@ -504,7 +504,13 @@ async function boot() {
         const c = item.contact;
         if (!c.href) { hud.toast(L(`${c.label} : bientôt disponible`, `${c.label}: coming soon`)); break; }
         controls.unlock();
-        if (c.href.startsWith("mailto:")) location.href = c.href;
+        if (c.href.startsWith("mailto:")) {
+          // la messagerie s'ouvre sur un message adressé à Manech ; l'adresse est aussi copiée,
+          // au cas où aucune messagerie n'est configurée sur l'appareil
+          location.href = c.href;
+          navigator.clipboard?.writeText(c.value).catch(() => {});
+          hud.toast(L(`Votre messagerie s'ouvre. Adresse copiée : ${c.value}`, `Your email app is opening. Address copied: ${c.value}`));
+        }
         else open(c.href, "_blank", "noopener");
         break;
       }

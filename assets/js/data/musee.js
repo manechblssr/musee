@@ -19,19 +19,19 @@ export const museum = {
   tagline: L("Portfolio, musée en trois dimensions", "Portfolio, a museum in three dimensions"),
 
   hall: {
-    kicker: L("Salle 1 · Hall d'entrée", "Room 1 · Entrance hall"),
+    kicker: L("Salle 1, Hall d'entrée", "Room 1, Entrance hall"),
     curator: L("Le conservateur", "The curator"),
     approach: L("Ma démarche", "My approach"),
     journey: L("Parcours", "Journey"),
     guide: L("Guide de visite", "Visitor guide"),
     /** Commandes de la visite 3D (panneau « Guide de visite »). */
     controls: [
-      ["Z Q S D · W A S D", L("Marcher (Maj pour presser le pas)", "Walk (Shift to speed up)")],
-      [L("Souris", "Mouse"), L("Regarder autour de soi", "Look around")],
-      [L("Clic", "Click"), L("Examiner une œuvre, lire un panneau, ouvrir une carte", "Examine a work, read a panel, open a card")],
-      ["M", L("Carte du musée et téléportation", "Museum map and teleport")],
-      [L("1 à 5", "1 to 5"), L("Aller directement à une salle", "Go straight to a room")],
-      [L("Échap", "Esc"), L("Libérer la souris, revenir de l'examen", "Release the mouse, leave the close-up")],
+      [L("Z Q S D ou W A S D", "W A S D or Z Q S D"), L("Marcher, Maj pour aller plus vite", "Walk, Shift to go faster")],
+      [L("Souris", "Mouse"), L("Regarder autour de soi, après un clic dans la scène", "Look around, after one click in the scene")],
+      [L("Clic", "Click"), L("Voir une œuvre de près, lire un panneau ; sur le sol, y aller", "Look closely at a work, read a panel; on the floor, walk there")],
+      ["G", L("Changer de salle ou suivre la visite guidée", "Change room or follow the guided tour")],
+      ["M", L("Plan du musée", "Museum plan")],
+      [L("Échap", "Esc"), L("Libérer la souris, quitter une œuvre", "Release the mouse, leave a work")],
     ],
     /** Totem d'orientation : depuis le Hall, où trouver chaque salle. */
     orientation: [
@@ -40,50 +40,50 @@ export const museum = {
       ["←", "boutique", L("Porte de gauche", "Door on the left")],
       ["↙", "wc", L("Par la boutique", "Through the shop")],
     ],
-    orientationTitle: L("Hall d'entrée · vous êtes ici", "Entrance hall · you are here"),
+    orientationTitle: L("Vous êtes dans le Hall", "You are in the Hall"),
   },
 
   rouge: {
-    kicker: L("Salle 2 · Grande Salle Rouge", "Room 2 · Great Red Gallery"),
+    kicker: L("Salle 2, Grande Salle Rouge", "Room 2, Great Red Gallery"),
     plaque: L("Salle 2", "Room 2"),
     title: L("Grande Salle Rouge", "Great Red Gallery"),
-    lead: L("Projets principaux, accrochés sous verrière.", "Main projects, hung under the glass roof."),
-    comments: L("Chaque projet peut être commenté : le commentaire fait entrer dans la salle un visiteur, qui le répète à qui l'aborde.", "Each project can be commented on: the comment brings a visitor into the room, who repeats it to anyone who approaches."),
+    lead: L("Les projets principaux, sous la verrière.", "The main projects, under the glass roof."),
+    comments: L("Un commentaire laissé sur un projet fait entrer un visiteur dans la salle. Abordez-le, il vous le répète.", "A comment left on a project brings a visitor into the room. Walk up to them and they repeat it."),
   },
 
   expo: {
-    kicker: L("Salle 3 · Salle d'exposition", "Room 3 · Exhibition room"),
+    kicker: L("Salle 3, Salle d'exposition", "Room 3, Exhibition room"),
     title: L("Dessin et peinture", "Drawing and painting"),
-    text: L("Toute la salle accueille la galerie de Manech : dessins au crayon et au fusain, peintures à l'huile et à l'acrylique, accrochés serrés comme au Salon de l'Académie, chacun dans un cadre taillé à ses proportions. L'accrochage change à chaque visite.", "The whole room hosts Manech's gallery: drawings in pencil and charcoal, oil and acrylic paintings, hung close together as at the Paris Salon, each in a frame cut to its proportions. The selection changes with every visit."),
-    hint: L("Cliquez une œuvre pour l'ouvrir sur galerie.manech.fun", "Click a work to open it on galerie.manech.fun"),
+    text: L("La salle entière est consacrée aux dessins et peintures de Manech. Crayon, fusain, huile et acrylique sont accrochés serrés, comme au Salon de l'Académie, chaque œuvre dans un cadre à ses proportions. L'accrochage change à chaque visite.", "The whole room is given over to Manech's drawings and paintings. Pencil, charcoal, oil and acrylic hang close together, as at the Paris Salon, each work in a frame cut to its proportions. The hang changes with every visit."),
+    hint: L("Cliquez sur une œuvre pour la voir de près et lire son cartel.", "Click a work to see it up close and read its label."),
     totemTitle: L("La galerie", "The gallery"),
     /** Lignes du totem ; les nombres viennent de galerie.json (voir galleryStats). */
     totem: (s) => [
       [String(s.dessin), L("dessins", "drawings"), L("crayon de bois, fusain", "graphite pencil, charcoal")],
       [String(s.peinture), L("peintures", "paintings"), L("huile, acrylique", "oil, acrylic")],
-      ["↻", L("accrochage", "hang"), L("tiré au sort à chaque visite, cadres au ratio de chaque œuvre", "drawn at random every visit, frames cut to each work's ratio")],
+      ["↻", L("accrochage", "hang"), L("tiré au sort à chaque visite", "drawn at random on every visit")],
     ],
-    totemHint: L("Cliquez une œuvre pour l'ouvrir sur la galerie en ligne", "Click a work to open it in the online gallery"),
+    totemHint: L("Chaque œuvre a sa page sur galerie.manech.fun, accessible depuis son cartel.", "Every work has its own page on galerie.manech.fun, linked from its label."),
     kinds: { dessin: L("Dessins", "Drawings"), peinture: L("Peintures", "Paintings") },
   },
 
   boutique: {
-    kicker: L("Salle 4 · Boutique du musée", "Room 4 · Museum shop"),
+    kicker: L("Salle 4, Boutique du musée", "Room 4, Museum shop"),
     title: "Contact",
     rows: [
-      [L("Le comptoir", "The counter"), L("Écrire au conservateur : un billet à remplir, envoyé depuis votre messagerie.", "Write to the curator: a ticket to fill in, sent from your email app.")],
-      [L("Le livre d'or", "The guestbook"), L("Laisser un mot de passage, à droite de l'entrée.", "Leave a note in passing, to the right of the entrance.")],
-      [L("Les cartes", "The cards"), L("Courriel, GitHub et réseaux, au mur derrière le comptoir.", "Email, GitHub and social networks, on the wall behind the counter.")],
+      [L("Le comptoir", "The counter"), L("Un billet pour écrire au conservateur. Il part depuis votre messagerie.", "A ticket for writing to the curator. It goes out from your email app.")],
+      [L("Le livre d'or", "The guestbook"), L("À droite de l'entrée, pour un mot en passant.", "To the right of the entrance, for a note in passing.")],
+      [L("Les cartes", "The cards"), L("Courriel, GitHub et réseaux, au mur derrière le comptoir. La carte du courriel ouvre votre messagerie.", "Email, GitHub and social networks, on the wall behind the counter. The email card opens your mail app.")],
     ],
-    cards: L("Cartes postales · Coordonnées & réseaux", "Postcards · Contact & networks"),
+    cards: L("Coordonnées et réseaux", "Contact and networks"),
     ticket: L("Billet d'entrée", "Admission ticket"),
     ticketValid: L("Valable pour un message au conservateur", "Valid for one message to the curator"),
     guestbook: L("Livre d'or", "Guestbook"),
-    guestbookLead: L("Un mot, une impression, un conseil de lecture : la plume est à vous.", "A note, an impression, a book tip: the pen is yours."),
+    guestbookLead: L("Un mot, une impression, un livre à conseiller.", "A note, an impression, a book worth reading."),
   },
 
   wc: {
-    kicker: L("Salle 5 · Toilettes", "Room 5 · Restrooms"),
+    kicker: L("Salle 5, Toilettes", "Room 5, Restrooms"),
     men: [L("Messieurs", "Gentlemen"), L("Cabinets, lavabos à l'anglaise", "Cubicles, English-style basins")],
     women: [L("Dames", "Ladies"), L("Cabinets et salon de toilette", "Cubicles and powder room")],
   },
