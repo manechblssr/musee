@@ -192,7 +192,10 @@ export function buildGallery(plan, catalog, mats) {
     const a = P(-w / 2, -h / 2), b = P(w / 2, -h / 2), c = P(w / 2, h / 2), d = P(-w / 2, h / 2);
     const flip = span.D.clone().cross(Y).dot(span.N) < 0;
     const U = (x) => x / ATLAS, V = (y) => 1 - y / ATLAS;
-    const ta = [U(cx), V(cy + ch)], tb = [U(cx + cw), V(cy + ch)], tc = [U(cx + cw), V(cy)], td = [U(cx), V(cy)];
+    // murs sud et est : l'axe du mur (D) va vers la gauche du visiteur ; on retourne l'image
+    // horizontalement pour qu'elle se lise à l'endroit (sinon dessins et signatures en miroir)
+    const [ul, ur] = flip ? [U(cx + cw), U(cx)] : [U(cx), U(cx + cw)];
+    const ta = [ul, V(cy + ch)], tb = [ur, V(cy + ch)], tc = [ur, V(cy)], td = [ul, V(cy)];
     const tri = flip ? [[a, ta], [c, tc], [b, tb], [a, ta], [d, td], [c, tc]] : [[a, ta], [b, tb], [c, tc], [a, ta], [c, tc], [d, td]];
     for (const [pt, t] of tri) { pos.push(pt.x, pt.y, pt.z); nor.push(span.N.x, span.N.y, span.N.z); uv.push(t[0], t[1]); }
     const mid = P(0, 0);
