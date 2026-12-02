@@ -54,4 +54,11 @@ const expo = [];
 
 export const exhibits = [...rouge, ...expo].map((w) => ({ ...w, frameName: FRAMES[w.frame] }));
 export const exhibitById = (id) => exhibits.find((w) => w.id === id);
+
+/** Ligne de cartel, comme pour un tableau (« huile sur toile ») : technique mixte et support. */
+export function mediumLine(ex) {
+  if (ex.reserved || !ex.medium) return ex.medium ?? "";
+  const s = ex.support ? ` ${ex.support}` : "";
+  return L(`Technique mixte : ${ex.medium}${s}`, `Mixed media: ${ex.medium}${s}`);
+}
 export const exhibitsInRoom = (room) => exhibits.filter((w) => w.room === room);

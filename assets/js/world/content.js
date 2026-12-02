@@ -6,7 +6,7 @@
 import { L, LANG } from "../core/i18n.js";
 import * as THREE from "three";
 import { profile } from "../data/profile.js";
-import { exhibitById, exhibitsInRoom } from "../data/collection.js";
+import { exhibitById, exhibitsInRoom, mediumLine } from "../data/collection.js";
 import { rooms } from "../data/rooms.js";
 import { museum, galleryStats } from "../data/musee.js";
 
@@ -70,7 +70,7 @@ function paintCartel(ctx, W, H, ex) {
   let y = wrap(ctx, ex.title, m, m + H * 0.18, W - 2 * m, H * 0.12, { maxLines: 2 });
   ctx.fillStyle = INK.muted;
   ctx.font = `italic 400 ${Math.round(H * 0.065)}px ${FONT.display}`;
-  y = wrap(ctx, `${ex.year}, ${ex.medium}`, m, y + H * 0.02, W - 2 * m, H * 0.075, { maxLines: 2 });
+  y = wrap(ctx, `${ex.year}. ${mediumLine(ex)}`, m, y + H * 0.02, W - 2 * m, H * 0.075, { maxLines: 2 });
   rule(ctx, m, y + H * 0.01, W * 0.06, INK.accent, H * 0.012);
   ctx.fillStyle = INK.text;
   ctx.font = `400 ${Math.round(H * 0.056)}px ${FONT.body}`;
@@ -496,7 +496,7 @@ function paintSideCartel(ctx, W, H, ex) {
   const y = wrap(ctx, ex.title, m, m + H * 0.22, W - 2 * m, H * 0.13, { maxLines: 2 });
   ctx.fillStyle = INK.muted;
   ctx.font = `400 ${Math.round(H * 0.065)}px ${FONT.body}`;
-  wrap(ctx, ex.medium, m, y + H * 0.02, W - 2 * m, H * 0.08, { maxLines: 2 });
+  wrap(ctx, mediumLine(ex), m, y + H * 0.02, W - 2 * m, H * 0.08, { maxLines: 3 });
   ctx.fillStyle = INK.accent;
   ctx.textAlign = "right";
   ctx.font = `italic 400 ${Math.round(H * 0.07)}px ${FONT.display}`;

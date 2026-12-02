@@ -12,6 +12,7 @@ export const projects = [
     status: "warn",
     statusLabel: "En cours d'accrochage",
     medium: "Expo, React Native, TypeScript, Supabase",
+    support: "sur iOS et Android",
     summary:
       "Chercher un livre, voir quelles librairies l'ont près de chez soi, en rayon ou à commander, et le réserver. Déjà 964 librairies d'Île-de-France sur la carte.",
     curatorial:
@@ -50,6 +51,7 @@ export const projects = [
     status: "ok",
     statusLabel: "Finaliste OSI 2025",
     medium: "Arduino Mega, capteurs ultrasons, caméra IA, énergie solaire",
+    support: "sur prototype motorisé",
     summary:
       "Des terre-pleins centraux motorisés et connectés qui se déplacent selon le trafic pour ouvrir une voie de plus là où l'heure de pointe l'exige.",
     curatorial:
@@ -87,6 +89,7 @@ export const projects = [
     status: "ok",
     statusLabel: "En service",
     medium: "Next.js, TypeScript, Supabase, WebAssembly",
+    support: "dans le navigateur web",
     summary:
       "La bibliothèque d'étude de la promo B1 : cours, exercices exécutables corrigés automatiquement, questions et réponses, devoirs et emploi du temps.",
     curatorial:

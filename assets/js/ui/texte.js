@@ -11,7 +11,7 @@ import { L, LANG } from "../core/i18n.js";
 import { escapeHTML as esc } from "../core/security.js";
 import { museum, galleryStats, galleryWorkUrl, GALERIE_URL, PORTAIL_URL } from "../data/musee.js";
 import { profile } from "../data/profile.js";
-import { exhibitsInRoom } from "../data/collection.js";
+import { exhibitsInRoom, mediumLine } from "../data/collection.js";
 import { rooms, roomOrder } from "../data/rooms.js";
 import { comments, formatDate } from "../data/comments.js";
 import { guestbook } from "../data/guestbook.js";
@@ -70,16 +70,16 @@ function cartel(ex) {
       <span class="tx-cartel__num" aria-hidden="true">${esc(ex.numeral)}</span>
       <div>
         <h4 id="t-oeuvre-${esc(ex.id)}-titre">${esc(ex.title)} <span class="tx-year">${esc(ex.year)}</span></h4>
-        <p class="tx-medium">${esc(ex.medium)}</p>
+        <p class="tx-medium">${esc(mediumLine(ex))}</p>
         <p class="tx-status tx-status--${STATUS[ex.status] ?? "ok"}">${esc(ex.statusLabel)}</p>
       </div>
     </header>
     <p class="tx-summary">${esc(ex.summary)}</p>
     <div class="tx-note"><h5>${L("Note du conservateur", "Curator's note")}</h5><p>${esc(ex.curatorial)}</p></div>
-    ${ex.challenges?.length ? `<div><h5>${L("Défis relevés", "Challenges solved")}</h5><ul class="tx-list">${ex.challenges.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
+    ${ex.challenges?.length ? `<div><h5>${L("Repentirs", "Pentimenti")}</h5><ul class="tx-list">${ex.challenges.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
     <div class="tx-cols">
-      ${ex.stack?.length ? `<div><h5>${L("Technique", "Technique")}</h5><dl class="tx-stack">${ex.stack.map((s) => `<div><dt>${esc(s.name)}</dt><dd>${esc(s.role)}</dd></div>`).join("")}</dl></div>` : ""}
-      ${ex.architecture?.length ? `<div><h5>${L("Architecture", "Architecture")}</h5><dl class="tx-stack">${ex.architecture.map((a) => `<div><dt>${esc(a.layer)}</dt><dd>${a.items.map(esc).join(" · ")}</dd></div>`).join("")}</dl></div>` : ""}
+      ${ex.stack?.length ? `<div><h5>${L("La palette", "The palette")}</h5><dl class="tx-stack">${ex.stack.map((s) => `<div><dt>${esc(s.name)}</dt><dd>${esc(s.role)}</dd></div>`).join("")}</dl></div>` : ""}
+      ${ex.architecture?.length ? `<div><h5>${L("Composition", "Composition")}</h5><dl class="tx-stack">${ex.architecture.map((a) => `<div><dt>${esc(a.layer)}</dt><dd>${a.items.map(esc).join(" · ")}</dd></div>`).join("")}</dl></div>` : ""}
     </div>
     <p class="tx-meta">${esc(ex.frameName ?? "")}${ex.graph ? ` · ${L("Graphe de code :", "Code graph:")} ${ex.graph.nodes} ${L("nœuds", "nodes")}, ${ex.graph.edges} ${L("liens", "edges")}` : ""}</p>
     <p class="tx-links">${[

@@ -8,6 +8,7 @@
 import { L, LANG } from "../core/i18n.js";
 import { icons } from "../core/icons.js";
 import { comments, formatDate } from "../data/comments.js";
+import { mediumLine } from "../data/collection.js";
 
 import { escapeHTML as esc } from "../core/security.js";
 import { creatorBadge } from "./badge.js";
@@ -61,34 +62,34 @@ function sections(ex) {
   const list = comments.forWork(ex.id);
   const links = [];
   if (ex.links.demo) links.push(`<a class="btn btn--primary" href="${esc(ex.links.demo)}" target="_blank" rel="noopener">${icons.external}${esc(ex.links.demoLabel ?? L("Voir la démo", "See the demo"))}</a>`);
-  if (ex.links.source) links.push(`<a class="btn btn--ghost" href="${esc(ex.links.source)}" target="_blank" rel="noopener">${icons.code}${L("Code source", "Source code")}</a>`);
+  if (ex.links.source) links.push(`<a class="btn btn--ghost" href="${esc(ex.links.source)}" target="_blank" rel="noopener">${icons.code}${L("Dessin sous-jacent (code source)", "Underdrawing (source code)")}</a>`);
   for (const l of ex.links.extra ?? []) links.push(`<a class="btn btn--ghost" href="${esc(l.href)}" target="_blank" rel="noopener">${icons[l.icon] ?? icons.external}${esc(l.label)}</a>`);
   return {
     cartel: {
       title: ex.title,
-      lead: `${ex.year}, ${ex.medium}`,
+      lead: `${ex.year}. ${mediumLine(ex)}`,
       body: `<p class="tag__badge badge badge--${esc(ex.status)}"><span class="badge__dot"></span>${esc(ex.statusLabel)}</p>
         <p class="tag__note">${esc(ex.summary)}</p><p class="tag__fine">${L("Inventaire n°", "Inventory no.")} ${esc(ex.numeral)}, ${esc(ex.frameName.toLowerCase())}</p>`,
     },
-    genese: { title: L("Genèse", "Origins"), lead: ex.curatorial.split(/(?<=[.!?])\s/)[0], body: `<p class="tag__text">${esc(ex.curatorial)}</p>` },
+    genese: { title: L("L'esquisse", "The sketch"), lead: ex.curatorial.split(/(?<=[.!?])\s/)[0], body: `<p class="tag__text">${esc(ex.curatorial)}</p>` },
     defis: ex.challenges.length && {
-      title: L("Défis résolus", "Problems solved"),
-      lead: L(`${ex.challenges.length} problèmes de conception`, `${ex.challenges.length} design problems`),
+      title: L("Repentirs", "Pentimenti"),
+      lead: L(`${ex.challenges.length} problèmes repris et résolus`, `${ex.challenges.length} problems reworked and solved`),
       body: `<ol class="tag__list">${ex.challenges.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>`,
     },
     technique: ex.stack.length && {
-      title: L("Technique", "Technology"),
+      title: L("La palette", "The palette"),
       lead: ex.stack.map((s) => s.name).slice(0, 3).join(", "),
       body: `<dl class="tag__stack">${ex.stack.map((s) => `<div><dt>${esc(s.name)}</dt><dd>${esc(s.role)}</dd></div>`).join("")}</dl>`,
     },
     architecture: ex.architecture.length && {
-      title: "Architecture",
-      lead: ex.architecture.map((l) => l.layer).join(", "),
+      title: L("Composition", "Composition"),
+      lead: L(`En ${ex.architecture.length} plans : `, `In ${ex.architecture.length} planes: `) + ex.architecture.map((l) => l.layer).join(", "),
       body: `<div class="tag__arch">${ex.architecture.map((l) => `<p><b>${esc(l.layer)}</b>${l.items.map(esc).join(", ")}</p>`).join("")}</div>
-        ${ex.graph ? `<p class="tag__fine">${L("Graphe de code :", "Code graph:")} ${ex.graph.nodes} ${L("nœuds", "nodes")}, ${ex.graph.edges} ${L("liens", "edges")}</p>` : ""}`,
+        ${ex.graph ? `<p class="tag__fine">${L("Croquis préparatoire (graphe de code) :", "Preparatory drawing (code graph):")} ${ex.graph.nodes} ${L("nœuds", "nodes")}, ${ex.graph.edges} ${L("liens", "edges")}</p>` : ""}`,
     },
     liens: (links.length || ex.links.demoLabel) && {
-      title: L("Voir le projet", "See the project"),
+      title: L("Voir l'œuvre", "See the work"),
       lead: links.length ? [ex.links.demo && L("Site", "Site"), ex.links.source && L("dépôt", "repository"), ...(ex.links.extra ?? []).map((l) => l.icon === "instagram" ? "Instagram" : l.label)].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase()) : ex.links.demoLabel,
       body: links.length ? `<div class="tag__links">${links.join("")}</div>` : `<p class="tag__text">${esc(ex.links.demoLabel)}</p>`,
     },

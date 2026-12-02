@@ -62,6 +62,7 @@ export const EN = {
     "ou-est-mon-livre": {
       title: "Où est mon livre ?",
       statusLabel: "Being hung",
+      support: "on iOS and Android",
       summary:
         "Search for a book, see which bookshops near you have it, on the shelf or to order, and reserve it. Already 964 bookshops in the Île-de-France region on the map.",
       curatorial:
@@ -89,6 +90,7 @@ export const EN = {
     },
     smartline: {
       statusLabel: "OSI 2025 finalist",
+      support: "on a motorised prototype",
       medium: "Arduino Mega, ultrasonic sensors, AI camera, solar power",
       summary:
         "Motorised, connected central reservations that move with the traffic to open an extra lane wherever rush hour needs it.",
@@ -117,6 +119,7 @@ export const EN = {
     },
     "biblio-b1": {
       statusLabel: "In service",
+      support: "in the web browser",
       summary:
         "The B1 class's study library: lessons, runnable exercises with automatic checking, questions and answers, homework and timetable.",
       curatorial:
