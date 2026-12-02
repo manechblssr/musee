@@ -26,6 +26,7 @@ import { comments } from "./data/comments.js";
 import { createBoutique, loadGuestbook } from "./ui/boutique.js";
 import { guestbook } from "./data/guestbook.js";
 import { visitCount } from "./data/visits.js";
+import { trackSession } from "./data/session.js";
 import { moi } from "./data/moi.js";
 import { createEntrance } from "./ui/entrance.js";
 import { createLive } from "./core/live.js";
@@ -63,6 +64,8 @@ async function boot() {
   }
   // nombre de visiteurs du site (file d'attente devant le musée), demandé pendant le chargement
   const visitsP = visitCount();
+  // fréquentation (entrées / temps passé) pour le tableau de bord du créateur
+  trackSession();
   // billet d'entrée (pseudo, personnage, visite en ligne), rempli pendant le chargement ;
   // pas de billet quand on reprend la visite après un changement de langue
   const resuming = (() => { try { return Boolean(sessionStorage.getItem("musee:reprise")); } catch { return false; } })();

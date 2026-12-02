@@ -230,6 +230,57 @@ async function addVisit(env, author) {
   return { count: await visitCount(env), counted: changed > 0 };
 }
 
+/* Sessions : entrées par jour et temps passé (empreinte salée, jamais l'IP) ----------------
+ * Le site ouvre une session à l'arrivée, puis l'entretient toutes les 30 s tant que l'onglet est visible
+ * (et une dernière fois en le quittant). Durée = last_seen - started_at, plafonnée.
+ * Les visites du créateur ne sont pas comptées. Lecture réservée à l'administrateur (/admin/stats). */
+const SESSION_MAX_MS = 4 * 3600e3;
+const SESSIONS_PER_DAY = 50;
+const STATS_MAX_DAYS = 90;
+const parisDay = (ms) => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+
+async function startSession(env, author, owner) {
+  if (owner) return { id: null };
+  const now = Date.now();
+  const day = parisDay(now);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions WHERE author = ? AND day = ?").bind(author, day).first();
+  if (Number(n?.n) >= SESSIONS_PER_DAY) throw new HttpError(429, "limit", "Trop de sessions aujourd'hui.");
+  const id = `s${randomToken(12).replace(/[-_]/g, "x")}`;
+  await env.DB.prepare("INSERT INTO sessions (id, author, day, started_at, last_seen) VALUES (?, ?, ?, ?, ?)").bind(id, author, day, now, now).run();
+  return { id };
+}
+
+async function pingSession(env, author, id) {
+  if (!/^s[a-z0-9]{8,40}$/i.test(id)) throw new HttpError(404, "id", "Introuvable.");
+  await env.DB.prepare("UPDATE sessions SET last_seen = MIN(?, started_at + ?) WHERE id = ? AND author = ?")
+    .bind(Date.now(), SESSION_MAX_MS, id, author).run();
+  return { ok: true };
+}
+
+async function adminStats(env, daysParam) {
+  const n = Math.min(STATS_MAX_DAYS, Math.max(1, Number(daysParam) || 30));
+  const now = Date.now();
+  const days = Array.from({ length: n }, (_, i) => parisDay(now - (n - 1 - i) * 86400e3));
+  const { results } = await env.DB.prepare(
+    `SELECT day, COUNT(*) AS sessions, COUNT(DISTINCT author) AS visitors, AVG(last_seen - started_at) AS avg_ms
+     FROM sessions WHERE day >= ? GROUP BY day`).bind(days[0]).all();
+  const byDay = new Map((results || []).map((r) => [r.day, r]));
+  let live = null;
+  try {
+    const r = await env.LIVE.get(env.LIVE.idFromName("musee")).fetch(new Request("https://live/count"));
+    live = Number((await r.json()).n) || 0;
+  } catch { /* salle indisponible */ }
+  // ménage : au-delà de la fenêtre maximale, les sessions ne servent plus
+  await env.DB.prepare("DELETE FROM sessions WHERE day < ?").bind(parisDay(now - (STATS_MAX_DAYS + 1) * 86400e3)).run();
+  return {
+    days: days.map((day) => {
+      const r = byDay.get(day);
+      return { day, sessions: Number(r?.sessions) || 0, visitors: Number(r?.visitors) || 0, avgSeconds: Math.round((Number(r?.avg_ms) || 0) / 1000) };
+    }),
+    live,
+  };
+}
+
 async function remove(env, table, id, request) {
   if (!/^[cg][a-z0-9]{6,40}$/i.test(id)) throw new HttpError(404, "id", "Introuvable.");
   const auth = request.headers.get("Authorization") || "";
@@ -266,6 +317,8 @@ export class LiveRoom {
   }
 
   async fetch(request) {
+    // comptage des présents (appelé par le Worker seul, pour /admin/stats)
+    if (new URL(request.url).pathname === "/count") return Response.json({ n: this.joined().length });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
@@ -364,6 +417,11 @@ export default {
       if (request.method === "GET" && path === "/whoami") return json({ owner: await isOwner(env, request) }, 200, { ...cors.h, "Cache-Control": "no-store, private" });
       if (request.method === "GET" && path === "/visits") return json({ count: await visitCount(env) }, 200, { ...cors.h, "Cache-Control": "public, max-age=30" });
       if (request.method === "GET" && path === "") return json({ ok: true, service: "musee-api" }, 200, cors.h);
+      // statistiques de fréquentation : administrateur uniquement (cockpit personnel)
+      if (request.method === "GET" && path === "/admin/stats") {
+        if (!env.ADMIN_TOKEN || request.headers.get("Authorization") !== `Bearer ${env.ADMIN_TOKEN}`) throw new HttpError(401, "auth", "Jeton requis.");
+        return json(await adminStats(env, url.searchParams.get("days")), 200, { "Cache-Control": "no-store, private" });
+      }
 
       // écriture : uniquement depuis le site (origine sur liste blanche)
       if (request.method === "POST" || request.method === "DELETE") {
@@ -377,6 +435,8 @@ export default {
       if (request.method === "POST" && path === "/comments") out = await postComment(env, author, await readBody(request), owner);
       else if (request.method === "POST" && path === "/guestbook") out = await postGuestbook(env, author, await readBody(request), owner);
       else if (request.method === "POST" && path === "/visits") out = await addVisit(env, author);
+      else if (request.method === "POST" && path === "/session") out = await startSession(env, author, owner);
+      else if (request.method === "POST" && path.startsWith("/session/")) out = await pingSession(env, author, path.slice(9));
       else if (request.method === "DELETE" && path.startsWith("/comments/")) out = await remove(env, "comments", path.slice(10), request);
       else if (request.method === "DELETE" && path.startsWith("/guestbook/")) out = await remove(env, "guestbook", path.slice(11), request);
       else throw new HttpError(404, "route", "Introuvable.");

@@ -45,3 +45,15 @@ CREATE TABLE IF NOT EXISTS stats (
   value  INTEGER NOT NULL
 );
 INSERT OR IGNORE INTO stats (key, value) VALUES ('visits', 0);
+
+-- Sessions de visite (entrées par jour, temps passé) : empreinte salée, jamais l'IP.
+-- day = date locale Europe/Paris ; durée = last_seen - started_at (battements toutes les 30 s).
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT PRIMARY KEY,
+  author      TEXT NOT NULL,
+  day         TEXT NOT NULL,
+  started_at  INTEGER NOT NULL,
+  last_seen   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_day ON sessions (day);
+CREATE INDEX IF NOT EXISTS idx_sessions_author_day ON sessions (author, day);
