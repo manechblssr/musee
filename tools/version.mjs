@@ -9,7 +9,7 @@
  * - recalcule l'empreinte SHA-256 de la table d'imports dans la CSP (index.html et _headers).
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +27,10 @@ function walk(dir, out = []) {
   return out;
 }
 
-const modules = walk(at("assets", "js")).sort();
+const modules = [
+  ...walk(at("assets", "js")),
+  ...(existsSync(at("src")) ? walk(at("src")) : []),
+].sort();
 const imports = {
   three: "./assets/vendor/three/three.module.js",
   "three/addons/": "./assets/vendor/three/addons/",

@@ -66,6 +66,13 @@ async function boot() {
   const visitsP = visitCount();
   // fréquentation (entrées / temps passé) pour le tableau de bord du créateur
   trackSession();
+  // Gestionnaire audio créé tôt pour être débloqué de manière synchrone au clic sur « Entrer dans le musée »
+  const sound = createSound();
+  const unlockFallback = () => sound.unlock({ fadeIn: 1.5 });
+  addEventListener("pointerdown", unlockFallback, { capture: true, once: true });
+  addEventListener("keydown", unlockFallback, { capture: true, once: true });
+  addEventListener("pagehide", () => sound.dispose());
+
   // billet d'entrée (pseudo, personnage, visite en ligne), rempli pendant le chargement ;
   // pas de billet quand on reprend la visite après un changement de langue
   const resuming = (() => { try { return Boolean(sessionStorage.getItem("musee:reprise")); } catch { return false; } })();
@@ -73,7 +80,7 @@ async function boot() {
   // sous le nom « Manech » avec son personnage exclusif ; les autres remplissent leur billet
   const entranceP = api.whoami().then((isOwner) => {
     if (isOwner) { moi.setOwner(); return null; }
-    return resuming ? null : createEntrance();
+    return resuming ? null : createEntrance({ onSubmit: () => sound.unlock({ fadeIn: 1.5 }) });
   });
 
   /* Rendu ----------------------------------------------------------------- */
@@ -96,6 +103,7 @@ async function boot() {
   scene.background = new THREE.Color("#1E1512");
   const camera = new THREE.PerspectiveCamera(coarse ? 72 : 68, innerWidth / innerHeight, 0.05, 190);
   camera.rotation.order = "YXZ";
+  sound.attach(camera, scene);
 
   /* Chargement ------------------------------------------------------------ */
   let world;
@@ -163,7 +171,7 @@ async function boot() {
   });
   const boutique = createBoutique({
     // relock() part dans le même geste que le clic de fermeture : pas de second clic sur la scène
-    onClose: () => { controls.setEnabled(true); relock(); },
+    onClose: () => { sound.playCartelClose(); controls.setEnabled(true); relock(); },
     onGuestbook: (entries) => dressed.guestbook.redraw(entries),
   });
 
@@ -291,9 +299,8 @@ async function boot() {
   scene.add(queue);
 
   /* Son et chasse aux moutons dorés --------------------------------------- */
-  const sound = createSound();
   hud.setSound(sound.muted);
-  hud.requestSound = () => hud.setSound(sound.toggle());
+  hud.requestSound = () => hud.setSound(sound.toggleMute());
   const hunt = await createSheepHunt({ scene, materials: world.materials });
   for (const s of hunt.sheep) interaction.addTarget(s.mesh, { kind: "mouton", id: s.id, hint: L("Un mouton doré ! Cliquez pour l'attraper", "A golden sheep! Click to catch it") });
   hud.setSheep(hunt.count, hunt.total);
@@ -387,6 +394,7 @@ async function boot() {
     const room = world.plan.rooms.find((r) => r.id === id);
     if (!room) return;
     if (interaction.inspecting) closeInspect(true);
+    sound.playTeleport();
     hud.fade(() => {
       controls.teleport(room.spawn.pos[0], room.spawn.pos[2], room.spawn.yaw);
     });
@@ -463,6 +471,7 @@ async function boot() {
 
   function closeInspect(instant = false) {
     if (!interaction.inspecting && !inspectId && !reading) return;
+    if (!instant) sound.playCartelClose();
     inspectPanel.close();
     inspectId = null;
     reading = false;
@@ -693,7 +702,7 @@ async function boot() {
 
   // Accès de diagnostic, seulement avec ?debug dans l'adresse
   if (new URLSearchParams(location.search).has("debug")) {
-    window.__musee = { THREE, camera, controls, interaction, world, nav, goTo, tour, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visitors, comments, act };
+    window.__musee = { THREE, camera, controls, interaction, world, nav, goTo, tour, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visitors, comments, act, sound };
   }
 
   /* Préchauffage : compile les shaders avant d'ouvrir les portes ---------- */
@@ -794,6 +803,7 @@ async function boot() {
   let clockTimer = 0;
   let clockKey = "";
   let mapKey = "";
+  let lastHoverObj = null;
   const perf = { acc: 0, n: 0, t: 0 };
 
   renderer.setAnimationLoop(() => {
@@ -833,6 +843,9 @@ async function boot() {
     const free = started && !interaction.inspecting && !boutique.isOpen && !hud.mapOpen && !hud.goOpen && !visitors.talking && !commentDialog.isOpen;
     interaction.update(free);
     const hover = free ? interaction.hover : null;
+    const hoverObj = hover?.object ?? null;
+    if (hoverObj && hoverObj !== lastHoverObj) sound.playHover();
+    lastHoverObj = hoverObj;
     halo.update(hover, camera, controls.state.locked);
     hud.setAiming(Boolean(hover));
     wayfinding.hoverFloor(free && !hover && controls.state.locked ? interaction.floor : null);

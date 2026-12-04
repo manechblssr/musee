@@ -8,7 +8,7 @@ import { checkPseudo, tidyPseudo, PSEUDO_MAX, PSEUDO_REASONS } from "../core/pse
 import { moi } from "../data/moi.js";
 import { createAvatarPicker } from "./avatar-picker.js";
 
-export function createEntrance({ modelCount = 4 } = {}) {
+export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
   const start = document.querySelector("[data-start]");
   const me = moi.get();
   const form = document.createElement("form");
@@ -63,6 +63,7 @@ export function createEntrance({ modelCount = 4 } = {}) {
     const name = tidyPseudo(form.elements.pseudo.value);
     const { model, seed } = picker.value;
     const profile = moi.set({ name, model, seed, online: form.elements.online.checked });
+    onSubmit?.(profile);
     go.disabled = true;
     form.classList.add("is-sent");
     picker.destroy();
