@@ -10,29 +10,40 @@
 .inspect { position: fixed; inset: 0; z-index: 24; pointer-events: none; }
 .inspect[hidden] { display: none; }
 .inspect__threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.inspect__threads path { fill: none; stroke: var(--c-gold); stroke-width: 1.1; }
-.inspect__threads circle { fill: var(--c-gold); }
+.inspect__thread-bg { fill: none; stroke: rgba(30, 21, 18, .42); stroke-width: 3; stroke-linecap: round; }
+.inspect__thread { fill: none; stroke: var(--c-gold); stroke-width: 1.35; stroke-linecap: round; }
+.inspect__threads circle { fill: var(--c-gold); stroke: rgba(30, 21, 18, .55); stroke-width: 1.2; }
 .inspect__tags { position: absolute; inset: 0; }
 
 .tag {
-  position: absolute; left: 0; top: 0; width: 250px; opacity: 0;
-  outline: none; will-change: transform;
+  position: absolute; left: 0; top: 0; width: clamp(204px, 23vw, 268px); opacity: 0;
+  outline: none; will-change: transform, opacity;
+  z-index: calc(1 + var(--zi, 0));
 }
 .tag.is-live { pointer-events: auto; }
-.tag__sway { transform-origin: 50% 0; animation: tag-sway var(--sway-dur, 6s) ease-in-out infinite; animation-delay: var(--sway-delay, 0s); }
-@keyframes tag-sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.tag.is-hot { z-index: 6; }
+
+/* Le balancement et le zoom pivotent EXACTEMENT autour du centre de l'œillet : le fil ne décroche jamais */
+.tag__sway { animation: tag-sway var(--sway-dur, 6.2s) ease-in-out infinite; animation-delay: var(--sway-delay, 0s); }
+.tag--left .tag__sway, .tag--left .tag__card { transform-origin: calc(100% - 14.5px) 12.5px; }
+.tag--right .tag__sway, .tag--right .tag__card { transform-origin: 14.5px 12.5px; }
+.tag--bottom .tag__sway, .tag--bottom .tag__card { transform-origin: 50% 10.5px; }
+@keyframes tag-sway { 0%, 100% { transform: rotate(-0.85deg); } 50% { transform: rotate(0.85deg); } }
+
 .tag__card {
-  position: relative; display: grid; gap: 4px; padding: 22px 18px 14px;
+  position: relative; display: grid; gap: 3px; padding: 17px 15px 12px;
   color: var(--c-text);
   background:
-    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .6), transparent 60%),
     linear-gradient(180deg, #FFFCF4, #F6EEDF);
-  border-radius: 3px 3px 10px 3px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -18px rgba(30, 21, 18, .75), 0 2px 6px rgba(30, 21, 18, .25);
-  filter: brightness(calc(.78 + var(--focus, 0) * .22));
-  transition: filter var(--dur-2), box-shadow var(--dur-2);
+  border: 1px solid rgba(201, 162, 75, .36);
+  border-radius: 4px 4px 10px 4px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .75) inset, 0 16px 36px -16px rgba(30, 21, 18, .68), 0 2px 6px rgba(30, 21, 18, .22);
+  transform: scale(calc(1 + .04 * var(--z, 0)));
+  filter: brightness(calc(.84 + var(--focus, 0) * .16));
+  transition: filter var(--dur-2), box-shadow var(--dur-2), border-color var(--dur-2);
 }
-/* œillet renforcé où s'attache le fil */
+/* œillet renforcé où s'attache le fil (centre exact : 14.5px du bord, 12.5px du haut) */
 .tag__eyelet {
   position: absolute; top: 8px; width: 9px; height: 9px; border-radius: 50%;
   background: var(--c-dark-bg); box-shadow: 0 0 0 2px var(--c-gold);
@@ -40,21 +51,32 @@
 .tag--left .tag__eyelet { right: 10px; }
 .tag--right .tag__eyelet { left: 10px; }
 .tag--bottom .tag__eyelet { left: calc(50% - 4.5px); top: 6px; }
-.tag__title { font: 700 1.0625rem/1.2 var(--font-display); color: var(--c-text); }
-.tag__lead { font-size: .8125rem; line-height: 1.4; color: var(--c-muted); }
-/* Zoom progressif : --z (0 → 1) suit le survol avec un amortissement calculé en JS,
-   puis redescend doucement quand le curseur quitte l'étiquette. */
-.tag { width: calc(250px + 80px * var(--z, 0)); z-index: calc(1 + var(--zi, 0)); }
-.tag__card { transform: scale(calc(1 + .07 * var(--z, 0))); transform-origin: 50% 0; }
-.tag--left .tag__card { transform-origin: 100% 0; }
-.tag--right .tag__card { transform-origin: 0 0; }
-.tag__body {
-  display: grid; gap: 8px; overflow: hidden;
-  max-height: calc(46vh * var(--z, 0)); padding-top: calc(8px * var(--z, 0));
-  opacity: clamp(0, calc(var(--z, 0) * 1.6 - .5), 1);
+.tag__title { font: 700 1rem/1.2 var(--font-display); color: var(--c-text); padding-right: 16px; }
+.tag--right .tag__title { padding-right: 0; padding-left: 16px; }
+.tag--bottom .tag__title { padding: 4px 0 0; }
+.tag__lead {
+  font-size: .79rem; line-height: 1.38; color: var(--c-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.tag.is-zoomed .tag__body { overflow: auto; }
-.tag.is-hot .tag__card { filter: none; box-shadow: 0 0 0 1px var(--c-gold), 0 24px 50px -16px rgba(30, 21, 18, .8); }
+
+/* Déploiement fluide proportionnel à la hauteur réelle --bh mesurée une seule fois */
+.tag__body {
+  overflow: hidden;
+  max-height: calc(var(--bh, 140px) * var(--z, 0));
+  opacity: clamp(0, calc(var(--z, 0) * 1.45 - .18), 1);
+  will-change: max-height, opacity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 75, .6) transparent;
+}
+.tag__body-inner {
+  display: grid; gap: 8px; padding-top: 10px;
+}
+.tag.is-zoomed .tag__body { overflow-y: auto; overscroll-behavior: contain; }
+.tag.is-hot .tag__card {
+  filter: none;
+  border-color: var(--c-gold);
+  box-shadow: 0 0 0 1px rgba(201, 162, 75, .55), 0 22px 46px -14px rgba(30, 21, 18, .78);
+}
 .tag.is-hot .tag__sway { animation-play-state: paused; }
 .tag__text, .tag__note { font: 400 .9375rem/1.55 var(--font-display); }
 .tag__fine { font-size: .75rem; color: var(--c-tertiary); }
@@ -68,7 +90,7 @@
 .tag__arch p { font-size: .8125rem; line-height: 1.4; }
 .tag__arch b { display: block; font: 600 italic .875rem var(--font-display); color: var(--c-accent); }
 .tag__links { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag__links .btn, .tag__cta { min-height: 40px; padding: 0 14px; font-size: .8125rem; }
+.tag__links .btn, .tag__cta { min-height: 38px; padding: 0 14px; font-size: .8125rem; }
 .tag__badge { margin-bottom: 2px; }
 .tag__comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .tag__comments li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--c-gold); }
@@ -78,7 +100,7 @@
 
 /* barre de navigation entre les œuvres */
 .inspect__bar {
-  position: absolute; left: 50%; bottom: max(var(--s-5), env(safe-area-inset-bottom));
+  position: absolute; left: 50%; bottom: max(var(--s-5), env(safe-area-inset-bottom)); z-index: 10;
   transform: translate(-50%, 12px); opacity: 0; pointer-events: auto;
   display: flex; align-items: center; gap: var(--s-2);
   transition: opacity var(--dur-3), transform var(--dur-3) var(--ease-out);
