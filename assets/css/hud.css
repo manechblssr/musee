@@ -113,6 +113,11 @@
 .hud-tool:hover, .hud-tool:focus-visible { color: var(--ui-accent); background: var(--ui-bg-hover); outline: none; }
 .hud-tool[aria-expanded="true"], .hud-tool[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-bg-hover); }
 .hud-tool--icon { padding: 0; width: var(--ui-h); }
+.hud-tool--lang {
+  padding: 0 11px; min-width: var(--ui-h);
+  font: 700 0.75rem/1 var(--font-mono); letter-spacing: .04em;
+  color: var(--ui-accent);
+}
 .hud-tool kbd {
   font: 700 0.65rem/1 var(--font-mono); color: var(--ui-muted);
   border: 1px solid var(--ui-border-strong); border-radius: 4px;
@@ -563,7 +568,7 @@ body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
   .hud-room__name { font-size: 0.875rem; }
   .hud-tool span:not(.sr-only), .hud-tool kbd { display: none; }
   .hud-tool { padding: 0; width: var(--ui-h); }
-  .hud-tl { max-width: calc(100vw - 186px); }
+  .hud-tl { max-width: calc(100vw - 224px); }
   /* Sur mobile, la carte reste accessible en un clic dans la barre haute : bas d'écran 100 % libre pour les pouces */
   .hud-bl { display: none; }
   .hud-controls { font-size: 0.72rem; padding: 6px 12px; gap: 8px; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }

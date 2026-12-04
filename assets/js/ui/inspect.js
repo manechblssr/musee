@@ -109,7 +109,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
   root.setAttribute("aria-label", L("Examen de l'œuvre", "Examining the work"));
   root.hidden = true;
   root.innerHTML = `
-    <svg class="inspect__threads" aria-hidden="true"></svg>
     <div class="inspect__tags"></div>
     <nav class="inspect__bar" aria-label="${L("Navigation entre les œuvres", "Browse the works")}">
       <button class="plaque-btn" data-act="prev" aria-label="${L("Œuvre précédente", "Previous work")}">${icons.prev}</button>
@@ -119,7 +118,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
     </nav>`;
   document.body.append(root);
   const tagsEl = root.querySelector(".inspect__tags");
-  const threads = root.querySelector(".inspect__threads");
   let nodes = [];
   let current = null;
   let curPos = 1;
@@ -202,7 +200,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
         const d = data[l.key];
         return `<article class="tag tag--${l.side}" tabindex="0" style="--sway-dur:${(6.0 + i * 0.55).toFixed(1)}s;--sway-delay:${(-i * 1.1).toFixed(1)}s" aria-label="${esc(d.title)}">
           <div class="tag__sway"><div class="tag__card">
-            <span class="tag__eyelet" aria-hidden="true"></span>
             <h3 class="tag__title">${esc(d.title)}</h3>
             <p class="tag__lead">${esc(d.lead)}</p>
             <div class="tag__body"><div class="tag__body-inner">${d.body}</div></div>
@@ -210,16 +207,9 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
         </article>`;
       })
       .join("");
-    threads.innerHTML = layout.map(() => `<path class="inspect__thread-bg"/><path class="inspect__thread"/><circle r="3"/>`).join("");
-    const bgs = threads.querySelectorAll(".inspect__thread-bg");
-    const paths = threads.querySelectorAll(".inspect__thread");
-    const dots = threads.querySelectorAll("circle");
     nodes = [...tagsEl.children].map((el, i) => ({
       el,
       bodyInner: el.querySelector(".tag__body-inner"),
-      bgPath: bgs[i],
-      path: paths[i],
-      dot: dots[i],
       cfg: layout[i],
       w: 272,
       baseH: 74,
@@ -391,7 +381,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
       n.el.classList.toggle("is-live", o > 0.55);
       if (narrow) {
         n.el.style.transform = "";
-        n.path.style.opacity = n.bgPath.style.opacity = n.dot.style.opacity = 0;
         return;
       }
 
@@ -405,7 +394,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
         n.sy += (target.y - n.sy) * posEase;
       }
 
-      const { fx, fy, side } = n.cfg;
       const lift = (1 - o) * 10;
       const x = n.sx;
       const y = n.sy + lift;
@@ -417,24 +405,6 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
 
       n.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
       n.el.style.setProperty("--focus", focus.toFixed(3));
-
-      // Centre exact de l'œillet (pivot de balancement ET de zoom -> 0 décalage !)
-      const ex = Math.max(8, Math.min(innerWidth - 8, rect.x + rect.w * Math.max(0, Math.min(1, fx))));
-      const ey = Math.max(8, Math.min(innerHeight - 8, rect.y + rect.h * Math.max(0, Math.min(1, fy))));
-      const tx = side === "left" ? x + n.w - 14.5 : side === "right" ? x + 14.5 : x + n.w * 0.5;
-      const ty = side === "bottom" ? y + 10.5 : y + 12.5;
-      const mx = (ex + tx) * 0.5;
-      const sag = Math.min(26, 10 + Math.hypot(tx - ex, ty - ey) * 0.06);
-      const my = Math.max(ey, ty) + sag;
-      const dStr = `M${ex.toFixed(1)},${ey.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}`;
-      n.bgPath.setAttribute("d", dStr);
-      n.path.setAttribute("d", dStr);
-      const lineOp = (o * (0.48 + 0.52 * Math.max(focus, n.z))).toFixed(3);
-      n.bgPath.style.opacity = (o * 0.35).toFixed(3);
-      n.path.style.opacity = lineOp;
-      n.dot.setAttribute("cx", ex.toFixed(1));
-      n.dot.setAttribute("cy", ey.toFixed(1));
-      n.dot.style.opacity = (o * 0.95).toFixed(3);
     });
   }
 

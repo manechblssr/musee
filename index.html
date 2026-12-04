@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mtvzFhaDtmukHYc7R2IuSLiAG817L4tA9RXh7aZKJPc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QAB6fIdoNxB2ZSCSuf6R0EzEEF5xiyWXqCeDUDn65Yc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech Blossier — Le musée</title>
@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
   <link rel="stylesheet" href="assets/css/base.css?v=75c5257f4d">
-  <link rel="stylesheet" href="assets/css/hud.css?v=4f2e644ddc">
-  <link rel="stylesheet" href="assets/css/panels.css?v=3476abc7b2">
+  <link rel="stylesheet" href="assets/css/hud.css?v=a932388d80">
+  <link rel="stylesheet" href="assets/css/panels.css?v=97585a3f92">
   <link rel="stylesheet" href="assets/css/boutique.css?v=26111aa581">
   <link rel="stylesheet" href="assets/css/texte.css?v=130a6430ef">
   <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
@@ -41,7 +41,7 @@
         "./assets/js/core/textures.js": "./assets/js/core/textures.js?v=94f97c3b0f",
         "./assets/js/data/collection.js": "./assets/js/data/collection.js?v=e5f9d44099",
         "./assets/js/data/comments.js": "./assets/js/data/comments.js?v=eea058c195",
-        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=5e668cff23",
+        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=7ebc4c51f6",
         "./assets/js/data/en.js": "./assets/js/data/en.js?v=19160137e7",
         "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=ff80ab1103",
         "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=d590bca899",
@@ -51,7 +51,7 @@
         "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=d36833bc33",
         "./assets/js/data/session.js": "./assets/js/data/session.js?v=27b99eadbe",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
-        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=6cab884116",
+        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=a1ea720f2c",
         "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=c771d6e622",
         "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=d6bb426b65",
         "./assets/js/player/navigation.js": "./assets/js/player/navigation.js?v=680cbda94b",
@@ -62,7 +62,7 @@
         "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=e797b244f6",
         "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=2682c6076d",
         "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=14449e47fc",
-        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=134bb8fc07",
+        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=83254d59ca",
         "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=4d69bf0375",
         "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=8b126e20b6",
         "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=e487218c73",
@@ -118,6 +118,8 @@
       <p class="start__how">ZQSD / WASD pour marcher · Souris pour regarder · Clic pour examiner. <span class="touch-only">Sur mobile : pouce gauche pour marcher, glisser pour regarder.</span></p>
       <div class="start__links">
         <a class="start__text" href="#texte">Version texte</a>
+        <span class="start__sep" aria-hidden="true">·</span>
+        <a class="start__text start__lang" href="?lang=en" lang="en">English</a>
         <span class="start__sep" aria-hidden="true">·</span>
         <a class="start__text start__portal" href="https://manech.fun/">Retour à manech.fun</a>
       </div>

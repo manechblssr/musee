@@ -16,6 +16,8 @@ export function applyStaticEnglish() {
   set(".start__kicker", "Portfolio · 3D Museum");
   set(".start__role", "AI student");
   set('.start__text[href="#texte"]', "Text version");
+  const langLink = document.querySelector(".start__lang");
+  if (langLink) { langLink.textContent = "Français"; langLink.href = "?lang=fr"; langLink.lang = "fr"; }
   set(".start__portal", "Back to manech.fun");
   const how = document.querySelector(".start__how");
   if (how) {

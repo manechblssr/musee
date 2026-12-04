@@ -42,6 +42,9 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       <button class="hud-tool" type="button" data-act="map" aria-keyshortcuts="M" aria-label="${L("Plan du musée (M)", "Museum plan (M)")}">
         ${icons.plan}<span>${L("Carte", "Map")}</span><kbd>M</kbd>
       </button>
+      <button class="hud-tool hud-tool--lang" type="button" data-act="lang" lang="${LANG === "en" ? "fr" : "en"}" title="${LANG === "en" ? "Passer en français" : "Switch to English"}" aria-label="${LANG === "en" ? "Version française" : "English version"}">
+        ${LANG === "en" ? "FR" : "EN"}
+      </button>
       <button class="hud-tool hud-tool--icon" type="button" data-act="sound" aria-pressed="false" aria-label="${L("Couper le son", "Mute sound")}">
         ${icons.sound}
       </button>
