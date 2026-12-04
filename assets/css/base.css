@@ -89,9 +89,17 @@ kbd {
   font: 600 var(--fs-caption)/1.4 var(--font-body);
 }
 .badge__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge__star { font-size: 0.85em; line-height: 1; color: #B48426; }
 .badge--ok { background: var(--badge-ok-bg); color: var(--badge-ok-fg); }
 .badge--warn { background: var(--badge-warn-bg); color: var(--badge-warn-fg); }
 .badge--err { background: var(--badge-err-bg); color: var(--badge-err-fg); }
+.badge--award {
+  background: linear-gradient(135deg, rgba(201, 162, 75, .24), rgba(201, 162, 75, .09));
+  color: #7A5312;
+  border: 1px solid rgba(201, 162, 75, .58);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 248, .7);
+  letter-spacing: 0.01em;
+}
 
 /* Champs ------------------------------------------------------------------ */
 .field { display: grid; gap: var(--s-1); border: 0; padding: 0; margin: 0; }

@@ -94,6 +94,8 @@
 .tx-status--ok { color: #3D6B4A; background: rgba(111, 154, 118, .16); }
 .tx-status--warn { color: #8A5A12; background: rgba(201, 162, 75, .2); }
 .tx-status--err { color: #6B1E2E; background: rgba(107, 30, 46, .12); }
+.tx-status--award { color: #7A5312; background: rgba(201, 162, 75, .2); border: 1px solid rgba(201, 162, 75, .58); }
+.tx-status--award::before { content: "✦"; width: auto; height: auto; background: none; color: #B48426; font-size: .85em; line-height: 1; }
 
 .tx-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .tx-btn {

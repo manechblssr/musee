@@ -18,7 +18,7 @@ import { guestbook } from "../data/guestbook.js";
 import { creatorBadge } from "./badge.js";
 
 const ROMAN = ["I", "II", "III", "IV", "V"];
-const STATUS = { ok: "ok", warn: "warn", err: "err" };
+const STATUS = { ok: "ok", warn: "warn", err: "err", award: "award" };
 const link = (href, label, cls = "") => (href ? `<a class="${cls}" href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>` : `<span class="tx-soon">${esc(label)} · ${L("bientôt", "coming soon")}</span>`);
 
 function roomHead(id, kicker, lead = "") {

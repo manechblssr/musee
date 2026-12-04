@@ -48,7 +48,7 @@ export const projects = [
     id: "smartline",
     title: "SmartLine",
     year: "2024-2026",
-    status: "ok",
+    status: "award",
     statusLabel: "Finaliste OSI 2025",
     medium: "Arduino Mega, capteurs ultrasons, caméra IA, énergie solaire",
     support: "sur prototype motorisé",

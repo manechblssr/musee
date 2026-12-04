@@ -46,15 +46,28 @@ function surfaceMaterial(tex, { emissive = 0.1, transparent = false } = {}) {
 
 function statusPill(ctx, x, y, h, status, label) {
   ctx.font = `600 ${Math.round(h * 0.5)}px ${FONT.body}`;
-  const w = ctx.measureText(label).width + h * 1.4;
+  const isAward = status === "award";
+  const w = ctx.measureText(label).width + h * 1.45;
   roundRect(ctx, x, y, w, h, h / 2);
-  ctx.fillStyle = `${STATUS_COLOR[status] ?? INK.muted}26`;
+  ctx.fillStyle = isAward ? "rgba(201, 162, 75, 0.22)" : `${STATUS_COLOR[status] ?? INK.muted}26`;
   ctx.fill();
-  ctx.fillStyle = STATUS_COLOR[status] ?? INK.muted;
-  ctx.beginPath();
-  ctx.arc(x + h * 0.5, y + h / 2, h * 0.18, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = INK.text;
+  if (isAward) {
+    ctx.strokeStyle = "rgba(180, 132, 38, 0.65)";
+    ctx.lineWidth = Math.max(1.5, h * 0.045);
+    ctx.stroke();
+    ctx.fillStyle = "#B48426";
+    ctx.textAlign = "center";
+    ctx.font = `700 ${Math.round(h * 0.56)}px ${FONT.body}`;
+    ctx.fillText("✦", x + h * 0.5, y + h * 0.69);
+    ctx.font = `600 ${Math.round(h * 0.5)}px ${FONT.body}`;
+    ctx.fillStyle = "#7A5312";
+  } else {
+    ctx.fillStyle = STATUS_COLOR[status] ?? INK.muted;
+    ctx.beginPath();
+    ctx.arc(x + h * 0.5, y + h / 2, h * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK.text;
+  }
   ctx.textAlign = "left";
   ctx.fillText(label, x + h * 0.85, y + h * 0.68);
   return w;

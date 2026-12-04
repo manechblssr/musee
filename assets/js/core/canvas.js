@@ -33,7 +33,7 @@ export const INK = {
   nightMuted: "#B8A79B",
 };
 
-export const STATUS_COLOR = { ok: INK.ok, warn: INK.warn, err: INK.err };
+export const STATUS_COLOR = { ok: INK.ok, warn: INK.warn, err: INK.err, award: INK.gold };
 
 /** Charge les polices avant de peindre (sinon le canvas retombe sur une police système). */
 export function loadFonts() {

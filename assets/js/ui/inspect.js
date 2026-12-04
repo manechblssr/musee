@@ -68,8 +68,8 @@ function sections(ex) {
     cartel: {
       title: ex.title,
       lead: `${ex.year}. ${mediumLine(ex)}`,
-      body: `<p class="tag__badge badge badge--${esc(ex.status)}"><span class="badge__dot"></span>${esc(ex.statusLabel)}</p>
-        <p class="tag__note">${esc(ex.summary)}</p><p class="tag__fine">${L("Inventaire n°", "Inventory no.")} ${esc(ex.numeral)}, ${esc(ex.frameName.toLowerCase())}</p>`,
+      body: `<p class="tag__badge badge badge--${esc(ex.status)}">${ex.status === "award" ? `<span class="badge__star" aria-hidden="true">✦</span>` : `<span class="badge__dot"></span>`}${esc(ex.statusLabel)}</p>
+        <p class="tag__note">${esc(ex.summary)}</p>`,
     },
     genese: { title: L("L'esquisse", "The sketch"), lead: ex.curatorial.split(/(?<=[.!?])\s/)[0], body: `<p class="tag__text">${esc(ex.curatorial)}</p>` },
     defis: ex.challenges.length && {

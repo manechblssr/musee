@@ -171,8 +171,8 @@ export async function createVisitors({ scene, world, colliders }) {
    * maillages instanciés) : le coût par image est celui de quelques appels de dessin.
    */
   function buildQueue(count, max = 500) {
-    // couloirs larges et serrés près du portique : la file reste dans le plan large de l'arrivée
-    const SP = 0.85, LS = 1.45, XA = 2.7, XB = 26, Z0 = 12.4, ZMAX = 74;
+    // couloirs strictement dans la zone dallée libre du parvis (entre l'axe central et les statues/jardinières)
+    const SP = 0.85, LS = 1.45, XA = 2.7, XB = 8.2, Z0 = 13.0, ZMAX = 20.5;
     const perLane = Math.floor((XB - XA) / SP) + 1;
     const lanesPerSide = Math.floor((ZMAX - Z0) / LS) + 1;
     const capacity = perLane * lanesPerSide * 2;
