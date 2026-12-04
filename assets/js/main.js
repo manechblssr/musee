@@ -448,8 +448,8 @@ async function boot() {
     reading = false;
     controls.unlock();
     markVisited(id);
-    // cadrage net sur l'œuvre décalé à gauche sur desktop pour laisser place au cartel éditorial
-    interaction.focus(surfaceOf(id), { fill: innerWidth > 860 ? 0.56 : 0.66, shiftRight: innerWidth > 860 ? 0.24 : 0, explore: true });
+    // zoom centré ; l'œuvre laisse la place aux étiquettes suspendues autour d'elle
+    interaction.focus(surfaceOf(id), { fill: innerWidth > 760 ? 0.46 : 0.6, explore: true });
     inspectPanel.open(ex, list.indexOf(ex) + 1, list.length);
     hud.setInspecting(true);
     hud.hint(null);

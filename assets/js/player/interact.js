@@ -132,9 +132,9 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
 
   /* Exploration au curseur et zoom à la molette ---------------------------- */
   const explore = { on: false, view: null, x: 0, y: 0, zoom: 1, zoomGoal: 1, px: 0, py: 0 };
-  // molette : zoom, sauf au-dessus du cartel éditorial (dont le contenu défile)
+  // molette : zoom, sauf au-dessus d'une étiquette (dont le contenu peut défiler)
   addEventListener("wheel", (e) => {
-    if (!explore.on || e.target.closest?.(".cartel__sheet, .tag")) return;
+    if (!explore.on || e.target.closest?.(".tag")) return;
     explore.zoomGoal = THREE.MathUtils.clamp(explore.zoomGoal * (1 + e.deltaY * 0.0012), 0.45, 1.2);
   }, { passive: true });
 
