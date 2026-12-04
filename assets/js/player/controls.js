@@ -193,15 +193,27 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
     return [0, 0];
   }
 
+  /* Orientation douce vers un point d'intérêt (ex. visiteur qui nous parle), annulée dès que l'utilisateur agit */
+  let aim = null;
   let lookHold = 0;
   function update(dt) {
     // le visiteur regarde ailleurs pendant la marche : le pilote ne lui reprend pas le regard
-    lookHold = Math.abs(look.dx) + Math.abs(look.dy) > 0.5 ? 1.4 : Math.max(0, lookHold - dt);
+    const manualLook = Math.abs(look.dx) + Math.abs(look.dy) > 0.5;
+    lookHold = manualLook ? 1.4 : Math.max(0, lookHold - dt);
+    if (manualLook) aim = null;
     if (state.enabled) {
       yawGoal -= look.dx * LOOK;
       pitchGoal = clamp(pitchGoal - look.dy * LOOK, -PITCH, PITCH);
     }
     look.dx = look.dy = 0;
+    if (aim && state.enabled) {
+      const dy = wrap(aim.yaw - yawGoal);
+      const dp = aim.pitch - pitchGoal;
+      const s = 1 - Math.exp(-dt * 7.5);
+      yawGoal += dy * s;
+      pitchGoal = clamp(pitchGoal + dp * s, -PITCH, PITCH);
+      if (Math.abs(dy) < 0.012 && Math.abs(dp) < 0.012) aim = null;
+    }
     // léger lissage du regard : la souris reste directe mais sans à-coups
     [state.yaw, yawVel] = smoothDamp(state.yaw, yawGoal, yawVel, 0.035, dt);
     [state.pitch, pitchVel] = smoothDamp(state.pitch, pitchGoal, pitchVel, 0.035, dt);
@@ -269,8 +281,14 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
     },
     get walking() { return Boolean(auto); },
     get target() { return auto?.phase === "walk" ? auto.path[auto.path.length - 1] : null; },
+    /** Tourne doucement la caméra vers (yaw, pitch) sans bloquer le visiteur. */
+    lookAt(yaw, pitch = 0) {
+      auto = null;
+      aim = { yaw, pitch: clamp(pitch, -PITCH, PITCH) };
+    },
     teleport(x, z, yaw, pitch = 0) {
       auto = null;
+      aim = null;
       state.x = x;
       state.z = z;
       state.vx = state.vz = 0;

@@ -34,6 +34,15 @@ export const OWNER_MODEL = 4; // indice de visiteur-5
 const RADIUS = 0.3;
 const MAX_VISIBLE = 96;
 const JOINTS = ["hips", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"];
+/**
+ * Retrouve le nom canonique d'une articulation : Blender suffixe `.001/.002/.003` sur visiteur-2..4
+ * (que GLTFLoader nettoie en `head001` et éclate en sous-maillages `head001_1`, `head001_2`…).
+ */
+const jointNameOf = (name) => {
+  if (!name || /_\d+$/.test(name)) return null;
+  const base = name.replace(/\.?\d+$/, "");
+  return JOINTS.includes(base) ? base : null;
+};
 
 function blobTexture() {
   const c = document.createElement("canvas");
@@ -289,7 +298,8 @@ export async function createVisitors({ scene, world, colliders }) {
     const parts = {};
     const meshes = [];
     root.traverse((o) => {
-      if (JOINTS.includes(o.name)) parts[o.name] = o;
+      const jn = jointNameOf(o.name);
+      if (jn && !parts[jn]) parts[jn] = o;
       if (o.isMesh) {
         meshes.push(o);
         o.visible = false;
@@ -400,7 +410,8 @@ export async function createVisitors({ scene, world, colliders }) {
       comment, art: a, rand, holder, root, parts, proxy, meshes, colors, model, shown: false,
       x: 0, z: 0, yaw: 0, target: new THREE.Vector3(),
       mode: "walk", timer: 0, phase: rand() * 6, speed: 0.62 + rand() * 0.22,
-      thinker: rand() < 0.45, talkTime: 0, stuck: 0, lastDist: Infinity, yieldTimer: 0,
+      thinker: rand() < 0.45, talkTime: 0, speaking: false, turnStep: 0,
+      stuck: 0, lastDist: Infinity, yieldTimer: 0,
       collider: { x0: 0, z0: 0, x1: 0, z1: 0 },
     };
     npcs.push(npc);
@@ -437,17 +448,49 @@ export async function createVisitors({ scene, world, colliders }) {
       P.hips[1] = s * 0.07;
       P.head[1] = -s * 0.05;
     } else if (npc.mode === "talk") {
-      const g = t * 3.2;
-      P.shoulderR[0] = -0.45 + Math.sin(g) * 0.22;
-      P.shoulderR[2] = -0.22;
-      P.elbowR[0] = -1.15 + Math.sin(g * 1.3 + 1) * 0.32;
-      P.shoulderL[0] = -0.15 + Math.sin(g * 0.7 + 2) * 0.14;
-      P.shoulderL[2] = 0.12;
-      P.elbowL[0] = -0.6 + Math.max(0, Math.sin(g * 0.5)) * 0.5;
-      P.head[0] = Math.sin(t * 4.6) * 0.07 + lookPitch;
-      P.head[1] = lookYaw * 0.5 + Math.sin(t * 1.3) * 0.08;
-      P.hips[1] = lookYaw * 0.3;
-      P.kneeL[0] = 0.06;
+      // Salutation chaleureuse au début (0..0.95s), puis gestes de parole vivants et variés
+      const tt = npc.talkTime ?? 0;
+      const active = npc.speaking ? 1.0 : 0.32;
+      const greet = tt < 0.95 ? Math.sin((tt / 0.95) * Math.PI) : 0;
+      const talkBlend = Math.min(1, Math.max(0, (tt - 0.45) / 0.45));
+      const g = tt * 3.5 + npc.phase;
+      const phrase = 0.5 + 0.5 * Math.sin(tt * 1.2 + npc.phase);
+      const turnAmp = Math.min(1, Math.abs(lookYaw) * 1.9);
+
+      // Gestuelle conversationnelle (main droite expressive + main gauche en appui)
+      const rShX = -0.58 - Math.sin(g) * 0.28 * active;
+      const rShZ = -0.22 - 0.14 * phrase * active;
+      const rElX = -1.25 + Math.sin(g * 1.25 + 0.8) * 0.40 * active;
+      const rElY = Math.sin(g * 0.9) * 0.20 * active;
+
+      const lShX = -0.34 - Math.sin(g * 0.82 + 2.0) * 0.24 * active;
+      const lShZ = 0.16 + 0.14 * (1 - phrase) * active;
+      const lElX = -0.98 + Math.sin(g * 1.08 + 1.3) * 0.36 * active;
+
+      // Mélange entre geste de salut (bras droit levé qui salue) et conversation
+      P.shoulderR[0] = rShX * talkBlend * (1 - greet * 0.7) - 1.55 * greet;
+      P.shoulderR[2] = rShZ * talkBlend * (1 - greet) + (-0.48 + Math.sin(tt * 14) * 0.22) * greet;
+      P.elbowR[0] = rElX * talkBlend * (1 - greet * 0.5) - 0.82 * greet;
+      P.elbowR[1] = rElY * talkBlend * (1 - greet);
+
+      P.shoulderL[0] = lShX * talkBlend;
+      P.shoulderL[2] = lShZ * talkBlend;
+      P.elbowL[0] = lElX * talkBlend;
+
+      // Tête vivante : suit le visiteur, hochements au rythme de la parole et léger penchement curieux
+      P.head[0] = lookPitch + Math.sin(tt * 5.2) * 0.08 * active + 0.14 * greet;
+      P.head[1] = lookYaw * 0.65 + Math.sin(tt * 1.65 + npc.phase) * 0.08 * active;
+      P.head[2] = Math.sin(tt * 1.25 + 0.5) * 0.07 * active + 0.08 * greet;
+
+      // Buste engagé vers le visiteur + pas naturel pendant le demi-tour
+      P.hips[0] = 0.045 * active;
+      P.hips[1] = lookYaw * 0.28 + Math.sin(tt * 1.35) * 0.055 * active;
+      P.hips[2] = Math.sin(tt * 0.95) * 0.03;
+      const stepS = Math.sin(npc.turnStep ?? 0) * turnAmp;
+      P.hipL[0] = -stepS * 0.28;
+      P.hipR[0] = stepS * 0.28;
+      P.kneeL[0] = 0.07 + Math.max(0, stepS) * 0.32;
+      P.kneeR[0] = 0.04 + Math.max(0, -stepS) * 0.32;
     } else {
       // observation : regard vers l'œuvre, poids sur une jambe, parfois la main au menton
       P.head[0] = lookPitch + Math.sin(t * 0.4 + npc.phase) * 0.04;
@@ -474,7 +517,8 @@ export async function createVisitors({ scene, world, colliders }) {
   }
 
   function applyPose(npc, P, dt) {
-    const k = 1 - Math.exp(-dt * (npc.mode === "walk" ? 14 : 6));
+    const rate = npc.mode === "walk" ? 14 : npc.mode === "talk" ? 12 : 6;
+    const k = 1 - Math.exp(-dt * rate);
     for (const j of JOINTS) {
       const part = npc.parts[j];
       if (!part) continue;
@@ -520,9 +564,13 @@ export async function createVisitors({ scene, world, colliders }) {
     if (npc.mode === "talk") {
       npc.talkTime += dt;
       const want = Math.atan2(dxp, dzp);
-      npc.yaw += angleTo(npc.yaw, want) * (1 - Math.exp(-dt * 6));
-      lookYaw = Math.max(-0.5, Math.min(0.5, angleTo(npc.yaw, want)));
-      lookPitch = -0.05;
+      const diff = angleTo(npc.yaw, want);
+      npc.yaw += diff * (1 - Math.exp(-dt * 9.5));
+      if (Math.abs(diff) > 0.14) npc.turnStep = (npc.turnStep ?? 0) + dt * 10;
+      const rem = angleTo(npc.yaw, want);
+      lookYaw = Math.max(-0.78, Math.min(0.78, rem));
+      const headY = 1.56 * npc.root.scale.y;
+      lookPitch = Math.max(-0.35, Math.min(0.35, -Math.atan2((player.y ?? 1.65) - headY, Math.max(0.6, toPlayer))));
     } else if (npc.mode === "walk") {
       // laisse passer le visiteur s'il est juste devant lui, mais jamais plus d'une seconde et demie d'affilée
       const ahead = (Math.sin(npc.yaw) * dxp + Math.cos(npc.yaw) * dzp) / Math.max(toPlayer, 1e-3);
@@ -645,29 +693,54 @@ export async function createVisitors({ scene, world, colliders }) {
     },
     byProxy: (mesh) => npcs.find((n) => n.proxy === mesh),
     talk(npc) {
-      if (talking && talking !== npc) talking.mode = "observe";
+      if (talking && talking !== npc) {
+        talking.mode = "observe";
+        talking.speaking = false;
+      }
       talking = npc;
       npc.mode = "talk";
       npc.talkTime = 0;
+      npc.speaking = true;
+      npc.turnStep = 0;
+    },
+    setSpeaking(v) {
+      if (talking) talking.speaking = Boolean(v);
     },
     endTalk() {
       if (!talking) return;
       talking.mode = "observe";
+      talking.speaking = false;
       talking.timer = 2 + talking.rand() * 3;
       talking = null;
     },
     get talking() { return talking; },
-    /** Position de la tête à l'écran, pour la bulle de dialogue. */
+    /** Position du sommet de la tête (monde), proportionnelle à la taille du personnage. */
     headOf(npc, out = headWorld) {
-      return npc.parts.head.getWorldPosition(out).add(new THREE.Vector3(0, 0.66, 0));
+      const sy = npc.root.scale.y || 1;
+      if (npc.parts.head) npc.parts.head.getWorldPosition(out);
+      else out.set(npc.x, 1.3 * sy, npc.z);
+      return out.add(new THREE.Vector3(0, 0.56 * sy, 0));
+    },
+    /** Repères 3D précis (sommet tête, visage/bouche, rayon horizontal) pour aligner la bulle sans masquer le visage. */
+    anchorOf(npc) {
+      const sy = npc.root.scale.y || 1;
+      const sx = npc.root.scale.x || 1;
+      const neck = npc.parts.head
+        ? npc.parts.head.getWorldPosition(new THREE.Vector3())
+        : new THREE.Vector3(npc.x, 1.3 * sy, npc.z);
+      return {
+        top: neck.clone().add(new THREE.Vector3(0, 0.54 * sy, 0)),
+        face: neck.clone().add(new THREE.Vector3(0, 0.28 * sy, 0)),
+        radius: 0.28 * sx,
+      };
     },
     update(dt, t, camera, currentRoom) {
-      const player = { x: camera.position.x, z: camera.position.z };
+      const player = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
       let k = 0;
       for (const m of models) m.k = 0;
       for (const npc of npcs) {
         const { lookYaw, lookPitch } = step(npc, dt, t, player);
-        const near = npc.art.room === currentRoom || Math.hypot(player.x - npc.x, player.z - npc.z) < 16;
+        const near = npc === talking || npc.art.room === currentRoom || Math.hypot(player.x - npc.x, player.z - npc.z) < 16;
         npc.shown = near && k < MAX_VISIBLE;
         if (!npc.shown) continue;
         applyPose(npc, targetPose(npc, t, lookYaw, lookPitch), dt);

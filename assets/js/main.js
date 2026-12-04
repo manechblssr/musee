@@ -347,12 +347,33 @@ async function boot() {
 
   const dialogue = createDialogue({
     onClose: () => endTalk({ relock: true }),
+    onSpeakingChange: (v) => visitors.setSpeaking(v),
     onSeeWork: () => {
       const work = visitors.talking?.comment.work;
       endTalk();
       if (work) openExhibit(work);
     },
   });
+
+  const _camRight = new THREE.Vector3();
+  const _edgeWorld = new THREE.Vector3();
+  function placeDialogue() {
+    const npc = visitors.talking;
+    if (!npc) return;
+    camera.updateMatrixWorld();
+    const { top, face, radius } = visitors.anchorOf(npc);
+    _camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    _edgeWorld.copy(face).addScaledVector(_camRight, radius);
+    const pt = top.project(camera);
+    const pf = face.project(camera);
+    const pe = _edgeWorld.project(camera);
+    const topX = (pt.x * 0.5 + 0.5) * innerWidth;
+    const topY = (-pt.y * 0.5 + 0.5) * innerHeight;
+    const faceX = (pf.x * 0.5 + 0.5) * innerWidth;
+    const faceY = (-pf.y * 0.5 + 0.5) * innerHeight;
+    const halfWpx = Math.abs((pe.x * 0.5 + 0.5) * innerWidth - faceX);
+    dialogue.place({ topX, topY, faceX, faceY, halfWpx, visible: pf.z < 1 && pt.z < 1 });
+  }
 
   function endTalk({ relock: resume = false } = {}) {
     if (!visitors.talking) return;
@@ -455,6 +476,7 @@ async function boot() {
   }
 
   function act(item, hit) {
+    if (visitors.talking && item.kind !== "npc") endTalk();
     if (item.kind !== "mouton") sound.click();
     if (["exhibit", "read", "contact", "guestbook", "map"].includes(item.kind)) sound.open();
     switch (item.kind) {
@@ -500,7 +522,19 @@ async function boot() {
         if (!npc) break;
         controls.unlock();
         visitors.talk(npc);
-        dialogue.open(npc.comment, exhibitById(npc.comment.work));
+        // tourne doucement le regard vers le personnage pour cadrer son visage, ses gestes et sa bulle
+        const dx = npc.x - controls.state.x;
+        const dz = npc.z - controls.state.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.25) {
+          const wantYaw = Math.atan2(-dx, -dz);
+          const aimY = 1.48 * (npc.root.scale.y || 1);
+          const wantPitch = Math.max(-0.35, Math.min(0.28, Math.atan2(aimY - world.plan.eye, dist)));
+          controls.lookAt(wantYaw, wantPitch);
+        }
+        dialogue.open(npc.comment, exhibitOf(npc.comment.work) ?? { title: npc.comment.work });
+        npc.holder.updateMatrixWorld(true);
+        placeDialogue();
         hud.hint(null);
         break;
       }
@@ -558,8 +592,13 @@ async function boot() {
   renderer.domElement.addEventListener("click", (e) => {
     if (!started || controls.wasDrag()) return;
     if (reading) { closeInspect(); return; }
-    if (inspectId || visitors.talking) return;
+    if (inspectId) return;
     const ndc = controls.state.locked ? new THREE.Vector2(0, 0) : ndcOf(e);
+    if (visitors.talking) {
+      // un clic sur un autre visiteur change d'interlocuteur ; un clic ailleurs ferme la bulle
+      if (!interaction.click(ndc)) endTalk();
+      return;
+    }
     const used = interaction.click(ndc);
     if (used) return;
     // souris : le premier clic verrouille le regard (comme avant) ; regard verrouillé ou tactile,
@@ -767,6 +806,7 @@ async function boot() {
     if (intro.active && !started) intro.update(dt);
     else if (!animating && !interaction.inspecting) controls.update(dt);
     if (intro.active && started) intro.update(dt); // le flash se dissipe pendant que l'on marche déjà
+    camera.updateMatrixWorld();
 
     const s = controls.state;
     const room = roomAt(world.plan, s.x, s.z);
@@ -814,11 +854,10 @@ async function boot() {
     sound.setRoom(where);
     sound.update(dt, camera, moved < 1.5 ? moved : 0, where);
     if (visitors.talking) {
-      const head = visitors.headOf(visitors.talking).project(camera);
-      dialogue.place((head.x * 0.5 + 0.5) * innerWidth, (-head.y * 0.5 + 0.5) * innerHeight, head.z < 1);
+      placeDialogue();
       // on s'éloigne : la conversation s'arrête
       const t = visitors.talking;
-      if (Math.hypot(camera.position.x - t.x, camera.position.z - t.z) > 6) endTalk();
+      if (Math.hypot(camera.position.x - t.x, camera.position.z - t.z) > 6.5) endTalk();
     }
     if (inspectId) inspectPanel.update(artRect(inspectId), interaction.explorePan);
 
