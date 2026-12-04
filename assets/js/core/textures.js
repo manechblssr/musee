@@ -511,6 +511,57 @@ const PBR_FOR = {
 
 const RELIEF_BOOST = { M_Stone: 1.9, M_Plaster: 1.6, M_Parquet: 1.4, M_WoodFloor: 1.4, M_Molding: 1.8, M_Plinth: 1.6, M_Leather: 1.7 };
 
+export async function applyBakedPBR(mats, base = "assets/textures/baked/") {
+  let meta;
+  try {
+    const r = await fetch(`${base}baked.json`);
+    if (!r.ok) return false;
+    meta = await r.json();
+  } catch {
+    return false;
+  }
+  const loader = new THREE.TextureLoader();
+  const cache = new Map();
+  const load = (file, meters, srgb) => {
+    const key = `${file}|${meters}|${srgb ? 1 : 0}`;
+    if (!cache.has(key)) {
+      cache.set(key, loader.loadAsync(base + file).then((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1 / meters, 1 / meters);
+        t.anisotropy = 8;
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        return t;
+      }));
+    }
+    return cache.get(key);
+  };
+  await Promise.all(Object.entries(meta).map(async ([name, s]) => {
+    const m = mats[name];
+    if (!m || !s) return;
+    const [map, normalMap, roughMap] = await Promise.all([
+      load(s.albedo, s.meters, true),
+      LITE ? null : load(s.normal, s.meters, false),
+      LITE ? null : load(s.rough, s.meters, false),
+    ]);
+    m.map = map;
+    // l'albédo cuit dans Cycles porte déjà la teinte exacte du matériau
+    if (m.color) m.color.set("#FFFFFF");
+    if (LITE) {
+      m.userData.pbr = true;
+      m.needsUpdate = true;
+      return;
+    }
+    m.normalMap = normalMap;
+    const ns = s.normalScale ?? 0.6;
+    m.normalScale = new THREE.Vector2(ns, ns);
+    m.roughnessMap = roughMap;
+    m.roughness = 1;
+    m.userData.pbr = true;
+    m.needsUpdate = true;
+  }));
+  return true;
+}
+
 export async function applyPBR(mats, base = "assets/textures/pbr/") {
   let meta;
   try {
@@ -607,7 +658,7 @@ export function applyWear(mats) {
   const chased = reliefMaps(finish(cc, [0.25, 0.25], { srgb: false }), 2.2, 0.25, 0.5);
   for (const name of ["M_Gold", "M_Bronze", "M_Metal"]) {
     const m = mats[name];
-    if (!m) continue;
+    if (!m || m.userData.pbr) continue;
     m.roughnessMap = rough;
     m.roughness = Math.min(1, m.roughness / 0.59 * 0.95);
     if (name === "M_Gold") {

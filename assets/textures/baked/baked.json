@@ -1,0 +1,410 @@
+{
+ "M_BookA": {
+  "albedo": "M_BookA_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookA_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookA_rough.webp",
+  "size": 256
+ },
+ "M_BookB": {
+  "albedo": "M_BookB_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookB_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookB_rough.webp",
+  "size": 256
+ },
+ "M_BookC": {
+  "albedo": "M_BookC_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookC_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookC_rough.webp",
+  "size": 256
+ },
+ "M_BookD": {
+  "albedo": "M_BookD_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookD_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookD_rough.webp",
+  "size": 256
+ },
+ "M_BookE": {
+  "albedo": "M_BookE_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookE_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookE_rough.webp",
+  "size": 256
+ },
+ "M_BookF": {
+  "albedo": "M_BookF_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_BookF_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_BookF_rough.webp",
+  "size": 256
+ },
+ "M_Brochure": {
+  "albedo": "M_Brochure_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_Brochure_normal.webp",
+  "normalScale": 0.28,
+  "rough": "M_Brochure_rough.webp",
+  "size": 512
+ },
+ "M_Bronze": {
+  "albedo": "M_Bronze_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Bronze_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_Bronze_rough.webp",
+  "size": 512
+ },
+ "M_CeramicCream": {
+  "albedo": "M_CeramicCream_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_CeramicCream_normal.webp",
+  "normalScale": 0.26,
+  "rough": "M_CeramicCream_rough.webp",
+  "size": 512
+ },
+ "M_CeramicGlaze": {
+  "albedo": "M_CeramicGlaze_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_CeramicGlaze_normal.webp",
+  "normalScale": 0.26,
+  "rough": "M_CeramicGlaze_rough.webp",
+  "size": 512
+ },
+ "M_Chrome": {
+  "albedo": "M_Chrome_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_Chrome_normal.webp",
+  "normalScale": 0.16,
+  "rough": "M_Chrome_rough.webp",
+  "size": 512
+ },
+ "M_Concrete": {
+  "albedo": "M_Concrete_albedo.webp",
+  "meters": 2.4,
+  "normal": "M_Concrete_normal.webp",
+  "normalScale": 0.75,
+  "rough": "M_Concrete_rough.webp",
+  "size": 1024
+ },
+ "M_DarkWall": {
+  "albedo": "M_DarkWall_albedo.webp",
+  "meters": 2.0,
+  "normal": "M_DarkWall_normal.webp",
+  "normalScale": 0.65,
+  "rough": "M_DarkWall_rough.webp",
+  "size": 1024
+ },
+ "M_FireRed": {
+  "albedo": "M_FireRed_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_FireRed_normal.webp",
+  "normalScale": 0.24,
+  "rough": "M_FireRed_rough.webp",
+  "size": 512
+ },
+ "M_Flower": {
+  "albedo": "M_Flower_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_Flower_normal.webp",
+  "normalScale": 0.45,
+  "rough": "M_Flower_rough.webp",
+  "size": 512
+ },
+ "M_Gold": {
+  "albedo": "M_Gold_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Gold_normal.webp",
+  "normalScale": 0.42,
+  "rough": "M_Gold_rough.webp",
+  "size": 1024
+ },
+ "M_Grout": {
+  "albedo": "M_Grout_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Grout_normal.webp",
+  "normalScale": 0.95,
+  "rough": "M_Grout_rough.webp",
+  "size": 512
+ },
+ "M_GroutWood": {
+  "albedo": "M_GroutWood_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_GroutWood_normal.webp",
+  "normalScale": 0.8,
+  "rough": "M_GroutWood_rough.webp",
+  "size": 512
+ },
+ "M_Leaf": {
+  "albedo": "M_Leaf_albedo.webp",
+  "meters": 0.45,
+  "normal": "M_Leaf_normal.webp",
+  "normalScale": 0.68,
+  "rough": "M_Leaf_rough.webp",
+  "size": 512
+ },
+ "M_Leaf2": {
+  "albedo": "M_Leaf2_albedo.webp",
+  "meters": 0.45,
+  "normal": "M_Leaf2_normal.webp",
+  "normalScale": 0.65,
+  "rough": "M_Leaf2_rough.webp",
+  "size": 512
+ },
+ "M_Leather": {
+  "albedo": "M_Leather_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_Leather_normal.webp",
+  "normalScale": 0.82,
+  "rough": "M_Leather_rough.webp",
+  "size": 512
+ },
+ "M_Marble": {
+  "albedo": "M_Marble_albedo.webp",
+  "meters": 2.2,
+  "normal": "M_Marble_normal.webp",
+  "normalScale": 0.28,
+  "rough": "M_Marble_rough.webp",
+  "size": 1024
+ },
+ "M_MarbleVein": {
+  "albedo": "M_MarbleVein_albedo.webp",
+  "meters": 1.8,
+  "normal": "M_MarbleVein_normal.webp",
+  "normalScale": 0.28,
+  "rough": "M_MarbleVein_rough.webp",
+  "size": 1024
+ },
+ "M_Metal": {
+  "albedo": "M_Metal_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Metal_normal.webp",
+  "normalScale": 0.45,
+  "rough": "M_Metal_rough.webp",
+  "size": 512
+ },
+ "M_Molding": {
+  "albedo": "M_Molding_albedo.webp",
+  "meters": 1.6,
+  "normal": "M_Molding_normal.webp",
+  "normalScale": 0.55,
+  "rough": "M_Molding_rough.webp",
+  "size": 1024
+ },
+ "M_MonsteraLeaf": {
+  "albedo": "M_MonsteraLeaf_albedo.webp",
+  "meters": 0.45,
+  "normal": "M_MonsteraLeaf_normal.webp",
+  "normalScale": 0.68,
+  "rough": "M_MonsteraLeaf_rough.webp",
+  "size": 512
+ },
+ "M_Parquet": {
+  "albedo": "M_Parquet_albedo.webp",
+  "meters": 1.8,
+  "normal": "M_Parquet_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_Parquet_rough.webp",
+  "size": 1024
+ },
+ "M_Paving": {
+  "albedo": "M_Paving_albedo.webp",
+  "meters": 2.4,
+  "normal": "M_Paving_normal.webp",
+  "normalScale": 1.1,
+  "rough": "M_Paving_rough.webp",
+  "size": 1024
+ },
+ "M_Plaster": {
+  "albedo": "M_Plaster_albedo.webp",
+  "meters": 2.0,
+  "normal": "M_Plaster_normal.webp",
+  "normalScale": 0.72,
+  "rough": "M_Plaster_rough.webp",
+  "size": 1024
+ },
+ "M_Porcelain": {
+  "albedo": "M_Porcelain_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_Porcelain_normal.webp",
+  "normalScale": 0.14,
+  "rough": "M_Porcelain_rough.webp",
+  "size": 512
+ },
+ "M_Rayon": {
+  "albedo": "M_Rayon_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Rayon_normal.webp",
+  "normalScale": 0.4,
+  "rough": "M_Rayon_rough.webp",
+  "size": 512
+ },
+ "M_RedWall": {
+  "albedo": "M_RedWall_albedo.webp",
+  "meters": 1.6,
+  "normal": "M_RedWall_normal.webp",
+  "normalScale": 0.62,
+  "rough": "M_RedWall_rough.webp",
+  "size": 1024
+ },
+ "M_Rubber": {
+  "albedo": "M_Rubber_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_Rubber_normal.webp",
+  "normalScale": 0.65,
+  "rough": "M_Rubber_rough.webp",
+  "size": 512
+ },
+ "M_Shade": {
+  "albedo": "M_Shade_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_Shade_normal.webp",
+  "normalScale": 0.35,
+  "rough": "M_Shade_rough.webp",
+  "size": 512
+ },
+ "M_ShopWall": {
+  "albedo": "M_ShopWall_albedo.webp",
+  "meters": 2.0,
+  "normal": "M_ShopWall_normal.webp",
+  "normalScale": 0.65,
+  "rough": "M_ShopWall_rough.webp",
+  "size": 1024
+ },
+ "M_Soil": {
+  "albedo": "M_Soil_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_Soil_normal.webp",
+  "normalScale": 1.15,
+  "rough": "M_Soil_rough.webp",
+  "size": 512
+ },
+ "M_Statue": {
+  "albedo": "M_Statue_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_Statue_normal.webp",
+  "normalScale": 0.45,
+  "rough": "M_Statue_rough.webp",
+  "size": 512
+ },
+ "M_Stone": {
+  "albedo": "M_Stone_albedo.webp",
+  "meters": 2.4,
+  "normal": "M_Stone_normal.webp",
+  "normalScale": 1.05,
+  "rough": "M_Stone_rough.webp",
+  "size": 1024
+ },
+ "M_Terracotta": {
+  "albedo": "M_Terracotta_albedo.webp",
+  "meters": 0.8,
+  "normal": "M_Terracotta_normal.webp",
+  "normalScale": 0.95,
+  "rough": "M_Terracotta_rough.webp",
+  "size": 512
+ },
+ "M_TicketPaper": {
+  "albedo": "M_TicketPaper_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_TicketPaper_normal.webp",
+  "normalScale": 0.35,
+  "rough": "M_TicketPaper_rough.webp",
+  "size": 512
+ },
+ "M_Tile": {
+  "albedo": "M_Tile_albedo.webp",
+  "meters": 0.9,
+  "normal": "M_Tile_normal.webp",
+  "normalScale": 0.32,
+  "rough": "M_Tile_rough.webp",
+  "size": 512
+ },
+ "M_TileAccent": {
+  "albedo": "M_TileAccent_albedo.webp",
+  "meters": 0.9,
+  "normal": "M_TileAccent_normal.webp",
+  "normalScale": 0.35,
+  "rough": "M_TileAccent_rough.webp",
+  "size": 512
+ },
+ "M_TileFloor": {
+  "albedo": "M_TileFloor_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_TileFloor_normal.webp",
+  "normalScale": 0.45,
+  "rough": "M_TileFloor_rough.webp",
+  "size": 512
+ },
+ "M_TileFloorDark": {
+  "albedo": "M_TileFloorDark_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_TileFloorDark_normal.webp",
+  "normalScale": 0.45,
+  "rough": "M_TileFloorDark_rough.webp",
+  "size": 512
+ },
+ "M_ToiletPaper": {
+  "albedo": "M_ToiletPaper_albedo.webp",
+  "meters": 0.35,
+  "normal": "M_ToiletPaper_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_ToiletPaper_rough.webp",
+  "size": 512
+ },
+ "M_TrailingLeaf": {
+  "albedo": "M_TrailingLeaf_albedo.webp",
+  "meters": 0.45,
+  "normal": "M_TrailingLeaf_normal.webp",
+  "normalScale": 0.65,
+  "rough": "M_TrailingLeaf_rough.webp",
+  "size": 512
+ },
+ "M_Velvet": {
+  "albedo": "M_Velvet_albedo.webp",
+  "meters": 0.5,
+  "normal": "M_Velvet_normal.webp",
+  "normalScale": 0.68,
+  "rough": "M_Velvet_rough.webp",
+  "size": 512
+ },
+ "M_WoodDark": {
+  "albedo": "M_WoodDark_albedo.webp",
+  "meters": 1.6,
+  "normal": "M_WoodDark_normal.webp",
+  "normalScale": 0.55,
+  "rough": "M_WoodDark_rough.webp",
+  "size": 1024
+ },
+ "M_WoodFloor": {
+  "albedo": "M_WoodFloor_albedo.webp",
+  "meters": 1.8,
+  "normal": "M_WoodFloor_normal.webp",
+  "normalScale": 0.58,
+  "rough": "M_WoodFloor_rough.webp",
+  "size": 1024
+ },
+ "M_WoodLight": {
+  "albedo": "M_WoodLight_albedo.webp",
+  "meters": 1.6,
+  "normal": "M_WoodLight_normal.webp",
+  "normalScale": 0.55,
+  "rough": "M_WoodLight_rough.webp",
+  "size": 1024
+ },
+ "M_YellowSign": {
+  "albedo": "M_YellowSign_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_YellowSign_normal.webp",
+  "normalScale": 0.32,
+  "rough": "M_YellowSign_rough.webp",
+  "size": 512
+ }
+}

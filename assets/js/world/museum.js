@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { applyBakedAO, applyPBR, applyWear, buildTextureSet, withRelief } from "../core/textures.js";
+import { applyBakedAO, applyBakedPBR, applyPBR, applyWear, buildTextureSet, withRelief } from "../core/textures.js";
 
 const MODEL = "assets/models/musee.glb";
 const PLAN = "assets/models/musee.json";
@@ -16,56 +16,87 @@ export const DYN_PREFIXES = ["CANVAS_", "CARTEL_", "PANEL_", "SIGN_", "PLAQUE_",
 function materialLibrary(tex) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
   return {
-    M_Stone: std({ map: tex.stone, roughness: 0.86 }),
-    // sols vernis : couche de vernis (clearcoat) pour des reflets nets de la salle (env map par salle)
-    M_Marble: new THREE.MeshPhysicalMaterial({ map: tex.marble, roughness: 0.18, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 1.1 }),
-    M_Plaster: std({ map: tex.plaster, roughness: 0.92 }),
-    M_Molding: std({ color: "#FAF5EC", roughness: 0.62 }),
-    M_RedWall: std({ map: tex.damask, roughness: 0.88 }),
-    M_Parquet: new THREE.MeshPhysicalMaterial({ map: tex.parquet, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.14, envMapIntensity: 1 }),
+    M_Stone: std({ map: tex.stone, roughness: 0.84 }),
+    M_Paving: std({ map: tex.stone, roughness: 0.86 }),
+    // sols vernis : clearcoat pour reflets + vertexColors pour les micro-variations TileVar par dalle/lame
+    M_Marble: new THREE.MeshPhysicalMaterial({ map: tex.marble, roughness: 0.2, clearcoat: 0.48, clearcoatRoughness: 0.08, envMapIntensity: 1.05, vertexColors: true }),
+    M_Plaster: std({ map: tex.plaster, roughness: 0.88 }),
+    M_Molding: std({ color: "#F5EEE1", roughness: 0.62 }),
+    M_RedWall: std({ map: tex.damask, roughness: 0.84 }),
+    M_Parquet: new THREE.MeshPhysicalMaterial({ map: tex.parquet, roughness: 0.38, clearcoat: 0.28, clearcoatRoughness: 0.16, envMapIntensity: 0.9, vertexColors: true }),
     M_Gold: std({ color: "#C9A24B", metalness: 1, roughness: 0.3, envMapIntensity: 1.4 }),
-    M_WoodDark: std({ map: tex.woodDark, roughness: 0.48 }),
-    M_WoodLight: std({ map: tex.woodLight, roughness: 0.55 }),
-    M_Leather: std({ color: "#3E2628", roughness: 0.5 }),
-    M_DarkWall: std({ map: tex.darkWall, roughness: 0.92 }),
-    M_Concrete: std({ map: tex.concrete, roughness: 0.5, envMapIntensity: 0.6 }),
-    M_Plinth: std({ color: "#FFFDF8", roughness: 0.72 }),
+    M_WoodDark: new THREE.MeshPhysicalMaterial({ map: tex.woodDark, roughness: 0.44, clearcoat: 0.16, clearcoatRoughness: 0.2 }),
+    M_WoodLight: new THREE.MeshPhysicalMaterial({ map: tex.woodLight, roughness: 0.48, clearcoat: 0.18, clearcoatRoughness: 0.2 }),
+    M_Leather: std({ color: "#452629", roughness: 0.5 }),
+    M_DarkWall: std({ map: tex.darkWall, roughness: 0.86 }),
+    M_Concrete: std({ map: tex.concrete, roughness: 0.5, envMapIntensity: 0.6, vertexColors: true }),
+    M_Plinth: std({ color: "#FFFDF8", roughness: 0.68 }),
+    M_Grout: std({ color: "#665C52", roughness: 0.92 }),
+    M_GroutWood: std({ color: "#281910", roughness: 0.9 }),
     M_Glass: new THREE.MeshPhysicalMaterial({
-      color: "#FFFFFF", roughness: 0.03, metalness: 0, ior: 1.5, transparent: true, opacity: 0.16,
+      color: "#EBF4FA", roughness: 0.04, metalness: 0, ior: 1.5, transparent: true, opacity: 0.18,
       envMapIntensity: 1.4, specularIntensity: 1, depthWrite: false, side: THREE.DoubleSide,
     }),
-    M_Rayon: std({ color: "#6F9A76", roughness: 0.5, emissive: "#6F9A76", emissiveIntensity: 0.35 }),
-    M_ShopWall: std({ map: tex.shopWall, roughness: 0.9 }),
-    M_WoodFloor: new THREE.MeshPhysicalMaterial({ map: tex.planks, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.2 }),
-    M_Tile: std({ map: tex.tile, roughness: 0.22 }),
-    M_TileFloor: std({ map: tex.tileFloor, roughness: 0.4 }),
+    M_SkylightGlass: new THREE.MeshPhysicalMaterial({
+      color: "#F3F8FC", roughness: 0.06, metalness: 0, ior: 1.5, transparent: true, opacity: 0.14,
+      envMapIntensity: 1.2, specularIntensity: 1, depthWrite: false, side: THREE.DoubleSide,
+    }),
+    M_FrostedGlass: new THREE.MeshPhysicalMaterial({
+      color: "#DFE8EC", roughness: 0.38, metalness: 0, ior: 1.5, transparent: true, opacity: 0.58,
+      envMapIntensity: 1.0, depthWrite: false, side: THREE.DoubleSide,
+    }),
+    M_Water: new THREE.MeshPhysicalMaterial({
+      color: "#D8EEF5", roughness: 0.02, metalness: 0, ior: 1.33, transparent: true, opacity: 0.3,
+      clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, depthWrite: false,
+    }),
+    M_SoapAmber: new THREE.MeshPhysicalMaterial({
+      color: "#9C5216", roughness: 0.14, metalness: 0, transparent: true, opacity: 0.78,
+      clearcoat: 0.7, clearcoatRoughness: 0.08,
+    }),
+    M_Rayon: std({ color: "#6F9A76", roughness: 0.45, emissive: "#6F9A76", emissiveIntensity: 0.35 }),
+    M_ShopWall: std({ map: tex.shopWall, roughness: 0.86 }),
+    M_WoodFloor: new THREE.MeshPhysicalMaterial({ map: tex.planks, roughness: 0.42, clearcoat: 0.24, clearcoatRoughness: 0.18, vertexColors: true }),
+    M_Tile: new THREE.MeshPhysicalMaterial({ map: tex.tile, roughness: 0.22, clearcoat: 0.65, clearcoatRoughness: 0.08, vertexColors: true }),
+    M_TileAccent: new THREE.MeshPhysicalMaterial({ color: "#DFD3C0", roughness: 0.24, clearcoat: 0.58, clearcoatRoughness: 0.08, vertexColors: true }),
+    M_TileFloor: new THREE.MeshPhysicalMaterial({ map: tex.tileFloor, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.14, vertexColors: true }),
+    M_TileFloorDark: new THREE.MeshPhysicalMaterial({ color: "#C0AA92", roughness: 0.36, clearcoat: 0.35, clearcoatRoughness: 0.14, vertexColors: true }),
     // ciel des verrières et fenêtres : remplacé par le shader du cycle solaire (daylight.js)
     M_Sky: new THREE.MeshBasicMaterial({ color: "#FFFCF4", toneMapped: false }),
     M_Window: new THREE.MeshBasicMaterial({ color: "#FFFCF4", toneMapped: false, side: THREE.DoubleSide }),
     // ampoules et abat-jour : leur émission suit l'allumage de nuit (lighting.js)
-    M_Bulb: std({ color: "#FFE2B8", emissive: "#FFD08A", emissiveIntensity: 1, roughness: 0.4 }),
-    M_Shade: std({ color: "#FAF5EC", emissive: "#FFC98A", emissiveIntensity: 0.3, roughness: 0.85, side: THREE.DoubleSide }),
-    M_Leaf: std({ color: "#4E6E55", roughness: 0.55, side: THREE.DoubleSide }),
-    M_Leaf2: std({ color: "#6F9A76", roughness: 0.55, side: THREE.DoubleSide }),
-    M_Terracotta: std({ color: "#A4574C", roughness: 0.78 }),
+    M_Bulb: std({ color: "#FFE2B8", emissive: "#FFD08A", emissiveIntensity: 1, roughness: 0.3 }),
+    M_Shade: std({ color: "#FAF5EC", emissive: "#FFC98A", emissiveIntensity: 0.3, roughness: 0.8, side: THREE.DoubleSide }),
+    M_MonsteraLeaf: new THREE.MeshPhysicalMaterial({ color: "#2E5D38", roughness: 0.42, clearcoat: 0.18, clearcoatRoughness: 0.24, side: THREE.DoubleSide }),
+    M_Leaf: new THREE.MeshPhysicalMaterial({ color: "#46704D", roughness: 0.46, clearcoat: 0.18, clearcoatRoughness: 0.24, side: THREE.DoubleSide }),
+    M_Leaf2: new THREE.MeshPhysicalMaterial({ color: "#649468", roughness: 0.46, clearcoat: 0.18, clearcoatRoughness: 0.24, side: THREE.DoubleSide }),
+    M_TrailingLeaf: new THREE.MeshPhysicalMaterial({ color: "#528554", roughness: 0.44, clearcoat: 0.18, clearcoatRoughness: 0.24, side: THREE.DoubleSide }),
+    M_Terracotta: std({ color: "#A95743", roughness: 0.82 }),
+    M_CeramicGlaze: new THREE.MeshPhysicalMaterial({ color: "#5B7D72", roughness: 0.24, clearcoat: 0.65, clearcoatRoughness: 0.08 }),
+    M_CeramicCream: new THREE.MeshPhysicalMaterial({ color: "#EFE6D7", roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.08 }),
     M_Statue: new THREE.MeshPhysicalMaterial({ color: "#F3EBDD", roughness: 0.36, sheen: 0.4, sheenColor: "#FFF4E2", sheenRoughness: 0.6 }),
-    M_MarbleVein: std({ map: tex.marbleVein, roughness: 0.22, envMapIntensity: 1.1 }),
-    M_Soil: std({ color: "#2B1B17", roughness: 1 }),
-    M_Metal: std({ color: "#2B1B17", metalness: 0.8, roughness: 0.42 }),
-    M_Velvet: std({ color: "#6B1E2E", roughness: 0.95 }),
+    M_MarbleVein: new THREE.MeshPhysicalMaterial({ map: tex.marbleVein, roughness: 0.24, clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 1.05 }),
+    M_Soil: std({ color: "#2F1E16", roughness: 0.94 }),
+    M_Metal: std({ color: "#2B221F", metalness: 0.9, roughness: 0.4, envMapIntensity: 1.2 }),
+    M_Chrome: std({ color: "#DCE2E8", metalness: 1, roughness: 0.12, envMapIntensity: 1.8 }),
+    M_Velvet: std({ color: "#6E1E2F", roughness: 0.9 }),
+    M_YellowSign: std({ color: "#E6B61C", roughness: 0.42 }),
+    M_FireRed: new THREE.MeshPhysicalMaterial({ color: "#B8231D", roughness: 0.3, clearcoat: 0.45, clearcoatRoughness: 0.12 }),
+    M_Rubber: std({ color: "#201D1C", roughness: 0.78 }),
+    M_ToiletPaper: std({ color: "#F7F4ED", roughness: 0.88 }),
+    M_Brochure: std({ color: "#F7EFE2", roughness: 0.66 }),
     M_BookA: std({ color: "#6B1E2E", roughness: 0.7 }),
-    M_BookB: std({ color: "#C9A24B", roughness: 0.6 }),
-    M_BookC: std({ color: "#6F9A76", roughness: 0.7 }),
-    M_BookD: std({ color: "#C98A3E", roughness: 0.7 }),
-    M_BookE: std({ color: "#A4574C", roughness: 0.7 }),
-    M_BookF: std({ color: "#7A6A62", roughness: 0.7 }),
+    M_BookB: std({ color: "#C9A24B", roughness: 0.65 }),
+    M_BookC: std({ color: "#5E8766", roughness: 0.7 }),
+    M_BookD: std({ color: "#C4833A", roughness: 0.7 }),
+    M_BookE: std({ color: "#A15247", roughness: 0.7 }),
+    M_BookF: std({ color: "#6D5F57", roughness: 0.7 }),
     // miroirs des toilettes : métal poli, ils renvoient la sonde d'environnement de la salle
-    M_Mirror: std({ color: "#EEEAE2", metalness: 1, roughness: 0.04, envMapIntensity: 2.2 }),
-    M_Porcelain: new THREE.MeshPhysicalMaterial({ color: "#FBF8F2", roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.06 }),
+    M_Mirror: std({ color: "#EEEAE2", metalness: 1, roughness: 0.03, envMapIntensity: 2.2 }),
+    M_Porcelain: new THREE.MeshPhysicalMaterial({ color: "#FAF7F0", roughness: 0.14, clearcoat: 0.85, clearcoatRoughness: 0.06 }),
     M_Lacquer: new THREE.MeshPhysicalMaterial({ color: "#3A0F18", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }),
-    M_TicketPaper: std({ color: "#F4E9D4", roughness: 0.88 }),
-    M_Bronze: std({ color: "#5A3E26", metalness: 1, roughness: 0.4, envMapIntensity: 1.2 }),
-    M_Flower: std({ color: "#E9B7A8", roughness: 0.7 }),
+    M_TicketPaper: std({ color: "#F4E8D2", roughness: 0.84 }),
+    M_Bronze: std({ color: "#5A3E26", metalness: 1, roughness: 0.38, envMapIntensity: 1.2 }),
+    M_Flower: std({ color: "#E6B0A0", roughness: 0.65 }),
   };
 }
 
@@ -81,11 +112,10 @@ export async function loadMuseum(plan, onProgress) {
   });
   const root = gltf.scene;
   const mats = materialLibrary(buildTextureSet());
-  await applyPBR(mats);
+  const bakedOk = await applyBakedPBR(mats);
+  if (!bakedOk) await applyPBR(mats);
   withRelief(mats);
   applyWear(mats);
-  // dallage du parvis : même pierre, mais sans carte d'AO (il n'est pas cuit)
-  mats.M_Paving = mats.M_Stone.clone();
   for (const [k, m] of Object.entries(mats)) m.name = k;
   const dyn = new Map();
   root.traverse((o) => {
@@ -101,11 +131,17 @@ export async function loadMuseum(plan, onProgress) {
     if (mats[name]) o.material = mats[name];
     o.matrixAutoUpdate = false;
     o.updateMatrix();
-    const glass = name === "M_Glass" || name === "M_Sky" || name === "M_Window" || name === "M_Bulb";
+    const glass = name === "M_Glass" || name === "M_SkylightGlass" || name === "M_FrostedGlass"
+      || name === "M_Water" || name === "M_Sky" || name === "M_Window" || name === "M_Bulb";
     o.castShadow = !glass;
     o.receiveShadow = !glass;
   });
   await applyBakedAO(mats, root);
+  if (mats.M_Mirror) {
+    mats.M_Mirror.aoMap = null;
+    mats.M_Mirror.envMapIntensity = 2.6;
+    mats.M_Mirror.needsUpdate = true;
+  }
   // battants des portes d'entrée : pivotent autour de leurs gonds pendant la cinématique d'arrivée
   const doors = ["DOOR_L", "DOOR_R"].map((n) => root.getObjectByName(n)).filter(Boolean);
   for (const d of doors) {
@@ -182,8 +218,11 @@ async function loadTitle(mats) {
   try {
     const g = await new GLTFLoader().loadAsync("assets/models/titre.glb");
     const mat = mats.M_Gold.clone();
+    mat.map = null;
     mat.aoMap = null;
     mat.normalMap = null;
+    mat.roughnessMap = null;
+    mat.color.set("#C9A24B");
     mat.roughness = 0.32;
     mat.envMapIntensity = 1.6;
     // or lumineux : le titre se lit contre le ciel, de jour comme de nuit
