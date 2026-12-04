@@ -260,8 +260,9 @@ export function createLighting(renderer, scene, plan, { quality, materials }) {
       sp.scale.setScalar(u.size * (0.8 + 0.3 * u.lit));
     }
     const avg = fixtureHalos.length ? litSum / fixtureHalos.length : nightLit;
-    if (materials?.M_Bulb) materials.M_Bulb.emissiveIntensity = 0.35 + 2.6 * avg;
+    if (materials?.M_Bulb) materials.M_Bulb.emissiveIntensity = 0.45 + 2.6 * avg;
     if (materials?.M_Shade) materials.M_Shade.emissiveIntensity = 0.08 + 0.8 * avg;
+    if (materials?.M_LampGlass) materials.M_LampGlass.emissiveIntensity = 0.75 + 2.2 * avg;
     beamMat.uniforms.uStrength.value = 0.07 + 0.08 * nightLit;
     for (const h of headHalos) h.material.opacity = 0.45 + 0.5 * nightLit;
     dustMat.uniforms.uTime.value = time;

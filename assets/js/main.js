@@ -94,7 +94,7 @@ async function boot() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#1E1512");
-  const camera = new THREE.PerspectiveCamera(coarse ? 72 : 68, innerWidth / innerHeight, 0.05, 140);
+  const camera = new THREE.PerspectiveCamera(coarse ? 72 : 68, innerWidth / innerHeight, 0.05, 190);
   camera.rotation.order = "YXZ";
 
   /* Chargement ------------------------------------------------------------ */

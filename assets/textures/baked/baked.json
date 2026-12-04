@@ -1,4 +1,28 @@
 {
+ "M_BannerCream": {
+  "albedo": "M_BannerCream_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_BannerCream_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_BannerCream_rough.webp",
+  "size": 256
+ },
+ "M_BannerFabric": {
+  "albedo": "M_BannerFabric_albedo.webp",
+  "meters": 0.6,
+  "normal": "M_BannerFabric_normal.webp",
+  "normalScale": 0.62,
+  "rough": "M_BannerFabric_rough.webp",
+  "size": 256
+ },
+ "M_Bark": {
+  "albedo": "M_Bark_albedo.webp",
+  "meters": 1.0,
+  "normal": "M_Bark_normal.webp",
+  "normalScale": 1.1,
+  "rough": "M_Bark_rough.webp",
+  "size": 512
+ },
  "M_BookA": {
   "albedo": "M_BookA_albedo.webp",
   "meters": 0.5,
@@ -63,6 +87,30 @@
   "rough": "M_Bronze_rough.webp",
   "size": 512
  },
+ "M_CanopyDeep": {
+  "albedo": "M_CanopyDeep_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_CanopyDeep_normal.webp",
+  "normalScale": 0.72,
+  "rough": "M_CanopyDeep_rough.webp",
+  "size": 512
+ },
+ "M_CanopyGold": {
+  "albedo": "M_CanopyGold_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_CanopyGold_normal.webp",
+  "normalScale": 0.72,
+  "rough": "M_CanopyGold_rough.webp",
+  "size": 512
+ },
+ "M_CanopyWarm": {
+  "albedo": "M_CanopyWarm_albedo.webp",
+  "meters": 1.2,
+  "normal": "M_CanopyWarm_normal.webp",
+  "normalScale": 0.72,
+  "rough": "M_CanopyWarm_rough.webp",
+  "size": 512
+ },
  "M_CeramicCream": {
   "albedo": "M_CeramicCream_albedo.webp",
   "meters": 0.6,
@@ -103,6 +151,22 @@
   "rough": "M_DarkWall_rough.webp",
   "size": 1024
  },
+ "M_FacadePlaster": {
+  "albedo": "M_FacadePlaster_albedo.webp",
+  "meters": 2.4,
+  "normal": "M_FacadePlaster_normal.webp",
+  "normalScale": 0.72,
+  "rough": "M_FacadePlaster_rough.webp",
+  "size": 512
+ },
+ "M_FacadeStoneBase": {
+  "albedo": "M_FacadeStoneBase_albedo.webp",
+  "meters": 2.2,
+  "normal": "M_FacadeStoneBase_normal.webp",
+  "normalScale": 0.95,
+  "rough": "M_FacadeStoneBase_rough.webp",
+  "size": 512
+ },
  "M_FireRed": {
   "albedo": "M_FireRed_albedo.webp",
   "meters": 0.6,
@@ -119,6 +183,30 @@
   "rough": "M_Flower_rough.webp",
   "size": 512
  },
+ "M_FlowerCream": {
+  "albedo": "M_FlowerCream_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_FlowerCream_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_FlowerCream_rough.webp",
+  "size": 256
+ },
+ "M_FlowerGold": {
+  "albedo": "M_FlowerGold_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_FlowerGold_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_FlowerGold_rough.webp",
+  "size": 256
+ },
+ "M_FlowerWarm": {
+  "albedo": "M_FlowerWarm_albedo.webp",
+  "meters": 0.4,
+  "normal": "M_FlowerWarm_normal.webp",
+  "normalScale": 0.48,
+  "rough": "M_FlowerWarm_rough.webp",
+  "size": 256
+ },
  "M_Gold": {
   "albedo": "M_Gold_albedo.webp",
   "meters": 0.8,
@@ -126,6 +214,22 @@
   "normalScale": 0.42,
   "rough": "M_Gold_rough.webp",
   "size": 1024
+ },
+ "M_Grass": {
+  "albedo": "M_Grass_albedo.webp",
+  "meters": 3.2,
+  "normal": "M_Grass_normal.webp",
+  "normalScale": 0.85,
+  "rough": "M_Grass_rough.webp",
+  "size": 512
+ },
+ "M_Gravel": {
+  "albedo": "M_Gravel_albedo.webp",
+  "meters": 1.4,
+  "normal": "M_Gravel_normal.webp",
+  "normalScale": 1.05,
+  "rough": "M_Gravel_rough.webp",
+  "size": 512
  },
  "M_Grout": {
   "albedo": "M_Grout_albedo.webp",
@@ -141,6 +245,22 @@
   "normal": "M_GroutWood_normal.webp",
   "normalScale": 0.8,
   "rough": "M_GroutWood_rough.webp",
+  "size": 512
+ },
+ "M_Hedge": {
+  "albedo": "M_Hedge_albedo.webp",
+  "meters": 1.0,
+  "normal": "M_Hedge_normal.webp",
+  "normalScale": 0.78,
+  "rough": "M_Hedge_rough.webp",
+  "size": 512
+ },
+ "M_HillGrass": {
+  "albedo": "M_HillGrass_albedo.webp",
+  "meters": 4.5,
+  "normal": "M_HillGrass_normal.webp",
+  "normalScale": 0.7,
+  "rough": "M_HillGrass_rough.webp",
   "size": 512
  },
  "M_Leaf": {
@@ -254,6 +374,22 @@
   "normalScale": 0.62,
   "rough": "M_RedWall_rough.webp",
   "size": 1024
+ },
+ "M_RoofSlate": {
+  "albedo": "M_RoofSlate_albedo.webp",
+  "meters": 2.0,
+  "normal": "M_RoofSlate_normal.webp",
+  "normalScale": 0.8,
+  "rough": "M_RoofSlate_rough.webp",
+  "size": 512
+ },
+ "M_RoofZinc": {
+  "albedo": "M_RoofZinc_albedo.webp",
+  "meters": 1.8,
+  "normal": "M_RoofZinc_normal.webp",
+  "normalScale": 0.42,
+  "rough": "M_RoofZinc_rough.webp",
+  "size": 512
  },
  "M_Rubber": {
   "albedo": "M_Rubber_albedo.webp",

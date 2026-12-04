@@ -17,7 +17,7 @@ function materialLibrary(tex) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
   return {
     M_Stone: std({ map: tex.stone, roughness: 0.84 }),
-    M_Paving: std({ map: tex.stone, roughness: 0.86 }),
+    M_Paving: std({ map: tex.stone, roughness: 0.82, vertexColors: true }),
     // sols vernis : clearcoat pour reflets + vertexColors pour les micro-variations TileVar par dalle/lame
     M_Marble: new THREE.MeshPhysicalMaterial({ map: tex.marble, roughness: 0.2, clearcoat: 0.48, clearcoatRoughness: 0.08, envMapIntensity: 1.05, vertexColors: true }),
     M_Plaster: std({ map: tex.plaster, roughness: 0.88 }),
@@ -97,6 +97,25 @@ function materialLibrary(tex) {
     M_TicketPaper: std({ color: "#F4E8D2", roughness: 0.84 }),
     M_Bronze: std({ color: "#5A3E26", metalness: 1, roughness: 0.38, envMapIntensity: 1.2 }),
     M_Flower: std({ color: "#E6B0A0", roughness: 0.65 }),
+    // Extérieur & Parc paysager (00_Exterieur_Environnement)
+    M_FacadePlaster: std({ color: "#DECBB0", roughness: 0.84 }),
+    M_FacadeStoneBase: std({ color: "#B8A58C", roughness: 0.84 }),
+    M_RoofSlate: std({ color: "#3C424A", roughness: 0.62, metalness: 0.1 }),
+    M_RoofZinc: std({ color: "#686C6E", roughness: 0.40, metalness: 0.85, envMapIntensity: 1.1 }),
+    M_Grass: std({ color: "#5B7A47", roughness: 0.88 }),
+    M_HillGrass: std({ color: "#6B8554", roughness: 0.90 }),
+    M_Gravel: std({ color: "#D0C2AA", roughness: 0.92 }),
+    M_Bark: std({ color: "#4E3829", roughness: 0.90 }),
+    M_CanopyWarm: std({ color: "#5E8244", roughness: 0.72 }),
+    M_CanopyDeep: std({ color: "#365637", roughness: 0.74 }),
+    M_CanopyGold: std({ color: "#BD7934", roughness: 0.68 }),
+    M_Hedge: std({ color: "#3F643B", roughness: 0.76 }),
+    M_FlowerWarm: std({ color: "#C85A46", roughness: 0.62 }),
+    M_FlowerGold: std({ color: "#E0A042", roughness: 0.60 }),
+    M_FlowerCream: std({ color: "#F4E9D6", roughness: 0.64 }),
+    M_LampGlass: std({ color: "#FFE8BA", emissive: "#FFD082", emissiveIntensity: 1.35, roughness: 0.25 }),
+    M_BannerFabric: std({ color: "#6B1E2E", roughness: 0.84 }),
+    M_BannerCream: std({ color: "#F4EBD8", roughness: 0.80 }),
   };
 }
 
@@ -132,7 +151,7 @@ export async function loadMuseum(plan, onProgress) {
     o.matrixAutoUpdate = false;
     o.updateMatrix();
     const glass = name === "M_Glass" || name === "M_SkylightGlass" || name === "M_FrostedGlass"
-      || name === "M_Water" || name === "M_Sky" || name === "M_Window" || name === "M_Bulb";
+      || name === "M_Water" || name === "M_Sky" || name === "M_Window" || name === "M_Bulb" || name === "M_LampGlass";
     o.castShadow = !glass;
     o.receiveShadow = !glass;
   });
