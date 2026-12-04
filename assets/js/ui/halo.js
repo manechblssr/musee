@@ -1,55 +1,62 @@
 /**
- * Affordance de survol : halo doré autour de l'objet désigné et étiquette d'action
- * (verbe explicite + précision : titre, technologies). Dessiné en HTML par-dessus la scène,
- * à partir de la boîte englobante projetée : aucun passe de rendu supplémentaire.
- * Les grandes surfaces (accrochage du Salon, plan du Hall) n'ont pas de cadre :
- * l'étiquette suit le point visé.
+ * Pilule contextuelle de survol : discrète, lisible sur tous les fonds.
+ * En vue verrouillée (FPS), elle se place calmement juste sous le réticule central.
+ * En curseur libre, elle accompagne le point visé sans jamais déborder de l'écran.
  */
 import * as THREE from "three";
 import { L } from "../core/i18n.js";
 import { exhibitById } from "../data/collection.js";
+import { rooms } from "../data/rooms.js";
 
-const LOOSE = new Set(["salon", "map"]);
-const box = new THREE.Box3();
 const v = new THREE.Vector3();
-const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+function describe(item, fallbackLabel) {
+  if (item.kind === "exhibit") {
+    const ex = exhibitById(item.id);
+    if (ex) return { name: ex.title, verb: L("Examiner", "Examine") };
+    return { name: "", verb: L("Examiner", "Examine") };
+  }
+  if (item.kind === "salon") {
+    // fallbackLabel vaut « Examiner « Titre » »
+    const m = /[«“](.+)[»”]/.exec(fallbackLabel ?? "");
+    return { name: m ? m[1] : "", verb: L("Examiner", "Examine") };
+  }
+  if (item.kind === "teleport" || item.kind === "walkto") {
+    const r = rooms[item.id];
+    return { name: r ? r.name : "", verb: item.kind === "walkto" ? L("S'y rendre", "Walk there") : L("Entrer", "Enter") };
+  }
+  if (item.kind === "contact") return { name: L("Billet d'entrée", "Admission ticket"), verb: L("Écrire", "Write") };
+  if (item.kind === "guestbook") return { name: L("Livre d'or", "Guestbook"), verb: L("Signer", "Sign") };
+  if (item.kind === "cycle") return { name: L("Cycle solaire", "Daylight cycle"), verb: L("Changer", "Switch") };
+  if (item.kind === "guide") return { name: L("Guide de visite", "Visitor guide"), verb: L("Ouvrir", "Open") };
+  if (item.kind === "read") return { name: L("Panneau mural", "Wall panel"), verb: L("Lire", "Read") };
+  if (item.kind === "mouton") return { name: L("Mouton doré", "Golden sheep"), verb: L("Attraper", "Catch") };
+  if (item.kind === "npc") return { name: fallbackLabel?.replace(/^(Écouter|Listen to)\s+/i, "") ?? "", verb: L("Écouter", "Listen") };
+  if (item.kind === "link") return { name: item.contact?.label ?? "", verb: item.contact?.href ? L("Ouvrir", "Open") : L("Bientôt", "Soon") };
+  if (item.kind === "map") {
+    const m = /:\s*(.+)$/.exec(fallbackLabel ?? "");
+    return { name: m ? m[1] : L("Plan du musée", "Museum plan"), verb: m ? L("Aller", "Go") : L("Choisir", "Choose") };
+  }
+  return { name: "", verb: fallbackLabel ?? "" };
+}
 
 export function createHalo() {
   const el = document.createElement("div");
   el.className = "halo";
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `<div class="halo__frame"></div><p class="halo__tag"><b data-verb></b><span data-more></span></p>`;
+  el.innerHTML = `
+    <div class="halo__frame"></div>
+    <p class="halo__tag">
+      <span class="halo__dot" aria-hidden="true"></span>
+      <span class="halo__text"><span class="halo__name" data-name></span><span class="halo__verb" data-verb></span></span>
+    </p>`;
   document.body.append(el);
-  const frame = el.querySelector(".halo__frame");
+
   const tag = el.querySelector(".halo__tag");
-  const verb = el.querySelector("[data-verb]");
-  const more = el.querySelector("[data-more]");
-  const boxes = new WeakMap();
+  const nameEl = el.querySelector("[data-name]");
+  const verbEl = el.querySelector("[data-verb]");
   let key = "";
   let shown = false;
-
-  function boundsOf(mesh) {
-    // les décors fixes ne bougent pas : boîte calculée une fois ; visiteurs et moutons à chaque image
-    const still = mesh.matrixAutoUpdate === false;
-    if (still && boxes.has(mesh)) return boxes.get(mesh);
-    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-    const b = box.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld).clone();
-    if (still) boxes.set(mesh, b);
-    return b;
-  }
-
-  function detail(item) {
-    if (item.kind === "exhibit") {
-      const ex = exhibitById(item.id);
-      if (!ex || ex.reserved) return "";
-      const tech = (ex.stack ?? []).slice(0, 3).map((s) => s.name).join(", ");
-      return tech ? `${ex.title}
-${tech}` : ex.title;
-    }
-    if (item.kind === "npc") return L("Son commentaire, de vive voix", "Their comment, out loud");
-    if (item.kind === "walkto") return L("Le pilote vous y conduit", "Walks you there");
-    return "";
-  }
 
   function hide() {
     if (!shown) return;
@@ -61,55 +68,34 @@ ${tech}` : ex.title;
   /** `hover` : { mesh, item, point, label } (interaction.hover) ou null. */
   function update(hover, camera, locked) {
     if (!hover?.label) return hide();
-    const { mesh, item, point, label } = hover;
-    const W = innerWidth;
-    const H = innerHeight;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    let loose = LOOSE.has(item.kind);
-    if (!loose) {
-      const b = boundsOf(mesh);
-      let behind = false;
-      for (const i of CORNERS) {
-        v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
-        if (v.z > 1) behind = true;
-        const px = (v.x * 0.5 + 0.5) * W;
-        const py = (-v.y * 0.5 + 0.5) * H;
-        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-      }
-      // trop grand ou en partie derrière la caméra : étiquette seule, au point visé
-      if (behind || x1 - x0 > W * 0.8 || y1 - y0 > H * 0.85) loose = true;
-    }
-    if (loose) {
-      if (!point) return hide();
-      v.copy(point).project(camera);
-      const px = (v.x * 0.5 + 0.5) * W;
-      const py = (-v.y * 0.5 + 0.5) * H;
-      x0 = x1 = px;
-      y0 = y1 = py;
-    }
-    const pad = 10;
-    x0 = Math.max(8, x0 - pad); y0 = Math.max(8, y0 - pad);
-    x1 = Math.min(W - 8, x1 + pad); y1 = Math.min(H - 8, y1 + pad);
-    frame.style.display = loose ? "none" : "";
-    if (!loose) frame.style.transform = `translate(${x0}px, ${y0}px)`;
-    if (!loose) { frame.style.width = `${x1 - x0}px`; frame.style.height = `${y1 - y0}px`; }
+    const { item, point, label } = hover;
     const k = `${label}|${item.kind}|${item.id}`;
     if (k !== key) {
       key = k;
-      verb.textContent = label;
-      const d = detail(item);
-      more.textContent = d;
-      more.hidden = !d;
+      const d = describe(item, label);
+      nameEl.textContent = d.name;
+      verbEl.textContent = d.verb;
     }
-    // étiquette au-dessus du cadre, centrée ; en dessous si le cadre touche le haut de l'écran
-    const tw = tag.offsetWidth;
-    const th = tag.offsetHeight;
-    const cx = Math.min(W - tw / 2 - 8, Math.max(tw / 2 + 8, (x0 + x1) / 2));
-    let ty = y0 - th - 10;
-    if (ty < 70) ty = Math.min(H - th - 8, y1 + 10);
-    if (loose) ty = y0 - th - 18;
-    tag.style.transform = `translate(${cx - tw / 2}px, ${ty}px)`;
-    el.classList.toggle("is-locked", locked);
+
+    const W = innerWidth;
+    const H = innerHeight;
+    const tw = tag.offsetWidth || 160;
+    const th = tag.offsetHeight || 30;
+    let cx = W / 2;
+    let ty = H / 2 + 22;
+
+    if (!locked && point) {
+      v.copy(point).project(camera);
+      if (v.z <= 1) {
+        cx = (v.x * 0.5 + 0.5) * W;
+        ty = (-v.y * 0.5 + 0.5) * H - th - 16;
+      }
+    }
+
+    const x = Math.max(12, Math.min(W - tw - 12, cx - tw / 2));
+    const y = Math.max(64, Math.min(H - th - 20, ty));
+    tag.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+
     if (!shown) {
       shown = true;
       el.classList.add("is-on");

@@ -28,4 +28,12 @@ export const icons = {
   mute: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>'),
   sheep: svg('<path d="M7 16.5c-2.2 0-3.5-1.6-3.2-3.4.2-1.3 1.2-2 2.2-2.1.3-1.6 1.7-2.7 3.3-2.4.8-1.1 2.4-1.5 3.7-.8 1.3-.6 3 0 3.6 1.4 1.5.1 2.6 1.4 2.4 2.9-.1 1.2-1 2.1-2 2.4-.4 1.2-1.6 2-2.9 2z"/><path d="M18.2 10.5c1 0 2.3.6 2.3 1.9 0 1-.8 1.6-1.6 1.6M8.5 16.5v3M14 16.5v3"/>'),
   ticket: svg('<path d="M3 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z" transform="translate(0 1.5)"/><path d="M15 5.5v12" stroke-dasharray="2 2"/>'),
+  arrowLeft: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  chevronDown: svg('<path d="M6 9l6 6 6-6"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.6 1.3c0 1.6-2.1 2-2.1 3.2"/><circle cx="12" cy="17.2" r=".6" fill="currentColor" stroke="none"/>'),
+  minus: svg('<path d="M6 12h12"/>'),
+  expand: svg('<path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>'),
+  compass: svg('<circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor" stroke="none"/>'),
 };

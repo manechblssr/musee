@@ -114,7 +114,6 @@ async function boot() {
     onEnter: () => {
       started = true;
       hud.setRoom(currentRoom ?? "hall");
-      if (!coarse && !document.pointerLockElement) hud.hint(L("Un clic dans la scène pour regarder autour de vous", "Click the scene to look around"));
       tour?.invite();
     },
     onTeleport: (id) => teleportTo(id),
@@ -142,7 +141,7 @@ async function boot() {
     eye: world.plan.eye,
     onLockChange: (v) => {
       hud.setLocked(v);
-      if (!v && started && !interaction.inspecting && !boutique.isOpen && !hud.mapOpen) hud.hint(L("Clic dans la scène pour reprendre la visite", "Click the scene to resume the visit"));
+      if (v) hud.hint(null);
     },
   });
   controls.setStickUI(hud.stickUI);
@@ -407,6 +406,19 @@ async function boot() {
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
+  /* Suivi des œuvres consultées (badge sur la mini-carte et le grand plan) */
+  const VISITED_KEY = "musee:visited";
+  const visitedWorks = new Set((() => {
+    try { return JSON.parse(localStorage.getItem(VISITED_KEY) || "[]"); } catch { return []; }
+  })());
+  const markVisited = (id) => {
+    if (!id || visitedWorks.has(id)) return;
+    visitedWorks.add(id);
+    try { localStorage.setItem(VISITED_KEY, JSON.stringify([...visitedWorks])); } catch { /* stockage indisponible */ }
+    hud.setVisited(visitedWorks);
+  };
+  hud.setVisited(visitedWorks);
+
   function openExhibit(id) {
     const ex = exhibitOf(id);
     if (!ex) return;
@@ -414,8 +426,9 @@ async function boot() {
     inspectId = id;
     reading = false;
     controls.unlock();
-    // zoom centré ; l'œuvre laisse la place aux étiquettes suspendues autour d'elle
-    interaction.focus(surfaceOf(id), { fill: innerWidth > 760 ? 0.46 : 0.6, explore: true });
+    markVisited(id);
+    // cadrage net sur l'œuvre décalé à gauche sur desktop pour laisser place au cartel éditorial
+    interaction.focus(surfaceOf(id), { fill: innerWidth > 860 ? 0.56 : 0.66, shiftRight: innerWidth > 860 ? 0.24 : 0, explore: true });
     inspectPanel.open(ex, list.indexOf(ex) + 1, list.length);
     hud.setInspecting(true);
     hud.hint(null);
@@ -623,6 +636,8 @@ async function boot() {
     controls.stopWalk();
     teleportTo(id);
   };
+  hud.requestGuestbook = () => act({ kind: "guestbook" });
+  hud.requestTicket = () => act({ kind: "contact" });
 
   hud.requestMap = () => {
     if (hud.mapOpen) return hud.closeMap();
@@ -735,6 +750,8 @@ async function boot() {
   const lastEar = camera.position.clone();
   let time = 0;
   let mapTimer = 0;
+  let miniTimer = 0;
+  let miniKey = "";
   let clockTimer = 0;
   let clockKey = "";
   let mapKey = "";
@@ -804,6 +821,18 @@ async function boot() {
       if (Math.hypot(camera.position.x - t.x, camera.position.z - t.z) > 6) endTalk();
     }
     if (inspectId) inspectPanel.update(artRect(inspectId), interaction.explorePan);
+
+    // mini-carte temps réel + estompement de l'aide contrôles dès la première marche
+    if (started && Math.hypot(s.vx, s.vz) > 0.25) hud.markMoved();
+    miniTimer += dt;
+    if (started && miniTimer > 0.08) {
+      miniTimer = 0;
+      const mk = `${s.x.toFixed(1)}|${s.z.toFixed(1)}|${s.yaw.toFixed(2)}`;
+      if (mk !== miniKey) {
+        miniKey = mk;
+        hud.updatePlayer({ x: s.x, z: s.z, yaw: s.yaw });
+      }
+    }
 
     // carte de la table : repeinte quand le visiteur bouge dans le Hall ou survole une salle
     mapTimer += dt;

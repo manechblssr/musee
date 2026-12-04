@@ -114,23 +114,27 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
    * Point de vue centré face à une surface (centre, normale, taille en mètres).
    * `fill` : part de l'écran occupée par la surface (plus petite = place pour les étiquettes).
    */
-  function viewFor({ center, normal, width, height }, { fill = 0.78 } = {}) {
+  function viewFor({ center, normal, width, height }, { fill = 0.78, shiftRight = 0 } = {}) {
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
     const d = Math.max(height / fill / 2 / Math.tan(vfov / 2), width / fill / 2 / Math.tan(hfov / 2));
     const n = normal.clone().normalize();
-    const pos = center.clone().addScaledVector(n, Math.max(0.9, d));
+    const dist = Math.max(0.9, d);
+    const right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
+    const offset = shiftRight * dist * Math.tan(hfov / 2);
+    const lookAt = center.clone().addScaledVector(right, offset);
+    const pos = lookAt.clone().addScaledVector(n, dist);
     pos.y = Math.max(0.9, Math.min(pos.y, 4.5));
-    const m = new THREE.Matrix4().lookAt(pos, center, new THREE.Vector3(0, 1, 0));
+    const m = new THREE.Matrix4().lookAt(pos, lookAt, new THREE.Vector3(0, 1, 0));
     const q = new THREE.Quaternion().setFromRotationMatrix(m);
-    return { pos, q, d: pos.distanceTo(center), hfov, vfov };
+    return { pos, q, d: pos.distanceTo(lookAt), hfov, vfov };
   }
 
   /* Exploration au curseur et zoom à la molette ---------------------------- */
   const explore = { on: false, view: null, x: 0, y: 0, zoom: 1, zoomGoal: 1, px: 0, py: 0 };
-  // molette : zoom, sauf au-dessus d'une étiquette (dont le contenu peut défiler)
+  // molette : zoom, sauf au-dessus du cartel éditorial (dont le contenu défile)
   addEventListener("wheel", (e) => {
-    if (!explore.on || e.target.closest?.(".tag")) return;
+    if (!explore.on || e.target.closest?.(".cartel__sheet, .tag")) return;
     explore.zoomGoal = THREE.MathUtils.clamp(explore.zoomGoal * (1 + e.deltaY * 0.0012), 0.45, 1.2);
   }, { passive: true });
 

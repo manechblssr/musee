@@ -2,12 +2,12 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z4JizSusvhFhXFBnWO9XsRdyqOfyeYe0xPNxq5x+2go='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CxoOxbmI53rYB585TZ2WZizaEh6LKTu/1YoZJ0unPcc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech, développement web &amp; mobile — Le musée</title>
   <meta name="description" content="Portfolio de Manech, développeur web et mobile, conçu comme un musée en 3D à visiter à la première personne : Hall d'entrée, Grande Salle Rouge des projets, salle des expérimentations et boutique pour me contacter.">
-  <meta name="theme-color" content="#1E1512">
+  <meta name="theme-color" content="#FAF5EC">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Manech — Le musée, en trois dimensions">
   <meta property="og:description" content="Visitez mes projets web et mobiles accrochés comme des œuvres, dans un musée modélisé dans Blender et rendu en WebGL.">
@@ -15,11 +15,11 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
-  <link rel="stylesheet" href="assets/css/base.css?v=2e2f3aec79">
-  <link rel="stylesheet" href="assets/css/hud.css?v=4f1ce8cdd8">
-  <link rel="stylesheet" href="assets/css/panels.css?v=062462b0d3">
+  <link rel="stylesheet" href="assets/css/base.css?v=1ecb8e169d">
+  <link rel="stylesheet" href="assets/css/hud.css?v=4f2e644ddc">
+  <link rel="stylesheet" href="assets/css/panels.css?v=aa2f782a0b">
   <link rel="stylesheet" href="assets/css/boutique.css?v=26111aa581">
   <link rel="stylesheet" href="assets/css/texte.css?v=5107488a91">
   <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
@@ -32,7 +32,7 @@
         "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=90730539c3",
         "./assets/js/core/device.js": "./assets/js/core/device.js?v=be41e735d9",
         "./assets/js/core/i18n.js": "./assets/js/core/i18n.js?v=3e210ef590",
-        "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=5b8828bd11",
+        "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=b6e79d9fd3",
         "./assets/js/core/live.js": "./assets/js/core/live.js?v=8934eefe3d",
         "./assets/js/core/motion.js": "./assets/js/core/motion.js?v=f46fe67232",
         "./assets/js/core/pseudo.js": "./assets/js/core/pseudo.js?v=9b0888b5ea",
@@ -41,7 +41,7 @@
         "./assets/js/core/textures.js": "./assets/js/core/textures.js?v=94f97c3b0f",
         "./assets/js/data/collection.js": "./assets/js/data/collection.js?v=e5f9d44099",
         "./assets/js/data/comments.js": "./assets/js/data/comments.js?v=eea058c195",
-        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=51b7942632",
+        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=08666db43a",
         "./assets/js/data/en.js": "./assets/js/data/en.js?v=19160137e7",
         "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=ff80ab1103",
         "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=d590bca899",
@@ -51,9 +51,9 @@
         "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=d36833bc33",
         "./assets/js/data/session.js": "./assets/js/data/session.js?v=27b99eadbe",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
-        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=0275c31f82",
+        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=6cab884116",
         "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=27eea976ba",
-        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=0d5b4838d4",
+        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=87a04575e7",
         "./assets/js/player/navigation.js": "./assets/js/player/navigation.js?v=680cbda94b",
         "./assets/js/ui/avatar-picker.js": "./assets/js/ui/avatar-picker.js?v=eded2a7cb4",
         "./assets/js/ui/badge.js": "./assets/js/ui/badge.js?v=134bf2d536",
@@ -61,9 +61,9 @@
         "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=7157c4ac93",
         "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=60502838ed",
         "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=2682c6076d",
-        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=7424096b33",
-        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=4f6c7eae22",
-        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=39e1083a24",
+        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=14449e47fc",
+        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=0442c6ad8c",
+        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=4d69bf0375",
         "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=585f94568d",
         "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=e487218c73",
         "./assets/js/world/content.js": "./assets/js/world/content.js?v=0cd1d517fc",
@@ -79,7 +79,7 @@
       }
     }
   </script>
-  <script type="module" src="assets/js/main.js?v=746438c239"></script>
+  <script type="module" src="assets/js/main.js?v=941a12bafa"></script>
 </head>
 <body>
   <a class="skip-link" href="#texte">Aller à la version texte</a>
@@ -105,13 +105,22 @@
         </g>
         <circle class="start__oculus" cx="120" cy="38" r="5"/>
       </svg>
-      <p class="start__kicker">Portfolio, musée en trois dimensions</p>
+      <p class="start__kicker">Portfolio · Musée en trois dimensions</p>
       <h1 class="start__title" id="start-title">Manech Blossier</h1>
-      <p class="start__role">Etudiant en IA</p>
-      <p class="start__status mono" data-status aria-live="polite">On allume les lustres…</p>
-      <p class="start__how">Z Q S D ou W A S D pour marcher, souris pour regarder, clic pour examiner. <span class="touch-only">Sur écran tactile : pouce gauche pour marcher, glisser pour regarder.</span></p>
-      <a class="start__text" href="#texte">Préférer la version texte</a>
-      <a class="start__text start__portal" href="https://manech.fun/">Retour à l'accueil manech.fun</a>
+      <p class="start__role">Étudiant en IA · Développement web &amp; mobile</p>
+      <div class="start__progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
+        <div class="start__progress-track"><span class="start__progress-fill" data-progress-fill></span></div>
+        <div class="start__progress-meta">
+          <p class="start__status" data-status aria-live="polite">On allume les lustres…</p>
+          <span class="start__pct mono" data-progress-pct>0 %</span>
+        </div>
+      </div>
+      <p class="start__how">ZQSD / WASD pour marcher · Souris pour regarder · Clic pour examiner. <span class="touch-only">Sur mobile : pouce gauche pour marcher, glisser pour regarder.</span></p>
+      <div class="start__links">
+        <a class="start__text" href="#texte">Version texte</a>
+        <span class="start__sep" aria-hidden="true">·</span>
+        <a class="start__text start__portal" href="https://manech.fun/">Retour à manech.fun</a>
+      </div>
     </div>
   </section>
   <div class="flash" data-flash aria-hidden="true"></div>
