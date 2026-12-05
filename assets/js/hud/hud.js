@@ -28,7 +28,7 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
     <!-- Haut-gauche : retour portfolio + repère de salle -->
     <header class="hud-tl" aria-label="${L("Navigation et salle actuelle", "Navigation and current room")}">
       <a class="hud-back" href="https://manech.fun/" aria-label="${L("Retour au portfolio classique manech.fun", "Back to manech.fun portfolio")}">
-        ${icons.arrowLeft}<span>Portfolio</span>
+        ${icons.logo}<span>Portfolio</span>
       </a>
       <button class="hud-room" type="button" data-act="go" aria-expanded="false" aria-controls="hud-go" aria-live="polite" title="${L("Changer de salle (G)", "Switch room (G)")}">
         <span class="hud-room__num" data-num>01</span>

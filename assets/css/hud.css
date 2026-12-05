@@ -65,6 +65,7 @@
   transition: color var(--dur-1), background var(--dur-1);
 }
 .hud-back svg { width: 15px; height: 15px; flex: none; }
+.hud-back .hud-logo { width: 28px; height: auto; }
 .hud-back:hover, .hud-back:focus-visible { color: var(--ui-accent); background: var(--ui-bg-hover); outline: none; }
 
 .hud-room {
