@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/musee-core",
+    "crates/musee-tools",
+    "crates/musee-server",
+    "crates/musee-web",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+authors = ["Manech Blossier"]
+
+[workspace.dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive", "env"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+unicode-normalization = "0.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "z"
+strip = "symbols"

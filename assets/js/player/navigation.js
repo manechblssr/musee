@@ -1,12 +1,28 @@
 /**
- * Navigation assistée : grille de marche tirée des collisions du plan (musee.json),
- * plus court chemin A* (8 voisins) puis lissage par lignes de vue.
- * Sert au clic au sol, au clic sur une œuvre lointaine et à la visite guidée.
+ * Navigation assistée : délègue la grille de marche et A* au module Rust WebAssembly (`WasmNavGrid`),
+ * avec repli JS pur si WASM est indisponible.
  */
+import { getWasm } from "../core/wasm.js";
+
 const CELL = 0.25;
 const CLEAR = 0.42; // rayon du visiteur + marge : le chemin ne frôle pas les murs
 
 export function createNavigation(plan) {
+  const wasm = getWasm();
+  if (wasm?.WasmNavGrid) {
+    const grid = new wasm.WasmNavGrid(JSON.stringify(plan));
+    return {
+      snap(x, z, max = 12) {
+        return grid.snap(x, z, max) ?? null;
+      },
+      walkable(x, z) {
+        return Boolean(grid.walkable(x, z));
+      },
+      path(ax, az, bx, bz) {
+        return grid.find_path(ax, az, bx, bz) ?? null;
+      },
+    };
+  }
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const r of plan.rooms) {
     x0 = Math.min(x0, r.min[0]); z0 = Math.min(z0, r.min[1]);

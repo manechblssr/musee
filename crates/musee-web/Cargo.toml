@@ -1,0 +1,42 @@
+[package]
+name = "musee-web"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+musee-core = { path = "../musee-core" }
+serde.workspace = true
+serde-wasm-bindgen = "0.6"
+wasm-bindgen = "=0.2.130"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "AudioBuffer",
+  "AudioBufferSourceNode",
+  "AudioContext",
+  "AudioContextState",
+  "AudioDestinationNode",
+  "AudioNode",
+  "AudioParam",
+  "AudioScheduledSourceNode",
+  "BiquadFilterNode",
+  "BiquadFilterType",
+  "DistanceModelType",
+  "GainNode",
+  "OscillatorNode",
+  "OscillatorType",
+  "PannerNode",
+  "PanningModelType",
+  "Performance",
+  "Window",
+]

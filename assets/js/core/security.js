@@ -14,16 +14,23 @@
  * Les en-têtes HTTP (CSP, HSTS…) sont dans index.html (meta) et dans le fichier _headers.
  */
 
+import { getWasm } from "./wasm.js";
+
 const INVISIBLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
 const URL_LIKE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|cn|info|xyz|top|io|biz|click|link)\b)/i;
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 
-/** Échappe & < > " ' pour un affichage dans du HTML ou un attribut. */
-export const escapeHTML = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** Échappe & < > " ' pour un affichage dans du HTML ou un attribut (délégué à Rust WASM). */
+export const escapeHTML = (s) => {
+  const w = getWasm();
+  if (w?.escape_html_js) return w.escape_html_js(String(s ?? ""));
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+};
 
 /** Texte libre nettoyé : Unicode normalisé, invisibles retirés, espaces resserrés, longueur bornée. */
 export function cleanText(value, max = 280, { multiline = true } = {}) {
+  const w = getWasm();
+  if (w?.clean_text_js) return w.clean_text_js(String(value ?? ""), max, Boolean(multiline));
   let s = String(value ?? "").normalize("NFC").replace(INVISIBLE, "");
   s = multiline ? s.replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n") : s.replace(/\s+/g, " ");
   return s.trim().slice(0, max);
@@ -31,11 +38,19 @@ export function cleanText(value, max = 280, { multiline = true } = {}) {
 
 /** Nom ou pseudonyme : une ligne, lettres, chiffres, espaces et ponctuation courante. */
 export function cleanName(value, max = 40) {
+  const w = getWasm();
+  if (w?.clean_name_js) return w.clean_name_js(String(value ?? ""), max);
   return cleanText(value, max, { multiline: false }).replace(/[<>{}[\]\\`$|^~=]/g, "").trim();
 }
 
-export const looksLikeLink = (s) => URL_LIKE.test(String(s ?? ""));
-export const isEmail = (s) => EMAIL.test(String(s ?? "").trim());
+export const looksLikeLink = (s) => {
+  const w = getWasm();
+  return w?.looks_like_link_js ? w.looks_like_link_js(String(s ?? "")) : URL_LIKE.test(String(s ?? ""));
+};
+export const isEmail = (s) => {
+  const w = getWasm();
+  return w?.is_email_js ? w.is_email_js(String(s ?? "")) : EMAIL.test(String(s ?? "").trim());
+};
 
 function readJSON(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) ?? "null"); return v ?? fallback; } catch { return fallback; }

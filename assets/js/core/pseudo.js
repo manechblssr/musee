@@ -12,6 +12,8 @@
  * Module pur, sans DOM : utilisable dans le navigateur comme dans le Worker.
  */
 
+import { getWasm } from "./wasm.js";
+
 export const PSEUDO_MIN = 2;
 export const PSEUDO_MAX = 20;
 
@@ -58,6 +60,10 @@ export function tidyPseudo(value) {
  * reason ∈ "short" | "long" | "chars" | "letters" | "repeat" | "reserved" | "code" | "rude".
  */
 export function checkPseudo(value) {
+  const wasm = getWasm();
+  if (wasm?.check_pseudo_js) {
+    return wasm.check_pseudo_js(String(value ?? ""));
+  }
   const name = tidyPseudo(value);
   if (name.length < PSEUDO_MIN) return { ok: false, reason: "short" };
   if (name.length > PSEUDO_MAX) return { ok: false, reason: "long" };
@@ -81,6 +87,10 @@ export function checkPseudo(value) {
 
 /** Pseudo sûr à afficher : celui donné s'il est valide, sinon « Visiteur ». */
 export const safePseudo = (value) => {
+  const wasm = getWasm();
+  if (wasm?.safe_pseudo_js) {
+    return wasm.safe_pseudo_js(String(value ?? ""));
+  }
   const r = checkPseudo(value);
   return r.ok ? r.name : "Visiteur";
 };

@@ -4,6 +4,7 @@
  * à la première personne. Boucle de rendu unique, résolution adaptative pour tenir 60 fps.
  */
 import { L } from "./core/i18n.js";
+import { initWasm } from "./core/wasm.js";
 import * as THREE from "three";
 import { loadMuseum, loadPlan, roomAt } from "./world/museum.js";
 import { createLighting } from "./world/lighting.js";
@@ -62,6 +63,7 @@ async function boot() {
     document.documentElement.classList.add("no-webgl");
     return;
   }
+  await initWasm();
   // nombre de visiteurs du site (file d'attente devant le musée), demandé pendant le chargement
   const visitsP = visitCount();
   // fréquentation (entrées / temps passé) pour le tableau de bord du créateur

@@ -12,7 +12,7 @@
  *   (`exponentialRampToValueAtTime`) et persistance `localStorage`.
  */
 import * as THREE from "three";
-import { ProceduralAudio } from "./ProceduralAudio.js";
+import { getWasm } from "../../assets/js/core/wasm.js";
 
 const PREF_KEY = "musee:son-coupe";
 const MASTER_LEVEL = 0.85;
@@ -270,7 +270,8 @@ export class AudioManager {
     this.sfxDry.connect(this.masterGain);
     this.sfxWet.connect(this.convolver).connect(this.masterGain);
 
-    this.sfx = new ProceduralAudio(ctx, { dryOut: this.sfxDry, wetOut: this.sfxWet });
+    const wasm = getWasm();
+    this.sfx = wasm?.WasmProceduralAudio ? new wasm.WasmProceduralAudio(ctx, this.sfxDry, this.sfxWet) : null;
     this._applyRoomReverb(this._room, true);
     this._attachWaterAnchors();
   }
@@ -539,7 +540,7 @@ export class AudioManager {
       if (this._stepAcc >= stride) {
         this._stepAcc = 0;
         const surface = outside ? (p.z < -8 ? "gravel" : "stone") : (FLOORS[roomId] ?? "stone");
-        this.sfx?.playFootstep(surface, speedNorm);
+        this.sfx?.play_footstep(surface, speedNorm);
       }
     }
 
@@ -548,7 +549,7 @@ export class AudioManager {
       this._ambientTimer -= dt;
       if (this._ambientTimer <= 0) {
         this._ambientTimer = 11 + Math.random() * 16;
-        this.sfx?.playDistantLife(p);
+        this.sfx?.play_distant_life(p.x, p.z);
       }
     }
   }
@@ -557,15 +558,15 @@ export class AudioManager {
   /* Façades SFX procéduraux (zéro son tant que muet ou non débloqué)         */
   /* ------------------------------------------------------------------------ */
 
-  playClick() { if (!this._muted && this.sfx) this.sfx.playClick(); }
-  playHover() { if (!this._muted && this.sfx) this.sfx.playHover(); }
-  playCartelOpen() { if (!this._muted && this.sfx) this.sfx.playCartelOpen(); }
-  playCartelClose() { if (!this._muted && this.sfx) this.sfx.playCartelClose(); }
-  playTeleport() { if (!this._muted && this.sfx) this.sfx.playTeleport(); }
-  playDoor(kind = "cabin") { if (!this._muted && this.sfx) this.sfx.playDoor(kind); }
-  playCollect(pos) { if (!this._muted && this.sfx) this.sfx.playCollect(pos); }
-  playFanfare() { if (!this._muted && this.sfx) this.sfx.playFanfare(); }
-  playImpact(k = 1) { if (!this._muted && this.sfx) this.sfx.playImpact(k); }
+  playClick() { if (!this._muted && this.sfx) this.sfx.play_click(); }
+  playHover() { if (!this._muted && this.sfx) this.sfx.play_hover(); }
+  playCartelOpen() { if (!this._muted && this.sfx) this.sfx.play_cartel_open(); }
+  playCartelClose() { if (!this._muted && this.sfx) this.sfx.play_cartel_close(); }
+  playTeleport() { if (!this._muted && this.sfx) this.sfx.play_teleport(); }
+  playDoor(kind = "cabin") { if (!this._muted && this.sfx) this.sfx.play_door(kind); }
+  playCollect(pos) { if (!this._muted && this.sfx) this.sfx.play_collect(pos?.x ?? 0, pos?.y ?? 1.2, pos?.z ?? 0); }
+  playFanfare() { if (!this._muted && this.sfx) this.sfx.play_fanfare(); }
+  playImpact(k = 1) { if (!this._muted && this.sfx) this.sfx.play_impact(k); }
 
   // Alias rétrocompatibles avec l'API historique de sound.js
   click() { this.playClick(); }

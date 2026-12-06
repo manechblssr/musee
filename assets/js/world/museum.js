@@ -194,6 +194,8 @@ export function roomAt(plan, x, z) {
  * (couleur, normales, rugosité). Chaque emplacement du plan donne le centre bas,
  * l'orientation et la hauteur voulue ; le modèle est chargé une fois puis cloné.
  */
+const STATUE_VERSIONS = { marble_bust_01: "manech-v2" };
+
 async function loadStatues(slots) {
   const group = new THREE.Group();
   group.name = "STATUES";
@@ -201,7 +203,8 @@ async function loadStatues(slots) {
   const models = new Map();
   await Promise.all([...new Set(slots.map((s) => s.model))].map(async (name) => {
     try {
-      const g = await loader.loadAsync(`assets/models/statues/${name}.glb`);
+      const qs = STATUE_VERSIONS[name] ? `?v=${STATUE_VERSIONS[name]}` : "";
+      const g = await loader.loadAsync(`assets/models/statues/${name}.glb${qs}`);
       g.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;

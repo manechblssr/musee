@@ -1,8 +1,12 @@
+# build Rust local (pkg/ est conservé pour GitHub Pages)
+/target/
+
 # sources lourdes et notes de travail : hors du site publié
 .claude/
 .playwright-mcp/
 archive/
 blender/
+Hunyuan3D-2/
 *.blend
 *.blend1
 consigne.md

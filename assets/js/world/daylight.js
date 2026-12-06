@@ -12,6 +12,7 @@
  */
 import * as THREE from "three";
 import { L } from "../core/i18n.js";
+import { getWasm } from "../core/wasm.js";
 
 const RAD = Math.PI / 180;
 const smooth = (a, b, x) => {
@@ -26,6 +27,8 @@ const smooth = (a, b, x) => {
 /** Lieu approximatif du visiteur, déduit du fuseau horaire (aucune géolocalisation). */
 export function guessPlace(date = new Date()) {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  const w = getWasm();
+  if (w?.guess_place_js) return w.guess_place_js(tz, date.getTimezoneOffset());
   const known = {
     "Europe/Paris": [48.85, 2.35], "Europe/Brussels": [50.85, 4.35], "Europe/Zurich": [46.95, 7.45],
     "Europe/Luxembourg": [49.6, 6.13], "America/Montreal": [45.5, -73.57], "America/Toronto": [43.65, -79.38],
@@ -61,6 +64,15 @@ const dirFrom = (az, el, out = new THREE.Vector3()) =>
 export function solarDay(date, place) {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
+  const w = getWasm();
+  if (w?.compute_solar_day_js) {
+    const d = w.compute_solar_day_js(start.getTime(), place.lat, place.lon);
+    return {
+      rise: d.rise_ms != null ? new Date(d.rise_ms) : null,
+      set: d.set_ms != null ? new Date(d.set_ms) : null,
+      noon: new Date(d.noon_ms),
+    };
+  }
   let prev = sunPosition(start, place.lat, place.lon).el;
   let rise = null;
   let set = null;
@@ -84,8 +96,27 @@ export const PHASES = {
   nuit: { label: L("Nuit", "Night"), icon: "moon" },
 };
 
-/** État lumineux pour une date : phase, mélanges, couleurs. */
+/** État lumineux pour une date : phase, mélanges, couleurs (calculé par Rust WASM). */
 export function skyState(date, place) {
+  const w = getWasm();
+  if (w?.compute_sky_state_js) {
+    const s = w.compute_sky_state_js(date.getTime(), place.lat, place.lon);
+    const col = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
+    return {
+      date,
+      el: s.el,
+      az: s.az,
+      deg: s.deg,
+      morning: s.morning,
+      phase: s.phase,
+      dayK: s.day_k,
+      lowK: s.low_k,
+      twilight: s.twilight,
+      zenith: col(s.zenith),
+      horizon: col(s.horizon),
+      sunColor: col(s.sun_color),
+    };
+  }
   const { el, az, morning } = sunPosition(date, place.lat, place.lon);
   const deg = el / RAD;
   const phase = deg < -6 ? "nuit" : deg < 6 ? (morning ? "aube" : "crepuscule") : "jour";

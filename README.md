@@ -252,15 +252,46 @@ pour `Europe/Paris`, c'est Paris.
 - Mesuré : 120 images par seconde dans chaque salle et pendant l'arrivée, en 1280×760 sur un GPU intégré (Intel Arc 140V).
 - Résolution adaptative : la densité de pixels baisse si l'image passe sous ~52 fps et remonte au-dessus de ~75 fps.
 
+## Architecture Rust (Workspace Cargo, édition 2024)
+
+Toute la logique métier, le backend API/WebSocket, les outils CLI et la synthèse audio procédurale Web Audio sont implémentés en **Rust** :
+
+```text
+Cargo.toml                 workspace Rust (édition 2024, unsafe interdit)
+crates/
+  musee-core/              bibliothèque partagée (pseudos, sécurité anti-XSS, astronomie solaire, plan, A*, DTOs)
+  musee-web/               module WebAssembly (wasm-bindgen + web-sys) → pkg/musee_web.js + pkg/musee_web_bg.wasm
+  musee-server/            serveur natif Axum + SQLite (rusqlite bundled) + WebSocket LiveRoom + fichiers statiques
+  musee-tools/             CLI (versionnement SHA-256 / importmap / CSP et validation A* du plan)
+pkg/                       artefacts WASM générés pour le navigateur et GitHub Pages
+```
+
+### Commandes Rust (build, lint, tests, WASM)
+
+```powershell
+# Contrôle complet du workspace
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+
+# Compilation WebAssembly + bindings JS dans pkg/
+cargo build -p musee-web --target wasm32-unknown-unknown --release
+wasm-bindgen target/wasm32-unknown-unknown/release/musee_web.wasm --target web --out-dir pkg --no-typescript
+
+# Outils CLI (validation de musee.json et calcul des empreintes/CSP)
+cargo run -p musee-tools -- validate-plan
+cargo run -p musee-tools -- version
+```
+
 ## Lancer en local
 
-Les modules ES ne se chargent pas en `file://` :
+Lancer le serveur natif Rust (API + WebSocket LiveRoom + site statique sur le port 5175) :
 
-```
-python -m http.server 5173
+```powershell
+cargo run -p musee-server -- --port 5175 --static-dir .
 ```
 
-puis http://localhost:5173. Ajouter `?debug` à l'adresse expose `window.__musee` pour le diagnostic.
+puis ouvrir `http://127.0.0.1:5175`. Ajouter `?debug` à l'adresse expose `window.__musee` pour le diagnostic.
 
 ## Mettre en ligne
 
