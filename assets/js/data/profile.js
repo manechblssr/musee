@@ -5,6 +5,8 @@
  */
 export const profile = {
   name: "Manech",
+  /** Nom complet : panneau de présentation du Hall, version texte. */
+  fullName: "Manech Blossier",
   role: "Etudiant en IA",
   location: "Paris, France",
   intro:

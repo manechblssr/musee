@@ -187,7 +187,7 @@ export function renderTexte() {
       <div class="tx-body">
         <header class="tx-head">
           <p class="tx-kicker">${L("Version texte", "Text version")} · ${esc(museum.tagline)}</p>
-          <h2>${esc(profile.name)} Blossier</h2>
+          <h2>${esc(profile.fullName)}</h2>
           <p class="tx-role">${esc(profile.role)}</p>
           <p class="tx-meta">${L("Tout le contenu du musée 3D, salle par salle.", "All the content of the 3D museum, room by room.")}</p>
         </header>

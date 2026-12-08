@@ -118,8 +118,12 @@ const PANELS = {
     ctx.textAlign = "left";
     kicker(ctx, `${museum.hall.kicker}, ${museum.hall.curator.toLowerCase()}`, m, m + H * 0.035, H * 0.038);
     ctx.fillStyle = INK.text;
-    ctx.font = `700 ${Math.round(H * 0.17)}px ${FONT.display}`;
-    ctx.fillText(profile.name, m, m + H * 0.22);
+    // nom complet sur une ligne : la taille se réduit si le panneau est trop étroit
+    const nameSize = Math.round(H * 0.17);
+    ctx.font = `700 ${nameSize}px ${FONT.display}`;
+    const fit = Math.min(1, (W - 2 * m) / ctx.measureText(profile.fullName).width);
+    ctx.font = `700 ${Math.floor(nameSize * fit)}px ${FONT.display}`;
+    ctx.fillText(profile.fullName, m, m + H * 0.22);
     ctx.fillStyle = INK.accent;
     ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
     ctx.fillText(profile.role, m, m + H * 0.3);
