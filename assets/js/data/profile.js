@@ -51,7 +51,7 @@ export const profile = {
   },
 
   contacts: [
-    { id: "mail", label: "Courriel", value: "manechb29@gmail.com", href: "mailto:manechb29@gmail.com" },
+    { id: "mail", label: "Courriel", value: "manech.blossier@manech.fun", href: "mailto:manech.blossier@manech.fun" },
     { id: "github", label: "GitHub", value: "manechblssr", href: "https://github.com/manechblssr" },
     { id: "linkedin", label: "LinkedIn", value: "Profil professionnel", href: null },
     { id: "instagram", label: "Instagram · Smartline", value: "Compte Smartline", href:"https://www.instagram.com/smartline.fr"  },
