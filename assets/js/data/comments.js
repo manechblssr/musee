@@ -38,8 +38,15 @@ function clean(c) {
   return {
     id: c.id.slice(0, 40), work: c.work.slice(0, 60), name: e.name, text: e.text, date: e.date,
     model, seed: Number.isFinite(Number(c.seed)) ? Number(c.seed) >>> 0 : seedOf(c.id + e.name),
+    ...replyOf(c),
     ...(c.local ? { local: true } : {}),
   };
+}
+
+/** Réponse du créateur, relue comme le reste. */
+export function replyOf(c) {
+  const text = typeof c?.reply === "string" ? cleanText(c.reply, 400) : "";
+  return text ? { reply: text, replyDate: typeof c.replyDate === "string" ? c.replyDate.slice(0, 40) : "" } : {};
 }
 
 const capPerWork = (list) => {
@@ -122,18 +129,30 @@ export const comments = {
     return { entry, shared: isShared };
   },
 
-  /** Retire un de ses propres commentaires (et son visiteur). */
-  async remove(id) {
-    if (!Object.hasOwn(mine, id)) return false;
+  /**
+   * Retire un commentaire (et son visiteur) : un des siens, ou n'importe lequel pour le créateur
+   * (`asOwner` : le serveur le reconnaît par son adresse ou sa clé d'appareil).
+   */
+  async remove(id, { asOwner = false } = {}) {
+    if (!Object.hasOwn(mine, id) && !asOwner) return false;
     const c = all.find((x) => x.id === id);
     if (c && !c.local && apiEnabled) {
-      try { await api.deleteComment(id, mine[id]); } catch (e) { if (e.status !== 404) throw e; }
+      try { await api.deleteComment(id, mine[id] ?? ""); } catch (e) { if (e.status !== 404) throw e; }
     }
     all = all.filter((x) => x.id !== id);
     delete mine[id];
     save();
     emit({ type: "remove", id });
     return true;
+  },
+
+  /** Réponse du créateur sous un commentaire (texte vide : réponse retirée). */
+  async reply(id, text) {
+    const r = await api.reply("comments", id, cleanText(text, 400));
+    all = all.map((c) => (c.id === id ? { ...c, reply: undefined, replyDate: undefined, ...replyOf(r) } : c));
+    save();
+    emit({ type: "reply", id });
+    return r;
   },
 
   subscribe(fn) {

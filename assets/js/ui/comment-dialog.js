@@ -53,16 +53,76 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
       .forWork(work.id)
       .slice()
       .reverse()
-      .map((c) => `<li><q>${esc(c.text)}</q><span class="book-list__by">${esc(c.name)}${creatorBadge(c)}, ${formatDate(c.date)}</span>${comments.isMine(c.id) ? `<button class="book-list__del" type="button" data-del="${esc(c.id)}">${L("Retirer", "Remove")}</button>` : ""}</li>`)
+      .map((c) => {
+        const id = esc(c.id);
+        const owner = moi.owner && !c.local;
+        const tools = owner
+          ? `<span class="book-list__tools"><button class="book-list__del" type="button" data-reply="${id}">${c.reply ? L("Modifier ma réponse", "Edit my reply") : L("Répondre", "Reply")}</button><button class="book-list__del" type="button" data-del="${id}">${L("Supprimer", "Delete")}</button></span>`
+          : comments.isMine(c.id) ? `<button class="book-list__del" type="button" data-del="${id}">${L("Retirer", "Remove")}</button>` : "";
+        return `<li data-id="${id}"><q>${esc(c.text)}</q><span class="book-list__by">${esc(c.name)}${creatorBadge(c)}, ${formatDate(c.date)}</span>${replyHTML(c)}${tools}</li>`;
+      })
       .join("");
   };
-  // retirer un de ses commentaires : son visiteur quitte la salle
+  // réponse du créateur, inscrite sous le commentaire
+  const replyHTML = (c) => (c.reply
+    ? `<p class="book-list__reply"><span>${L("Réponse de Manech", "Manech's reply")}${c.replyDate ? `, ${formatDate(c.replyDate)}` : ""}</span>${esc(c.reply)}</p>`
+    : "");
+  const replyForm = (c) => `<form class="book-list__answer" data-answer="${esc(c.id)}">
+      <label class="sr-only" for="rp-${esc(c.id)}">${L("Votre réponse", "Your reply")}</label>
+      <textarea id="rp-${esc(c.id)}" rows="2" maxlength="400" placeholder="${L("Votre réponse, visible par tous", "Your reply, visible to everyone")}">${esc(c.reply ?? "")}</textarea>
+      <span class="book-list__tools">
+        ${c.reply ? `<button class="book-list__del" type="button" data-unreply="${esc(c.id)}">${L("Retirer la réponse", "Remove reply")}</button>` : ""}
+        <button class="book-list__del" type="button" data-cancel>${L("Annuler", "Cancel")}</button>
+        <button class="book-list__del book-list__send" type="submit">${L("Publier la réponse", "Post reply")}</button>
+      </span>
+      <p class="field__error" aria-live="polite"></p>
+    </form>`;
+  const sendReply = async (form, id, text) => {
+    const btns = form.querySelectorAll("button");
+    btns.forEach((x) => (x.disabled = true));
+    try {
+      await comments.reply(id, text);
+      paintList();
+    } catch (err) {
+      btns.forEach((x) => (x.disabled = false));
+      form.querySelector(".field__error").textContent = err.message;
+    }
+  };
+  list.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-answer]");
+    if (!f) return;
+    e.preventDefault();
+    const text = cleanText(f.querySelector("textarea").value, 400);
+    if (text.length < 2) { f.querySelector(".field__error").textContent = L("Écrivez quelques mots.", "Write a few words."); return; }
+    sendReply(f, f.dataset.answer, text);
+  });
+  // créateur : répondre ou supprimer ; visiteur : retirer un de ses commentaires (son visiteur quitte la salle)
   list.addEventListener("click", async (e) => {
+    const r = e.target.closest("[data-reply]");
+    if (r) {
+      const c = comments.forWork(work.id).find((x) => x.id === r.dataset.reply);
+      const li = r.closest("li");
+      if (!c || li.querySelector("form")) return;
+      r.closest(".book-list__tools").hidden = true;
+      li.insertAdjacentHTML("beforeend", replyForm(c));
+      li.querySelector("textarea").focus();
+      return;
+    }
+    if (e.target.closest("[data-cancel]")) return paintList();
+    const u = e.target.closest("[data-unreply]");
+    if (u) return sendReply(u.closest("form"), u.dataset.unreply, "");
     const b = e.target.closest("[data-del]");
     if (!b || b.disabled) return;
+    const asOwner = moi.owner && !comments.isMine(b.dataset.del);
+    if (asOwner && b.dataset.confirm !== "1") {
+      // double clic de confirmation : supprimer le commentaire d'un visiteur est définitif
+      b.dataset.confirm = "1";
+      b.textContent = L("Confirmer la suppression", "Confirm deletion");
+      return;
+    }
     b.disabled = true;
     try {
-      if (await comments.remove(b.dataset.del)) {
+      if (await comments.remove(b.dataset.del, { asOwner })) {
         paintList();
         onRemoved?.(b.dataset.del);
       }

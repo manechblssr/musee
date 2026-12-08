@@ -187,3 +187,20 @@
 .livre__bar .plaque-btn:disabled { opacity: .4; cursor: default; }
 @media (hover: none) { .livre__help { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mot.is-fresh { animation: none; } }
+
+/* Réponse du créateur sous un mot : annotation à l'encre bordeaux, en retrait */
+.mot__reply { margin: .35em 0 0 8%; padding-left: .7em; border-left: 2px solid var(--c-accent); color: var(--c-accent); font: italic 400 max(1.55cqw, 12px)/1.4 var(--font-display); overflow-wrap: anywhere; }
+.mot__reply span { display: block; font: 600 max(1.05cqw, 10px) var(--font-body); font-style: normal; opacity: .8; }
+.mot__tools { display: flex; justify-content: flex-end; gap: .5em; margin-top: .3em; }
+.mot__tools button { padding: 1px 8px; font: 600 max(1cqw, 10px) var(--font-body); color: var(--c-muted); background: none; border: 1px solid rgba(122, 106, 98, .5); border-radius: 999px; cursor: pointer; }
+.mot__tools button:hover, .mot__tools button:focus-visible { color: var(--c-accent); border-color: var(--c-accent); }
+.mot__tools button:disabled { opacity: .5; cursor: default; }
+/* fenêtre de réponse du créateur, posée sur le livre */
+.mot-answer { position: fixed; z-index: 60; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 32px)); display: grid; gap: 10px; padding: 18px; background: var(--c-cream); color: var(--c-text); border-top: 3px solid var(--c-accent); border-radius: 6px; box-shadow: 0 18px 50px rgba(30, 21, 18, .45); }
+.mot-answer[hidden] { display: none; }
+.mot-answer__quote { font: italic 400 .9375rem/1.45 var(--font-display); color: var(--c-muted); max-height: 6.5em; overflow: auto; }
+.mot-answer textarea { width: 100%; resize: vertical; padding: 8px 10px; font: 400 .9375rem/1.45 var(--font-body); color: var(--c-text); background: #fff8; border: 1px solid var(--c-border); border-radius: 4px; }
+.mot-answer textarea:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+.mot-answer__err { margin: 0; color: var(--c-accent); font-size: .8125rem; }
+.mot-answer__err:empty { display: none; }
+.mot-answer__bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }

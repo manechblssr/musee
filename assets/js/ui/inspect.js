@@ -97,7 +97,7 @@ function sections(ex) {
     commentaires: !ex.reserved && {
       title: list.length ? L(`Commentaires (${list.length})`, `Comments (${list.length})`) : L("Commentaires", "Comments"),
       lead: list.length ? L("Leurs auteurs flânent devant l'œuvre", "Their authors stroll in front of the work") : L("Aucun pour l'instant", "None yet"),
-      body: `${list.length ? `<ul class="tag__comments">${list.slice(-3).reverse().map((c) => `<li><q>${esc(c.text)}</q><span>${esc(c.name)}${creatorBadge(c)}, ${formatDate(c.date)}</span></li>`).join("")}</ul>` : `<p class="tag__text">${L("Votre commentaire fera entrer un visiteur, qui viendra se promener devant l'œuvre.", "Your comment brings a visitor in, who will come and stroll in front of the work.")}</p>`}
+      body: `${list.length ? `<ul class="tag__comments">${list.slice(-3).reverse().map((c) => `<li><q>${esc(c.text)}</q><span>${esc(c.name)}${creatorBadge(c)}, ${formatDate(c.date)}</span>${c.reply ? `<p class="tag__reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(c.reply)}</p>` : ""}</li>`).join("")}</ul>` : `<p class="tag__text">${L("Votre commentaire fera entrer un visiteur, qui viendra se promener devant l'œuvre.", "Your comment brings a visitor in, who will come and stroll in front of the work.")}</p>`}
         <button class="btn btn--primary tag__cta" type="button" data-act="comment">${icons.livre}${L("Commenter cette œuvre", "Comment on this work")}</button>`,
     },
   };

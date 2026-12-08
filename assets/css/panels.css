@@ -308,6 +308,19 @@
 .book-list .mono, .book-list__by { color: var(--c-accent); font-size: 0.75rem; font-family: var(--font-body); letter-spacing: 0; }
 .book-list__del { margin-left: auto; padding: 2px 8px; font: 600 0.72rem var(--font-body); color: var(--c-muted); background: none; border: 1px solid var(--c-border); border-radius: 999px; cursor: pointer; }
 .book-list__del:hover, .book-list__del:focus-visible { color: var(--c-accent); border-color: var(--c-accent); }
+.book-list__del:disabled { opacity: 0.55; cursor: default; }
+.book-list__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+.book-list__tools .book-list__del { margin-left: 0; }
+.book-list__send { color: var(--c-on-accent, #F3E9DC); background: var(--c-accent); border-color: var(--c-accent); }
+.book-list__send:hover, .book-list__send:focus-visible { color: var(--c-on-accent, #F3E9DC); filter: brightness(1.12); }
+/* réponse du créateur : retrait à l'encre bordeaux, comme une annotation en marge */
+.book-list__reply { margin: 4px 0 0 12px; padding-left: 10px; border-left: 2px solid var(--c-accent); font: 400 0.875rem/1.45 var(--font-body); color: var(--c-text); }
+.book-list__reply span { display: block; color: var(--c-accent); font: 600 0.72rem var(--font-body); }
+.book-list__answer { display: grid; gap: 6px; margin-top: 4px; }
+.book-list__answer textarea { width: 100%; resize: vertical; min-height: 3.2em; padding: 6px 8px; font: 400 0.875rem/1.45 var(--font-body); color: var(--c-text); background: #fff8; border: 1px solid var(--c-border); border-radius: 4px; }
+.book-list__answer textarea:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+.book-list__answer .field__error { margin: 0; color: var(--c-accent); font-size: 0.75rem; }
+.book-list__answer .field__error:empty { display: none; }
 
 /* Avatar picker (écran d'accueil) */
 .modal--comment .modal__card { width: min(580px, 100%); }
@@ -353,3 +366,6 @@
   .modal__card { padding: 22px 18px 18px; }
   .modal__close { top: 12px; right: 12px; }
 }
+/* réponse du créateur : panneau d'examen et bulle de visiteur */
+.tag__reply, .speech__reply { margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--c-accent); font: 400 0.8125rem/1.45 var(--font-body); color: var(--c-text); }
+.tag__reply b, .speech__reply b { display: block; color: var(--c-accent); font-size: 0.72rem; font-weight: 600; }

@@ -157,3 +157,5 @@
   .tx-works img { height: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .texte { scroll-behavior: auto; } }
+.tx-reply { margin: 4px 0 0; padding-left: 12px; border-left: 2px solid #6B1E2E; font-size: .875rem; }
+.tx-reply b { display: block; color: #6B1E2E; font-size: .75rem; }

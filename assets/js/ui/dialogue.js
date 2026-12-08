@@ -43,6 +43,7 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
         <p class="speech__who"><span class="speech__dot" aria-hidden="true"></span><span class="speech__name">${esc(comment.name)}</span>${creatorBadge(comment)} ${L("devant «", "in front of “")} ${esc(title)} ${L("»", "”")}</p>
         <blockquote class="speech__text"></blockquote>
         <p class="speech__date">${formatDate(comment.date)}</p>
+        ${comment.reply ? `<p class="speech__reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(comment.reply)}</p>` : ""}
         <div class="speech__actions">
           ${work?.id ? `<button class="btn btn--ghost" type="button" data-act="work">${L("Examiner l'œuvre", "Examine the work")}</button>` : ""}
           <button class="btn btn--primary" type="button" data-act="close">${icons.check}${L("Merci, au revoir", "Thank you, goodbye")}</button>

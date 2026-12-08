@@ -1,5 +1,6 @@
 -- Base partagée du musée (Cloudflare D1, SQLite).
 -- Commentaires des œuvres (chacun porte son visiteur : modèle + graine de tenue), livre d'or,
+-- réponse du créateur (reply, reply_at) sous chaque message,
 -- et journal d'envois pour la limitation de fréquence (empreinte d'adresse IP salée, jamais l'IP).
 
 CREATE TABLE IF NOT EXISTS comments (
@@ -12,7 +13,9 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at  TEXT NOT NULL,
   token_hash  TEXT NOT NULL,
   author      TEXT NOT NULL,
-  hidden      INTEGER NOT NULL DEFAULT 0
+  hidden      INTEGER NOT NULL DEFAULT 0,
+  reply       TEXT,
+  reply_at    TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_comments_work ON comments (work, created_at);
 
@@ -23,7 +26,9 @@ CREATE TABLE IF NOT EXISTS guestbook (
   created_at  TEXT NOT NULL,
   token_hash  TEXT NOT NULL,
   author      TEXT NOT NULL,
-  hidden      INTEGER NOT NULL DEFAULT 0
+  hidden      INTEGER NOT NULL DEFAULT 0,
+  reply       TEXT,
+  reply_at    TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_guestbook_date ON guestbook (created_at);
 

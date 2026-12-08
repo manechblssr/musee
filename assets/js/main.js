@@ -543,7 +543,7 @@ async function boot() {
           const wantPitch = Math.max(-0.35, Math.min(0.28, Math.atan2(aimY - world.plan.eye, dist)));
           controls.lookAt(wantYaw, wantPitch);
         }
-        dialogue.open(npc.comment, exhibitOf(npc.comment.work) ?? { title: npc.comment.work });
+        dialogue.open(comments.list().find((c) => c.id === npc.comment.id) ?? npc.comment, exhibitOf(npc.comment.work) ?? { title: npc.comment.work });
         npc.holder.updateMatrixWorld(true);
         placeDialogue();
         hud.hint(null);

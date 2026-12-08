@@ -69,4 +69,6 @@ export const api = {
   guestbook: () => call("/guestbook").then((d) => (Array.isArray(d.entries) ? d.entries : [])),
   postGuestbook: (body) => call("/guestbook", { method: "POST", body }),
   deleteGuestbook: (id, token) => call(`/guestbook/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  /** Réponse du créateur sous un message (texte vide : réponse retirée). Refusée à tout autre visiteur. */
+  reply: (kind, id, text) => call(`/${kind === "guestbook" ? "guestbook" : "comments"}/${encodeURIComponent(id)}/reply`, { method: "POST", body: { text } }),
 };

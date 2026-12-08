@@ -6,6 +6,7 @@
 import { cleanName, cleanText, sanitizeEntry } from "../core/security.js";
 import { longDate } from "../core/i18n.js";
 import { api, apiEnabled } from "../core/api.js";
+import { replyOf } from "./comments.js";
 
 const KEY = "musee:livre-or";
 const MINE = "musee:mes-mots";
@@ -18,7 +19,7 @@ const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); 
 function clean(e) {
   const s = sanitizeEntry(e, { textMax: 220 });
   if (!s) return null;
-  return { id: typeof e.id === "string" ? e.id.slice(0, 40) : `old-${s.name}-${s.date}`, name: s.name, text: s.text, date: s.date, ...(e.local ? { local: true } : {}) };
+  return { id: typeof e.id === "string" ? e.id.slice(0, 40) : `old-${s.name}-${s.date}`, name: s.name, text: s.text, date: s.date, ...replyOf(e), ...(e.local ? { local: true } : {}) };
 }
 // les anciens mots stockent une date déjà écrite (« 3 mars 2026 ») ; les nouveaux, une date ISO
 const shown = (e) => ({ ...e, date: /^\d{4}-\d\d-\d\dT/.test(e.date) ? longDate(e.date) : e.date });
@@ -67,6 +68,28 @@ export const guestbook = {
     save();
     emit();
     return { entry: shown(entry), shared: isShared };
+  },
+
+  /** Réponse du créateur sous un mot (texte vide : réponse retirée). */
+  async reply(id, text) {
+    const r = await api.reply("guestbook", id, cleanText(text, 400));
+    all = all.map((e) => (e.id === id ? { ...e, reply: undefined, replyDate: undefined, ...replyOf(r) } : e));
+    save();
+    emit();
+    return r;
+  },
+
+  /** Retire un mot : le sien, ou n'importe lequel pour le créateur (reconnu par le serveur). */
+  async remove(id) {
+    const e = all.find((x) => x.id === id);
+    if (e && !e.local && apiEnabled) {
+      try { await api.deleteGuestbook(id, mine[id] ?? ""); } catch (err) { if (err.status !== 404) throw err; }
+    }
+    all = all.filter((x) => x.id !== id);
+    delete mine[id];
+    save();
+    emit();
+    return true;
   },
 
   subscribe(fn) {

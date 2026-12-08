@@ -156,6 +156,10 @@ export function createBoutique({ onClose, onGuestbook }) {
     return `<article class="mot" style="--tilt:${tilt}deg;--indent:${indent}%;--ink:${ink}">
       <p class="mot__text">${esc(e.text)}</p>
       <p class="mot__sign">${esc(e.name)}${creatorBadge(e)}<span>${L(", le ", ", on ")}${esc(e.date)}</span></p>
+      ${e.reply ? `<p class="mot__reply"><span>${L("Réponse de Manech", "Manech's reply")}</span>${esc(e.reply)}</p>` : ""}
+      ${moi.owner && !e.local && !e.id.startsWith("old-") ? `<p class="mot__tools">
+        <button type="button" data-mot-reply="${esc(e.id)}">${e.reply ? L("Modifier ma réponse", "Edit my reply") : L("Répondre", "Reply")}</button>
+        <button type="button" data-mot-del="${esc(e.id)}">${L("Supprimer", "Delete")}</button></p>` : ""}
     </article>`;
   };
 
@@ -305,6 +309,84 @@ export function createBoutique({ onClose, onGuestbook }) {
   book.addEventListener("click", (e) => {
     const b = e.target.closest("[data-turn]");
     if (b) turnTo(Math.round(pos) + Number(b.dataset.turn));
+  });
+
+  /* Créateur : répondre à un mot ou le supprimer --------------------------------- */
+  const answer = document.createElement("form");
+  answer.className = "mot-answer";
+  answer.hidden = true;
+  answer.innerHTML = `
+    <p class="mot-answer__quote" data-quote></p>
+    <label class="sr-only" for="mot-answer-text">${L("Votre réponse", "Your reply")}</label>
+    <textarea id="mot-answer-text" rows="3" maxlength="400" placeholder="${L("Votre réponse, visible par tous", "Your reply, visible to everyone")}"></textarea>
+    <p class="mot-answer__err" aria-live="polite"></p>
+    <p class="mot-answer__bar">
+      <button type="button" class="btn" data-unreply hidden>${L("Retirer la réponse", "Remove reply")}</button>
+      <button type="button" class="btn" data-cancel>${L("Annuler", "Cancel")}</button>
+      <button type="submit" class="btn btn--primary">${L("Publier la réponse", "Post reply")}</button>
+    </p>`;
+  book.querySelector("[data-book]").after(answer);
+  let answering = null;
+  /** Reconstruit le livre en restant sur la double page courante. */
+  const rebuild = () => {
+    const k = Math.round(pos);
+    build();
+    pos = target = Math.min(k, leaves.length);
+    render();
+    onGuestbook(guestbook.list());
+  };
+  const closeAnswer = () => { answer.hidden = true; answering = null; };
+  const sendAnswer = async (text) => {
+    const btns = answer.querySelectorAll("button");
+    btns.forEach((x) => (x.disabled = true));
+    try {
+      await guestbook.reply(answering, text);
+      closeAnswer();
+      rebuild();
+    } catch (err) {
+      answer.querySelector(".mot-answer__err").textContent = err.message;
+    } finally {
+      btns.forEach((x) => (x.disabled = false));
+    }
+  };
+  answer.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = cleanText(answer.elements[0].value, 400);
+    if (text.length < 2) { answer.querySelector(".mot-answer__err").textContent = L("Écrivez quelques mots.", "Write a few words."); return; }
+    sendAnswer(text);
+  });
+  answer.querySelector("[data-cancel]").addEventListener("click", closeAnswer);
+  answer.querySelector("[data-unreply]").addEventListener("click", () => sendAnswer(""));
+  book.addEventListener("click", async (e) => {
+    const r = e.target.closest("[data-mot-reply]");
+    if (r) {
+      const entry = guestbook.list().find((x) => x.id === r.dataset.motReply);
+      if (!entry) return;
+      answering = entry.id;
+      answer.querySelector("[data-quote]").textContent = `« ${entry.text} » ${entry.name}`;
+      answer.elements[0].value = entry.reply ?? "";
+      answer.querySelector("[data-unreply]").hidden = !entry.reply;
+      answer.querySelector(".mot-answer__err").textContent = "";
+      answer.hidden = false;
+      answer.elements[0].focus();
+      return;
+    }
+    const d = e.target.closest("[data-mot-del]");
+    if (!d || d.disabled) return;
+    if (d.dataset.confirm !== "1") {
+      // deuxième clic pour confirmer : la suppression est définitive
+      d.dataset.confirm = "1";
+      d.textContent = L("Confirmer ?", "Confirm?");
+      return;
+    }
+    d.disabled = true;
+    try {
+      await guestbook.remove(d.dataset.motDel);
+      rebuild();
+    } catch (err) {
+      d.disabled = false;
+      d.textContent = err.message;
+    }
   });
   book.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea")) return;

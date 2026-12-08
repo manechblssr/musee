@@ -77,3 +77,16 @@ Masquer un message (il reste en base, `hidden = 1`) :
 ```
 curl -X DELETE https://musee-api.<compte>.workers.dev/comments/<id> -H "Authorization: Bearer <ADMIN_TOKEN>"
 ```
+
+Plus simple : sur le site, le créateur (reconnu par son adresse ou sa clé d'appareil) voit « Répondre » et
+« Supprimer » sous chaque commentaire et chaque mot du livre d'or. Le cockpit fait de même avec le jeton
+admin, qui peut être `ADMIN_TOKEN` ou la clé d'appareil (`server/.owner-key`).
+
+Répondre sous un message (une réponse par message, remplaçable ; texte vide : réponse retirée) :
+
+```
+curl -X POST https://musee-api.<compte>.workers.dev/comments/<id>/reply -H "Authorization: Bearer <jeton>" \
+  -H "Content-Type: application/json" --data '{"text":"Merci !"}'
+```
+
+Bases créées avant les réponses : `npx wrangler d1 execute musee --remote --file migrations/0002_reponses.sql`.

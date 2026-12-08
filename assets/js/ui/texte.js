@@ -94,7 +94,7 @@ function cartel(ex) {
 function commentsHTML(list) {
   const head = `<h5>${L("Commentaires des visiteurs", "Visitors' comments")} <span class="tx-count">${list.length}</span></h5>`;
   if (!list.length) return `${head}<p class="tx-meta">${L("Aucun pour l'instant. On commente depuis la visite 3D, devant l'œuvre.", "None yet. Comments are left from the 3D visit, in front of the work.")}</p>`;
-  return `${head}<ul class="tx-quotes">${list.slice().reverse().map((c) => `<li><q>${esc(c.text)}</q><span>${esc(c.name)}${creatorBadge(c)}, ${esc(formatDate(c.date))}</span></li>`).join("")}</ul>`;
+  return `${head}<ul class="tx-quotes">${list.slice().reverse().map((c) => `<li><q>${esc(c.text)}</q><span>${esc(c.name)}${creatorBadge(c)}, ${esc(formatDate(c.date))}</span>${c.reply ? `<p class="tx-reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(c.reply)}</p>` : ""}</li>`).join("")}</ul>`;
 }
 
 function rouge() {
@@ -158,7 +158,7 @@ function boutique() {
 function livreHTML() {
   const entries = guestbook.list();
   if (!entries.length) return `<p class="tx-meta">${L("Personne n'a encore signé.", "Nobody has signed yet.")}</p>`;
-  return `<ul class="tx-quotes tx-quotes--book">${entries.slice().reverse().map((e) => `<li><q>${esc(e.text)}</q><span>${esc(e.name)}${creatorBadge(e)}, ${esc(e.date)}</span></li>`).join("")}</ul>`;
+  return `<ul class="tx-quotes tx-quotes--book">${entries.slice().reverse().map((e) => `<li><q>${esc(e.text)}</q><span>${esc(e.name)}${creatorBadge(e)}, ${esc(e.date)}</span>${e.reply ? `<p class="tx-reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(e.reply)}</p>` : ""}</li>`).join("")}</ul>`;
 }
 
 function wc() {
