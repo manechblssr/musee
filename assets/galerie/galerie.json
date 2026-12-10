@@ -1,5 +1,23 @@
 [
  {
+  "slug": "etude-du-caravage-narcisse",
+  "kind": "peinture",
+  "title": "Étude du Caravage, Narcisse",
+  "material": "Huile sur toile (lin 46x38cm)",
+  "date": "2026-12-07",
+  "w": 960,
+  "h": 1280
+ },
+ {
+  "slug": "enfant-lisant",
+  "kind": "dessin",
+  "title": "Enfant lisant",
+  "material": "Crayon de bois",
+  "date": "2026-11-14",
+  "w": 1600,
+  "h": 1118
+ },
+ {
   "slug": "poses-d-anges-italiens",
   "kind": "dessin",
   "title": "Poses d'anges italiens",
