@@ -55,7 +55,7 @@ export const projects = [
     summary:
       "Des terre-pleins centraux motorisés et connectés qui se déplacent selon le trafic pour ouvrir une voie de plus là où l'heure de pointe l'exige.",
     curatorial:
-      "Projet de Première et Terminale (projet de 72h) au lycée LaSalle Passy Buzenval, mené à quatre et finaliste des Olympiades de sciences de l'ingénieur 2026. Plutôt que d'élargir la route, SmartLine déplace le terre-plein : des blocs motorisés, alimentés par leurs panneaux solaires, glissent vers le sens le moins chargé et créent une voie supplémentaire, en temps réel. J'y tenais principalement l'électronique et la modélisation 3D.",
+      "Projet de Première et Terminale (projet de 72 h) au lycée La Salle Passy Buzenval, mené à quatre et finaliste des Olympiades de sciences de l'ingénieur 2026. Plutôt que d'élargir la route, SmartLine déplace le terre-plein : des blocs motorisés, alimentés par leurs panneaux solaires, glissent vers le sens le moins chargé et créent une voie supplémentaire, en temps réel. J'y tenais principalement l'électronique et la modélisation 3D.",
     challenges: [
       "Mesurer la densité de véhicules dans chaque sens avec quatre capteurs ultrasons, en continu, sans fausse alerte.",
       "Décider de la reconfiguration avec l'Arduino Mega et une caméra à vision par IA qui repère les perturbations.",
@@ -97,7 +97,7 @@ export const projects = [
     challenges: [
       "Exécuter du C, du Python et du JavaScript dans le navigateur grâce à WebAssembly, sans serveur de calcul.",
       "Protéger chaque donnée par les règles de sécurité de Supabase (RLS) : compte en attente, compte validé, invité en lecture seule, administrateur ; testées automatiquement.",
-      "Valider les inscriptions depuis Telegram, avec boutons Accepter et Refuser dans le message du bot. Canal Telegram pour notifications/alertes en direct",
+      "Valider les inscriptions depuis Telegram, avec des boutons Accepter et Refuser dans le message du bot ; un canal Telegram diffuse les notifications et alertes en direct.",
       "Importer le dépôt du professeur dans une base de travail, la synchroniser avec Supabase, et pré-calculer les vérifications des exercices avec un modèle local (Qwen).",
     ],
     stack: [

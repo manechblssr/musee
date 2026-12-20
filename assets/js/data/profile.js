@@ -7,18 +7,18 @@ export const profile = {
   name: "Manech",
   /** Nom complet : panneau de présentation du Hall, version texte. */
   fullName: "Manech Blossier",
-  role: "Etudiant en IA",
+  role: "Étudiant en IA",
   location: "Paris, France",
   intro:
-    "Enchanté cher visiteur de mon musée, je me nomme Manech Blossier, j'ai actuellement 18 ans et je suis en bachelor IA à l'école d'électronique ECE à Paris XV. Je vous partage dans ce majestueux musée les projets que je conçois et que j'ai conçus à côté de mes études pour moi-même et pour mes proches, la plupart du temps pour répondre à un problème.",
+    "Enchanté, cher visiteur de mon musée ! Je me nomme Manech Blossier, j'ai actuellement 18 ans et je suis en bachelor IA à l'école d'électronique ECE, à Paris XV. Je partage avec vous, dans ce majestueux musée, les projets que je conçois et que j'ai conçus à côté de mes études, pour moi-même et pour mes proches, la plupart du temps pour répondre à un problème.",
   approach: [
     {
       title: "Au lycée",
-      text: "J'ai fait un bac technologique en STI2D à Lasalle Passy Buzenval à Rueil-Malmaison, Lauréat du bacaloréat avec mention et Lauréat des Olympiades des Sciences de l'Ingénieur, 2ᵉ de l'Académie de Versailles deux fois consécutif grâçe au projet SmartLine qui est exposé dans la grande salle rouge.",
+      text: "J'ai fait un bac technologique STI2D au lycée La Salle Passy Buzenval, à Rueil-Malmaison. Lauréat du baccalauréat avec mention et lauréat des Olympiades des sciences de l'ingénieur : 2ᵉ de l'académie de Versailles deux années de suite, grâce au projet SmartLine exposé dans la Grande Salle Rouge.",
     },
     {
-      title: "A l'avenir",
-      text: "Je compte poursuivre mes études après le bachelor avec un Master ou bien déboucher dans le cursus ingénieur de mon école pour deux années.",
+      title: "À l'avenir",
+      text: "Je compte poursuivre mes études après le bachelor avec un master, ou bien intégrer le cycle ingénieur de mon école pour deux années.",
     },
   ],
 
@@ -28,13 +28,13 @@ export const profile = {
       tense: "Ce que j'ai fait",
       items: [
         { project: "SmartLine", text: "SmartLine est une solution de route intelligente capable d’analyser le trafic en temps réel afin d’optimiser la circulation, réduire les embouteillages et améliorer la sécurité des usagers." },
-        { project: "Biblio B1", text: "Biblio B1 est une plateforme web pour notre classe qui centralise les ressources de nos professeurs en offrant un accès simple, moderne et organisé aux contenus et projets de ces derniers. Nous y ajoutons nous-mêmes les ressources (cours, devoirs, contrôles, ...)." },
+        { project: "Biblio B1", text: "Biblio B1 est une plateforme web pour notre classe qui centralise les ressources de nos professeurs en offrant un accès simple, moderne et organisé aux contenus et projets de ces derniers. Nous y ajoutons nous-mêmes les ressources (cours, devoirs, contrôles…)." },
       ],
     },
     {
       tense: "Ce que je fais",
       items: [
-        { project: "ou-est-mon-livre", text: "Où est mon livre ?, une application mobile qui dit dans quelle librairie indépendante proche un livre est en rayon, à commander ou indisponible." },
+        { project: "ou-est-mon-livre", text: "Où est mon livre ? est une application mobile qui indique dans quelle librairie indépendante proche un livre est en rayon, à commander ou indisponible." },
       ],
     },
     {

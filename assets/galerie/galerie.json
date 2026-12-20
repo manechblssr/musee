@@ -1,5 +1,23 @@
 [
  {
+  "slug": "d-apres-le-caravage-judith-et-holopherne-detail-judith",
+  "kind": "dessin",
+  "title": "D'après le Caravage, Judith et Holopherne, détail (Judith)",
+  "material": "Crayon de bois",
+  "date": "2026-12-17",
+  "w": 960,
+  "h": 1368
+ },
+ {
+  "slug": "etude-du-caravage-le-souper-a-emmaus",
+  "kind": "dessin",
+  "title": "Étude du Caravage, Le Souper à Emmaüs",
+  "material": "Crayon de bois",
+  "date": "2026-12-14",
+  "w": 1600,
+  "h": 1130
+ },
+ {
   "slug": "etude-du-caravage-narcisse",
   "kind": "peinture",
   "title": "Étude du Caravage, Narcisse",
@@ -29,7 +47,7 @@
  {
   "slug": "etude-de-frans-hals-jeune-homme-tenant-un-crane",
   "kind": "dessin",
-  "title": "Etude de Frans Hals, Jeune homme tenant un crâne",
+  "title": "Étude de Frans Hals, Jeune homme tenant un crâne",
   "material": "Crayon de bois",
   "date": "2026-09-29",
   "w": 2481,
@@ -38,7 +56,7 @@
  {
   "slug": "etude-de-l-ecole-francaise-contemporaine-n-liv",
   "kind": "dessin",
-  "title": "Etude de l'Ecole Française contemporaine, N°LIV",
+  "title": "Étude de l'École française contemporaine, N° LIV",
   "material": "Crayons de bois",
   "date": "2026-09-27",
   "w": 3500,
@@ -47,7 +65,7 @@
  {
   "slug": "etude-de-jacques-louis-david-la-mort-de-socrate-detail",
   "kind": "dessin",
-  "title": "Etude de Jacques Louis David, La mort de Socrate (détail)",
+  "title": "Étude de Jacques-Louis David, La Mort de Socrate (détail)",
   "material": "Crayon de bois",
   "date": "2026-09-20",
   "w": 3500,
@@ -56,7 +74,7 @@
  {
   "slug": "etude-de-giacomo-ginotti-lucrece",
   "kind": "dessin",
-  "title": "Etude de Giacomo Ginotti, Lucrèce",
+  "title": "Étude de Giacomo Ginotti, Lucrèce",
   "material": "Crayon de bois",
   "date": "2026-09-01",
   "w": 3500,
@@ -74,7 +92,7 @@
  {
   "slug": "etudes",
   "kind": "dessin",
-  "title": "Etudes",
+  "title": "Études",
   "material": "Crayon de bois",
   "date": "2026-08-06",
   "w": 2498,
@@ -83,7 +101,7 @@
  {
   "slug": "etude-de-raffaello",
   "kind": "dessin",
-  "title": "Etude de Raffaello",
+  "title": "Étude de Raffaello",
   "material": "Crayon de bois",
   "date": "2026-07-30",
   "w": 2333,
@@ -92,7 +110,7 @@
  {
   "slug": "etude-du-caravage-l-incredulite-de-saint-thomas",
   "kind": "dessin",
-  "title": "Etude du Caravage, L'incrédulité de Saint Thomas",
+  "title": "Étude du Caravage, L'Incrédulité de saint Thomas",
   "material": "Crayons de bois",
   "date": "2026-07-26",
   "w": 3500,
@@ -200,7 +218,7 @@
  {
   "slug": "croquis-de-le-bouquet",
   "kind": "dessin",
-  "title": "Croquis de Le bouquet",
+  "title": "Croquis pour « Le bouquet »",
   "material": "Crayon de bois",
   "date": "2026-04-28",
   "w": 2625,
@@ -236,7 +254,7 @@
  {
   "slug": "etude-de-william-adolphe-bouguereau-l-innocence",
   "kind": "dessin",
-  "title": "Etude de William Adolphe Bouguereau, L'innocence",
+  "title": "Étude de William-Adolphe Bouguereau, L'Innocence",
   "material": "Crayon de bois",
   "date": "2026-04-01",
   "w": 2625,
@@ -245,7 +263,7 @@
  {
   "slug": "etude-du-caravage-saint-mattieu-et-l-ange",
   "kind": "dessin",
-  "title": "Etude du Caravage, Saint Mattieu et l'Ange",
+  "title": "Étude du Caravage, Saint Matthieu et l'Ange",
   "material": "Crayons de bois, fusain",
   "date": "2026-04-01",
   "w": 2466,
@@ -263,7 +281,7 @@
  {
   "slug": "croquis-de-la-marguerite",
   "kind": "dessin",
-  "title": "Croquis de La Marguerite",
+  "title": "Croquis pour « La Marguerite »",
   "material": "Crayon de bois",
   "date": "2026-03-09",
   "w": 3500,
@@ -272,7 +290,7 @@
  {
   "slug": "etude-de-johann-carl-loth-fame-jouant-de-la-flute",
   "kind": "dessin",
-  "title": "Etude de Johann Carl Loth, Fame jouant de la flûte",
+  "title": "Étude de Johann Carl Loth, Fame jouant de la flûte",
   "material": "Crayons de bois, fusain",
   "date": "2026-02-01",
   "w": 2499,
@@ -281,7 +299,7 @@
  {
   "slug": "etude-de-tanzio-de-varallo-saint-jerome",
   "kind": "dessin",
-  "title": "Etude de Tanzio de Varallo, Saint Jérôme",
+  "title": "Étude de Tanzio da Varallo, Saint Jérôme",
   "material": "Crayons de bois, fusain",
   "date": "2026-02-01",
   "w": 2457,
@@ -290,7 +308,7 @@
  {
   "slug": "etude-du-caravage-saint-jerome-ecrivant",
   "kind": "dessin",
-  "title": "Etude du Caravage, Saint Jérôme écrivant",
+  "title": "Étude du Caravage, Saint Jérôme écrivant",
   "material": "Crayons de bois, fusain",
   "date": "2026-02-01",
   "w": 2625,
@@ -326,7 +344,7 @@
  {
   "slug": "etude-du-caravage-les-tricheurs",
   "kind": "peinture",
-  "title": "Etude du Caravage, Les tricheurs",
+  "title": "Étude du Caravage, Les Tricheurs",
   "material": "Huile sur toile (lin, 24x33)",
   "date": "2026-11-10",
   "w": 3500,
@@ -389,7 +407,7 @@
  {
   "slug": "margot-a-2ans",
   "kind": "peinture",
-  "title": "Margot à 2ans",
+  "title": "Margot à 2 ans",
   "material": "Huile sur toile (lin 33x24)",
   "date": "2026-07-23",
   "w": 1258,
@@ -407,7 +425,7 @@
  {
   "slug": "triple-t-franchissant-le-grand-saint-bernard",
   "kind": "peinture",
-  "title": "Triple T franchissant le Grand Saint Bernard",
+  "title": "Triple T franchissant le Grand-Saint-Bernard",
   "material": "Acrylique sur toile (coton 29x29)",
   "date": "2026-06-12",
   "w": 1281,

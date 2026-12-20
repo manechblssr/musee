@@ -19,7 +19,7 @@ export const EN = {
     approach: [
       {
         title: "In high school",
-        text: "I took a technology baccalaureate (STI2D) at LaSalle Passy Buzenval in Rueil-Malmaison, graduated with honours, and was a laureate of the Engineering Sciences Olympiad, ranked 2nd in the Versailles academic region two years in a row thanks to the SmartLine project, on display in the Great Red Gallery.",
+        text: "I took a technology baccalaureate (STI2D) at La Salle Passy Buzenval in Rueil-Malmaison, graduated with honours, and was a laureate of the Engineering Sciences Olympiad, ranked 2nd in the Versailles academic region two years in a row thanks to the SmartLine project, on display in the Great Red Gallery.",
       },
       {
         title: "Looking ahead",
@@ -95,7 +95,7 @@ export const EN = {
       summary:
         "Motorised, connected central reservations that move with the traffic to open an extra lane wherever rush hour needs it.",
       curatorial:
-        "A project from my last two years of high school (a 72-hour project) at LaSalle Passy Buzenval, carried out by four of us and a finalist of the 2026 Engineering Sciences Olympiad. Instead of widening the road, SmartLine moves the central reservation: motorised blocks, powered by their own solar panels, slide towards the less busy direction and create an extra lane in real time. I was mainly in charge of the electronics and the 3D modelling.",
+        "A project from my last two years of high school (a 72-hour project) at La Salle Passy Buzenval, carried out by four of us and a finalist of the 2026 Engineering Sciences Olympiad. Instead of widening the road, SmartLine moves the central reservation: motorised blocks, powered by their own solar panels, slide towards the less busy direction and create an extra lane in real time. I was mainly in charge of the electronics and the 3D modelling.",
       challenges: [
         "Measure vehicle density in each direction with four ultrasonic sensors, continuously, without false alarms.",
         "Decide on the reconfiguration with the Arduino Mega and an AI vision camera that spots disruptions.",
