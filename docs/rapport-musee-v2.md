@@ -28,6 +28,20 @@ En résumé :
 
 Les 19 points de vue, l'interface et le téléphone sont dans [`captures/avant/`](captures/avant/) et [`captures/apres/`](captures/apres/).
 
+## Direction artistique
+
+Le musée reste un palais néoclassique crème, bordeaux et or. Voici les règles que suivent toutes les salles ; les références consultées sont dans [skills-et-outils.md](skills-et-outils.md).
+
+| Sujet | Règle |
+| --- | --- |
+| Lumière | Le jour tombe des verrières et prend la teinte de l'heure réelle. Toutes les lampes ont le même blanc chaud, environ 3 000 K. Les projecteurs visent les œuvres à 30° environ. |
+| Contraste | Hall, Boutique et Toilettes clairs, Salle Rouge dense, Exposition sombre pour que les dessins ressortent. L'image s'adapte au passage d'un seuil, comme l'œil. |
+| Matières | Vingt, calculées dans les teintes du nuancier : marbre et enduit dans le Hall, damas et point de Hongrie dans la Salle Rouge, bois brun et béton dans l'Exposition, faïence dans les Toilettes. Le doré va aux cadres, aux filets, aux luminaires et aux potelets. |
+| Échelle | Le regard est à 1,65 m. Cartels entre 1,26 et 1,58 m, cordons à 1 m, bancs vers 50 cm, vitrines de 0,88 à 1,20 m, plafonds de 3,60 m (Toilettes) à 8 m (Salle Rouge). |
+| Typographie | Playfair Display pour les titres et les numéros de salle, Inter pour les textes. |
+| Interface | Trois objets : le billet que l'on garde en main, la plaque émaillée vissée au mur, le cartel crème que l'on lit. |
+| Point focal en entrant | Hall : la baie de la Salle Rouge entre ses rideaux. Salle Rouge : la statue devant « Où est mon livre ? ». Exposition : la table d'atelier. Boutique : le comptoir. Toilettes : l'affiche du *Narcisse*. |
+
 ## Point par point
 
 ### 1. Bugs d'affichage
@@ -50,7 +64,7 @@ Les 19 points de vue, l'interface et le téléphone sont dans [`captures/avant/`
 | 2.1 Hall uniforme | Corrigé | Frise bordeaux et or sous la corniche, tapis d'axe vers la Salle Rouge, portières de velours, occlusion et rebonds qui détachent colonnes, caissons et sol. |
 | 2.2 Exposition vide | Corrigé | Table-vitrine d'atelier au centre (carnet, crayons, godets, pinceaux), chevalet et tabouret dans l'angle. Les feuilles posées sont de vrais dessins de la galerie. |
 | 2.3 Œuvres sans éclairage ni distance | Corrigé | Rampes de tableau (1.2) et cordons devant SmartLine et Biblio B1. Les deux vitrines de table, jusque-là fermées par un couvercle opaque, montrent maintenant de quoi parle chaque projet : deux tronçons de route à voie réversible et le boîtier de commande pour SmartLine, un livre fermé, un cahier ouvert et des copies pour Biblio B1. Chacune a sa notice, que l'on peut lire. |
-| 2.4 Toilettes en parpaings | Corrigé | Panneaux lisses et matière de faïence à l'échelle d'un vrai carreau, 25 000 triangles de moins. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet. |
+| 2.4 Toilettes en parpaings | Corrigé | Panneaux lisses et matière de faïence à l'échelle d'un vrai carreau, 25 000 triangles de moins. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet. Face à la porte, une affiche de la galerie sous sa rampe de laiton, l'étude du *Narcisse* du Caravage ; dessous, une plaque émaillée indique le côté des dames et celui des messieurs. |
 | 2.5 Parvis brut | Amélioré | Arbres, haies et massifs redessinés en volumes pleins et lisses, essences vertes et dorées, ciel à nuages, collines raccordées à la pelouse. Les silhouettes restent simples de près. |
 | 2.6 Boutique nue | Corrigé | Guéridon de souvenirs, bac à affiches garni de vraies œuvres de la galerie, meuble bas et tapis. |
 | 2.7 Mots gravés au sol | Corrigé | Remplacés par deux plaques de marbre bordées de laiton, lisibles depuis l'entrée. Elles restent orientées pour qui arrive du parvis. |
@@ -76,7 +90,7 @@ Les 19 points de vue, l'interface et le téléphone sont dans [`captures/avant/`
 | 4.6 Cibles et focus | Corrigé | Toutes les cibles tactiles font au moins 44 px, mesurées sur un téléphone émulé de 390 × 844 dans le HUD, le plan, l'examen, le billet et le livre d'or. Focus visible partout, en double trait sur la scène et en trait bordeaux sur le papier. La touche Tab reste dans la fenêtre ouverte. Textes à 4,5 pour 1 de contraste au moins sur leur fond, et tailles qui suivent celle réglée dans le navigateur. |
 | 4.7 Caractères employés comme icônes | Corrigé | Icônes SVG, ou mot écrit quand il suffit (« créateur »). |
 | 4.8 Logo illisible | Corrigé | Remplacé par une flèche de retour sur la souche du billet. |
-| 4.9 Grands panneaux peu lisibles | Corrigé | Corps agrandi et marges resserrées. |
+| 4.9 Grands panneaux peu lisibles | Corrigé | Corps agrandi et marges resserrées. Au téléphone, une feuille de salle reprend leur texte en grands caractères. |
 
 ### 5. Animations
 
@@ -102,8 +116,8 @@ Seul changement : ils reçoivent la lumière de la salle où ils se tiennent. Le
 
 | N° | État | Ce qui a été fait |
 | --- | --- | --- |
-| 7.1 Poids au chargement | Corrigé | 36,8 Mo reçus au moment où les portes s'ouvrent, contre 78,4, et 220 requêtes contre 409. |
-| 7.2 Appels de dessin | Corrigé | Bâtiment découpé par salle ; une salle n'est dessinée que si l'une de ses ouvertures est à l'écran. Sur onze points de vue, de 25 à 167 appels contre 102 à 804. |
+| 7.1 Poids au chargement | Corrigé | 36,9 Mo reçus au moment où les portes s'ouvrent, contre 78,4, et 220 requêtes contre 409. |
+| 7.2 Appels de dessin | Corrigé | Bâtiment découpé par salle ; une salle n'est dessinée que si l'une de ses ouvertures est à l'écran. Sur onze points de vue, de 25 à 169 appels contre 102 à 804. |
 | 7.3 Quinze lumières par pixel | Corrigé | Une seule, le soleil. |
 | 7.4 Textures en mémoire | Corrigé | 565 Mo de textures sur la carte graphique au lieu de 804, 226 Mo au téléphone. Les toiles peintes rendent leur mémoire une fois envoyées : 15 Mo au lieu de 179. |
 | 7.5 Sons chargés d'avance | Corrigé | Chaque piste n'est demandée que lorsqu'elle devient audible. Rien n'est téléchargé tant que le son est coupé. |
@@ -120,6 +134,7 @@ Ces défauts sont apparus en refaisant la visite, une fois les salles éclairée
 - Treize triangles manquaient au parquet en chevron de la Salle Rouge, aux deux bouts.
 - Des abat-jour et des suspensions disparaissaient vus de l'intérieur.
 - Les livres du Hall étaient des blocs sans dos ni tranche.
+- Trois écriteaux vides flanquaient les passages du Hall, dont un à cheval sur le cadre du panneau de présentation. Ils sont retirés, les enseignes nomment déjà les salles.
 - La table d'orientation, au milieu du Hall, était peinte en 503 × 333 pixels (302 × 200 au téléphone), blanchie par sa lumière, et le bas du plan passait derrière la tringle. Elle est maintenant peinte en 1273 × 843, à la bonne exposition, et la salle survolée s'allume sur le plan comme dans la liste.
 - Marcher dans le Hall renvoyait cette toile à la carte graphique jusqu'à cinq fois par seconde. Le visiteur est devenu une vignette qui glisse sur le plan, plus rien n'est repeint.
 - L'ombre de contact des visiteurs éclaircissait le sol au lieu de l'assombrir.
@@ -131,7 +146,8 @@ Ces défauts sont apparus en refaisant la visite, une fois les salles éclairée
 - Sans ombres, le soleil traversait le toit et les murs. Il s'arrête maintenant au seuil, et la façade reçoit de vraies ombres pendant l'arrivée.
 - Le nom « MANECH BLOSSIER » sortait du cadre pendant l'arrivée sur un écran étroit.
 - Le bouton d'entrée pouvait se trouver hors de l'écran. Il reste sous le pouce, et le billet se range en deux colonnes quand l'appareil est couché.
-- Les dalles du Hall montraient des touches de clavier. Au doigt, elles montrent les deux gestes.
+- Les dalles du Hall montraient des touches de clavier, et plusieurs consignes parlaient de souris. Au doigt, elles décrivent les gestes.
+- Une colonne coupait les quatre panneaux du Hall pendant leur lecture, et leur texte était minuscule. La caméra reste devant la colonne, et la [feuille de salle](captures/apres/mo-06-lecture.webp) se pose sous le panneau, ou à sa droite quand l'appareil est couché.
 
 **Dans les commandes**
 
@@ -139,8 +155,9 @@ Ces défauts sont apparus en refaisant la visite, une fois les salles éclairée
 - Fermer une fenêtre au clavier ramenait en haut de la page. Le focus revient au bouton qui l'a ouverte.
 - Les touches 1 à 5 étaient ignorées pendant que le plan finissait de se fermer, et une fenêtre rouverte aussitôt disparaissait.
 - Le cartel de l'objet visé passait sous la carte de la visite guidée. Il se pose au-dessus.
-- Une notice, une affiche ou le carnet d'atelier se lisent de face, sans rien par-dessus.
-- L'interface agrandie à 200 % se chevauchait. Ses seuils suivent la taille de texte du navigateur, et la caméra recadre l'œuvre en conséquence.
+- Une notice, une affiche ou le carnet d'atelier se lisent de face, sans rien par-dessus. « Coordonnées et réseaux » se lit avec ses cinq cartes.
+- Les flèches du clavier ne faisaient pas défiler un texte long : elles restaient réservées à la marche.
+- L'interface agrandie à 200 % se chevauchait, et un lien caché dépassait en haut de l'écran. Ses seuils suivent la taille de texte du navigateur, et la caméra recadre l'œuvre en conséquence.
 - Plus aucun texte sous 12 px, et l'encre des panneaux peints est assez foncée pour se lire.
 
 **En cas de panne**
@@ -167,11 +184,13 @@ Fenêtre de 1440 × 810 à la densité 1,75, fréquence d'images débridée pour
 | Exposition, entrée | 75 | **203** | 182 | **31** | 478 k | 145 k |
 | Exposition, angle | 65 | **144** | 464 | **138** | 876 k | 596 k |
 | Boutique, entrée | 63 | **114** | 205 | **88** | 552 k | 621 k |
-| Boutique, angle | 54 | **118** | 649 | **167** | 746 k | 934 k |
+| Boutique, angle | 54 | **118** | 649 | **169** | 746 k | 934 k |
 | Toilettes, côté Dames | 56 | **182** | 572 | **55** | 888 k | 209 k |
-| Toilettes, face à la glace | 60 | **114** | 154 | **94** | 526 k | 231 k |
+| Toilettes, face à la glace | 60 | **114** | 154 | **96** | 526 k | 231 k |
 
-Les portes s'ouvrent en 5,6 s contre 10,2, après 36,8 Mo reçus contre 78,4 et 220 requêtes contre 409.
+Les portes s'ouvrent en 5,6 s contre 10,2, après 36,9 Mo reçus contre 78,4 et 220 requêtes contre 409.
+
+La même mesure, refaite le soir sur une machine plus occupée, donne de 92 à 166 images par seconde contre 33 à 62. L'écart entre les deux versions ne change pas.
 
 Plusieurs vues comptent plus de triangles qu'avant, à cause des plantes, du jardin et du mobilier ajouté. Le gain vient des salles cachées, que l'on ne dessine plus, et des quinze lumières calculées en chaque point, remplacées par la lumière cuite.
 

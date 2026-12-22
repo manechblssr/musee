@@ -12,7 +12,7 @@ sans étape de build.
 | 2. Grande Salle Rouge | Murs bordeaux moulurés, parquet en chevron vernis, verrière, plafonds à caissons, deux lustres, appliques sur pilastres cannelés, reine gothique en bronze au centre et quatre bustes de marbre sur socles variés, grilles en laiton, banquettes capitonnées. Deux vitrines de table prolongent les projets : routes à voies réversibles et boîtier de commande pour SmartLine, livre fermé, cahier ouvert et copies pour Biblio B1, avec leurs notices. Une rampe de laiton éclaire chaque tableau, un cordon garde la distance. Trois projets : SmartLine (cassetta) et Biblio B1 (rocaille) se font face, et Où est mon livre ? occupe tout au bout le grand tableau monumental Régence, derrière le cordon | mettre les projets |
 | 3. Salle d'exposition | Entièrement dédiée à [manech-galerie](https://galerie.manech.fun/) : les 47 œuvres (34 dessins, 13 peintures) accrochées en rangées justifiées façon Salon de l'Académie, chaque cadre au ratio exact de son image (baguettes sombres à filet d'or pour les dessins, cadres dorés sculptés pour les peintures). Survoler une œuvre affiche son titre, un clic ouvre sa page sur la galerie. Au centre, une table-vitrine d'atelier (carnet, crayons, godets) ; dans l'angle, un chevalet et son tabouret. Panneau, totem, sculptures, plantes | projets annexes |
 | 4. Boutique du musée | Comptoir avec pile de billets d'entrée, stylo-plume et encrier (on écrit sur un billet, puis on le composte → messagerie), cartes postales des réseaux, livre d'or (livre ouvert, feuilleté en glissant), tourniquet de cartes, guéridon de souvenirs, bac à affiches, fenêtres hautes, plantes, appliques | page contact : mail, GitHub, LinkedIn, Smartline, Où est mon livre |
-| 5. Toilettes | Porte étroite depuis la boutique, vestibule (buste de marbre, fougère, banquette) percé de deux baies de 1,10 m décalées, chacune suivie d'un écran en chicane : aucune vue directe sur l'intérieur ; côté Messieurs : urinoirs, cabines en acajou, vasques et miroirs encadrés ; côté Dames : cabines, grand miroir rocaille où l'on lit « Pour ma dame ♥ » dans le coin bas droit, vasques, poufs de velours, bouquet, lustre. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet | — |
+| 5. Toilettes | Porte étroite depuis la boutique, vestibule (affiche de la galerie sous sa rampe, plaque émaillée qui indique les deux côtés, buste de marbre, fougère, banquette) percé de deux baies de 1,10 m décalées, chacune suivie d'un écran en chicane : aucune vue directe sur l'intérieur ; côté Messieurs : urinoirs, cabines en acajou, vasques et miroirs encadrés ; côté Dames : cabines, grand miroir rocaille où l'on lit « Pour ma dame ♥ » dans le coin bas droit, vasques, poufs de velours, bouquet, lustre. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet | — |
 
 Palette : jetons de `palette.html` (application « Où est mon livre ? »), repris dans `assets/css/tokens.css`
 et dans les teintes des textures et matériaux.
@@ -58,7 +58,8 @@ assets/
     player/                controls.js (clavier, souris, tactile, collisions), interact.js (désignation,
                            examen, exploration au curseur, zoom)
     hud/hud.js             billet d'entrée, plaque de service, plan, aide, joystick
-    ui/                    inspect.js (étiquettes d'examen), halo.js (œuvre visée), entrance.js (billet à
+    ui/                    inspect.js (étiquettes d'examen), feuille.js (texte d'un panneau en grands
+                           caractères, au téléphone), halo.js (œuvre visée), entrance.js (billet à
                            remplir), comment-dialog.js, dialogue.js (bulle des visiteurs), boutique.js
                            (billet à composter, livre d'or feuilletable), map.js (plan), repli.js (messages
                            quand la 3D ne peut pas s'afficher)
@@ -134,6 +135,9 @@ liens et commentaires. On les déplie au survol, au clavier (Tab) ou au toucher.
 caméra pour explorer, la molette (ou `+` `-`) zoome, `←` `→` passent à l'œuvre suivante, `Échap` revient.
 Au survol, une étiquette grandit progressivement (zoom amorti) et se rétracte doucement quand le curseur la quitte ;
 elle garde sa place pendant le zoom pour ne pas fuir le curseur, et ce sont ses voisines qui s'écartent : aucune étiquette n'en recouvre une autre ni la barre de navigation (l'étiquette du bas glisse vers une place libre). Sur un écran étroit, les étiquettes se rangent en bandeau sous l'œuvre.
+
+Un panneau se lit de la même façon. Sur un écran étroit, son texte s'ouvre en grands caractères sur une
+feuille de salle, posée dessous ou à droite quand l'appareil est couché.
 
 En fermant une fiche, le billet, le livre d'or ou la carte, le regard souris reprend aussitôt : le verrouillage
 du pointeur est demandé pendant le clic de fermeture, sans second clic sur la scène.
@@ -250,9 +254,9 @@ pour `Europe/Paris`, c'est Paris.
   ```powershell
   python -I blender/v2/matieres.py             # textures, seulement si l'on change une matière
   python -I blender/v2/construire.py scene     # aménage la scène et enregistre musee_v2.blend
-  python -I blender/v2/construire.py cuire     # cuit la lumière : environ une heure sur un PC portable
+  python -I blender/v2/construire.py cuire     # cuit la lumière : environ une heure sur un PC portable branché
   python -I blender/v2/construire.py exporter  # écrit le GLB, les atlas et le plan du site
-  npm i --ignore-scripts meshoptimizer@1.3.0
+  npm i --no-save --ignore-scripts meshoptimizer@1.3.0
   node blender/v2/outils/comprimer.mjs assets/models/v2/musee.brut.glb assets/models/v2/musee.glb
   cargo run -p musee-tools -- validate-plan
   ```
@@ -280,7 +284,7 @@ pour `Europe/Paris`, c'est Paris.
   version texte prend le relais. Si un shader est refusé, la visite continue avec un éclairage simplifié (`?simple`
   permet de le voir).
 - **Mesures** (Intel Arc 140V, 1440×810 à densité 1,75) : 114 à 207 images par seconde
-  selon le point de vue, fréquence débridée (54 à 81 dans la version précédente), 25 à 167 appels de dessin,
+  selon le point de vue, fréquence débridée (54 à 81 dans la version précédente), 25 à 169 appels de dessin,
   portes ouvertes en 5,6 s et 37 Mo quand le site est servi en local. Le détail est dans
   [le rapport de la version 2](docs/rapport-musee-v2.md).
 - **Textes peints** (panneaux, cartels, enseignes, totems, carte) : chaque ligne trop longue pour l'espace entre son
