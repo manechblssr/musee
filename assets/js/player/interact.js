@@ -115,29 +115,46 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
   let saved = null;
   let retour = null; // point de départ, tant que la caméra n'y est pas revenue
 
+  /** Objectif : tangente du demi-champ vertical, et décentrement en part de l'image (vers la droite, vers le bas). */
+  const objectif = () => ({ tan: Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), dx: camera.view?.offsetX ?? 0, dy: camera.view?.offsetY ?? 0 });
+  function regler({ tan, dx, dy }) {
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tan));
+    camera.view = dx || dy ? { enabled: true, fullWidth: 1, fullHeight: 1, offsetX: dx, offsetY: dy, width: 1, height: 1 } : null;
+    camera.updateProjectionMatrix();
+  }
+  const depart = () => ({ pos: camera.position.clone(), q: camera.quaternion.clone(), optique: objectif() });
+
   /**
    * Point de vue centré face à une surface (centre, normale, taille en mètres).
    * `fill`, `fillH` : parts de la largeur et de la hauteur occupées par la surface (le reste va aux cartels).
    * `V` : le haut de la surface ; il sert de haut à l'image pour ce qui est posé à plat.
+   * `recul` : place libre devant la surface. Au-delà, une colonne passerait devant : la caméra s'arrête là et le champ
+   * s'élargit d'autant. La surface étant de face, elle garde sa taille et ses proportions à l'écran.
    */
-  function viewFor({ center, normal, width, height, V }, { fill = 0.78, fillH = fill, decalageY = 0, decalageX = 0 } = {}) {
-    const vfov = THREE.MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    const d = Math.max(height / fillH / 2 / Math.tan(vfov / 2), width / fill / 2 / Math.tan(hfov / 2));
+  function viewFor({ center, normal, width, height, V, recul = Infinity }, { fill = 0.78, fillH = fill, decalageY = 0, decalageX = 0, decentrer = false } = {}) {
+    const base = (saved?.optique ?? objectif()).tan;
     const n = normal.clone().normalize();
     const plat = Boolean(V) && Math.abs(n.y) > 0.85;
     const haut = plat ? V.clone().normalize() : new THREE.Vector3(0, 1, 0);
-    const dist = Math.max(plat ? 0.42 : 0.9, d);
-    // `decalageY` remonte l'œuvre dans l'écran (part de la demi-hauteur), pour laisser le bas à la barre
+    const voulu = Math.max(plat ? 0.42 : 0.9, height / fillH / 2 / base, width / fill / 2 / (base * camera.aspect));
+    const dist = Math.min(voulu, recul);
+    const tan = (base * voulu) / dist;
+    // `decalageY` remonte l'œuvre dans l'écran (part de la demi-hauteur), pour laisser le bas à la barre ;
+    // `decalageX` la pousse vers la gauche (part de la demi-largeur) : les cartels se rangent à droite.
+    // Un petit décalage déplace la caméra ; un grand (`decentrer`) décentre l'objectif, sans quoi elle passerait sous le sol.
     const lookAt = center.clone();
-    lookAt.addScaledVector(haut, -decalageY * dist * Math.tan(vfov / 2));
-    // `decalageX` la pousse vers la gauche (part de la demi-largeur) : les cartels se rangent à droite
-    if (decalageX) lookAt.addScaledVector(new THREE.Vector3(0, 1, 0).cross(n).normalize(), decalageX * dist * Math.tan(hfov / 2));
+    if (!decentrer) {
+      lookAt.addScaledVector(haut, -decalageY * dist * tan);
+      if (decalageX) lookAt.addScaledVector(new THREE.Vector3(0, 1, 0).cross(n).normalize(), decalageX * dist * tan * camera.aspect);
+    }
     const pos = lookAt.clone().addScaledVector(n, dist);
     pos.y = Math.max(0.9, Math.min(pos.y, 4.5));
     const m = new THREE.Matrix4().lookAt(pos, lookAt, haut);
     const q = new THREE.Quaternion().setFromRotationMatrix(m);
-    return { pos, q, d: pos.distanceTo(lookAt), hfov, vfov };
+    return {
+      pos, q, d: pos.distanceTo(lookAt), hfov: 2 * Math.atan(tan * camera.aspect), vfov: 2 * Math.atan(tan),
+      optique: { tan, dx: decentrer ? decalageX / 2 : 0, dy: decentrer ? decalageY / 2 : 0 },
+    };
   }
 
   /* Exploration au curseur et zoom à la molette ---------------------------- */
@@ -175,7 +192,7 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
   }
 
   function go(to, done) {
-    const from = { pos: camera.position.clone(), q: camera.quaternion.clone() };
+    const from = depart();
     // la durée suit le chemin : un pas de côté reste bref, une traversée de salle prend son temps
     const chemin = from.pos.distanceTo(to.pos) + from.q.angleTo(to.q) * 1.4;
     Object.assign(tween, { active: true, t: 0, dur: Math.min(1.5, 0.55 + chemin * 0.12), done, from, to });
@@ -184,7 +201,7 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
   /** Cadre la surface ; `opts.explore` active l'exploration au curseur une fois arrivé. */
   function focus(surface, opts = {}) {
     if (!saved) {
-      saved = retour ?? { pos: camera.position.clone(), q: camera.quaternion.clone() };
+      saved = retour ?? depart();
       retour = null;
       controls.setEnabled(false);
     }
@@ -203,6 +220,8 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     explore.view = null;
     if (instant) {
       if (saved || tween.active) controls.setEnabled(true);
+      const origine = (saved ?? retour)?.optique;
+      if (origine) regler(origine);
       tween.active = false;
       saved = retour = null;
       return done?.();
@@ -228,6 +247,8 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     const k = ease(tween.t);
     camera.position.lerpVectors(tween.from.pos, tween.to.pos, k);
     camera.quaternion.slerpQuaternions(tween.from.q, tween.to.q, k);
+    const [a, b] = [tween.from.optique, tween.to.optique];
+    if (a.tan !== b.tan || a.dx !== b.dx || a.dy !== b.dy) regler({ tan: a.tan + (b.tan - a.tan) * k, dx: a.dx + (b.dx - a.dx) * k, dy: a.dy + (b.dy - a.dy) * k });
     if (tween.t >= 1) {
       tween.active = false;
       tween.done?.();

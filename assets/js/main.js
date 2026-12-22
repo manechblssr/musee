@@ -4,7 +4,7 @@
  * à la première personne. Boucle de rendu unique, résolution adaptative pour tenir 60 fps.
  */
 import { L } from "./core/i18n.js";
-import { SOLEIL_DEDANS, TACTILE, echelleTexte, miseEnPage } from "./core/device.js";
+import { SOLEIL_DEDANS, TACTILE, consigne, echelleTexte, miseEnPage } from "./core/device.js";
 import { initWasm } from "./core/wasm.js";
 import * as THREE from "three";
 import { loadMuseum, loadPlan, roomAt } from "./world/museum.js";
@@ -23,6 +23,7 @@ import { applyStaticEnglish } from "./data/en-static.js";
 import { renderTexte } from "./ui/texte.js";
 import { createSheepHunt } from "./world/moutons.js";
 import { createInspectPanel } from "./ui/inspect.js";
+import { createFeuille } from "./ui/feuille.js";
 import { createCommentDialog } from "./ui/comment-dialog.js";
 import { createDialogue } from "./ui/dialogue.js";
 import { createVisitors } from "./world/visitors.js";
@@ -180,12 +181,14 @@ async function boot() {
   let currentRoom = null;
   let inspectId = null;
   let reading = null; // surface en cours de lecture (panneau, cartel, objet posé)
+  let lu = null; // son nom, pour retrouver son texte
 
   const inspectPanel = createInspectPanel({
     onClose: () => closeInspect(),
     onStep: stepExhibit,
     onComment: (ex) => commentDialog.open(ex),
   });
+  const feuille = createFeuille({ onClose: () => closeInspect() });
   const boutique = createBoutique({
     // relock() part dans le même geste que le clic de fermeture : pas de second clic sur la scène
     onClose: () => { sound.playCartelClose(); controls.setEnabled(true); relock(); },
@@ -278,7 +281,7 @@ async function boot() {
     {
       id: "galerie", where: () => ({ x: 16.4, z: -0.6, face: { yaw: 0, pitch: 0.08 } }),
       title: L("La galerie de dessins", "The drawing gallery"),
-      text: L("Dessins et peintures sont accrochés serrés, comme dans un Salon. Un clic sur une œuvre la montre de près, avec son cartel et le lien vers sa page en ligne.", "Drawings and paintings hang close together, Salon-style. Click a work to see it up close, with its label and a link to its page online."),
+      text: L("Dessins et peintures sont accrochés serrés, comme dans un Salon. Choisissez une œuvre pour la voir de près, avec son cartel et le lien vers sa page en ligne.", "Drawings and paintings hang close together, Salon-style. Pick a work to see it up close, with its label and a link to its page online."),
       action: L("Examiner les œuvres", "Examine the works"),
       run: () => (galleryExhibits.length ? openExhibit(galleryExhibits[0].id) : open(GALERIE_URL, "_blank", "noopener")),
     },
@@ -487,8 +490,21 @@ async function boot() {
     return { fill: Math.max(0.28, 1 - (2 * colonne) / W), fillH: Math.max(0.4, 1 - (haut + bas) / H), decalageY: (bas - haut) / H };
   }
 
-  /** Lecture d'un panneau : la consigne de retour garde sa bande en bas, hors du texte. */
-  const lecture = () => ({ fillH: Math.min(0.78, 1 - (96 * echelleTexte()) / innerHeight), decalageY: (48 * echelleTexte()) / innerHeight });
+  /** Lecture d'un panneau : il se range au-dessus de la feuille de salle ou à sa gauche ; sans elle, la consigne de retour garde sa bande en bas. */
+  function lecture() {
+    const W = innerWidth, H = innerHeight, k = echelleTexte(), f = feuille.place;
+    if (f?.droite) return { fill: (1 - f.droite / W) * 0.86, fillH: 1 - 40 / H, decalageX: f.droite / W, decentrer: true };
+    if (f) return { fill: 0.88, fillH: Math.max(0.12, 1 - (f.bas + 40) / H), decalageY: (f.bas - 8) / H, decentrer: true };
+    return { fillH: Math.min(0.78, 1 - (96 * k) / H), decalageY: (48 * k) / H };
+  }
+
+  /** Cadre la surface lue et, sur un écran étroit, pose son texte à côté. Rejoué quand l'écran tourne. */
+  function lire() {
+    const f = feuille.open(lu);
+    if (f) controls.unlock();
+    interaction.focus(reading, lecture());
+    hud.hint(f ? null : consigne(L("Clic ou Échap pour revenir", "Click or Esc to go back"), L("Touchez pour revenir", "Tap to go back")));
+  }
 
   function openExhibit(id) {
     const ex = exhibitOf(id);
@@ -496,6 +512,7 @@ async function boot() {
     const list = listOf(ex);
     inspectId = id;
     reading = null;
+    feuille.close();
     controls.unlock();
     markVisited(id);
     interaction.focus(surfaceOf(id), { ...cadrage(), explore: true });
@@ -514,6 +531,7 @@ async function boot() {
     if (!interaction.inspecting && !inspectId && !reading) return;
     if (!instant) sound.playCartelClose();
     inspectPanel.close();
+    feuille.close();
     inspectId = null;
     reading = null;
     if (!instant) relock();
@@ -559,10 +577,10 @@ async function boot() {
         break;
       }
       case "read":
-        reading = hit.object.userData.frame;
-        interaction.focus(reading, lecture());
+        reading = hit.object.userData.lecture ?? hit.object.userData.frame;
+        lu = item.id;
+        lire();
         hud.setInspecting(true);
-        hud.hint(L("Clic ou Échap pour revenir", "Click or Esc to go back"));
         break;
       case "teleport":
         teleportTo(item.id);
@@ -755,7 +773,7 @@ async function boot() {
     clearTimeout(recadrer);
     recadrer = setTimeout(() => {
       if (inspectId) interaction.focus(surfaceOf(inspectId), { ...cadrage(), explore: true });
-      else if (reading) interaction.focus(reading, lecture());
+      else if (reading) lire();
     }, 160);
   });
 

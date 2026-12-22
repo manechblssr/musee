@@ -15,7 +15,7 @@ let galleryCounts = { dessin: 0, peinture: 0, total: 0 };
 import { FONT, INK, STATUS_COLOR, canvasTexture, fitPaint, icone, makeCanvas, paper, kicker, roundRect, rule, surfaceFrame, toileFinie, wrap } from "../core/canvas.js";
 import { icons } from "../core/icons.js";
 import { chargerImage } from "../core/reseau.js";
-import { TACTILE } from "../core/device.js";
+import { TACTILE, consigne } from "../core/device.js";
 import { paintArtwork } from "./paintings.js";
 import { buildGallery } from "./galerie.js";
 import { drawMap, drawPlayerMarker, regionAt, REPERE_CLAIR } from "../ui/map.js";
@@ -274,7 +274,7 @@ const PANELS = {
     ctx.fillText(mail.value, m + H * 0.12, ligneAdresse);
     ctx.fillStyle = INK.muted;
     ctx.font = `400 ${Math.round(H * 0.04)}px ${FONT.body}`;
-    ctx.fillText(L(`${a.detail} Cliquez pour écrire.`, `${a.detail} Click to write.`), m, pied);
+    ctx.fillText(`${a.detail} ${consigne(L("Cliquez pour écrire.", "Click to write."), L("Touchez pour écrire.", "Tap to write."))}`, m, pied);
     const filet = ligneAdresse - H * 0.105;
     rule(ctx, m, filet, W - 2 * m, "rgba(201,162,75,.6)", H * 0.004);
     // trois lignes d'annuaire : le lieu à gauche, ce qu'on y fait à droite
@@ -310,6 +310,9 @@ const PANELS = {
   },
   PLAQUE_wc_dames(ctx, W, H) {
     paintWcPlaque(ctx, W, H, ...museum.wc.women);
+  },
+  PLAQUE_wc_sens(ctx, W, H) {
+    paintWcSens(ctx, W, H, museum.wc.women[0], museum.wc.men[0]);
   },
   PLAQUE_rouge(ctx, W, H) {
     paper(ctx, W, H);
@@ -354,6 +357,30 @@ function paintWcPlaque(ctx, W, H, title, sub) {
   ctx.fillStyle = INK.muted;
   ctx.font = `italic 400 ${Math.round(H * 0.13)}px ${FONT.display}`;
   ctx.fillText(sub, W / 2, H * 0.78);
+}
+
+/** Plaque émaillée entre les deux portes : à chaque bout, une flèche et le côté où elle mène. */
+function paintWcSens(ctx, W, H, gauche, droite) {
+  ctx.fillStyle = INK.accentPeint;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = INK.gold;
+  ctx.lineWidth = H * 0.014;
+  ctx.strokeRect(H * 0.085, H * 0.085, W - H * 0.17, H * 0.83);
+  ctx.fillStyle = INK.gold;
+  ctx.fillRect(W / 2 - H * 0.007, H * 0.24, H * 0.014, H * 0.52);
+  const fleche = H * 0.42, ecart = H * 0.16;
+  let corps = H * 0.44;
+  const police = () => { ctx.font = `700 ${Math.round(corps)}px ${FONT.display}`; };
+  const large = (mot) => fleche + ecart + ctx.measureText(mot).width;
+  police();
+  while (corps > H * 0.2 && Math.max(large(gauche), large(droite)) > W / 2 - H * 0.8) { corps -= 2; police(); }
+  ctx.fillStyle = INK.creamEl;
+  for (const [mot, sens] of [[gauche, 1], [droite, -1]]) {   // chaque groupe est centré dans sa moitié, flèche vers la porte
+    const bord = W / 2 - sens * (W / 4 + large(mot) / 2);
+    icone(ctx, "arrowLeft", bord + (sens * fleche) / 2, H / 2, fleche, { couleur: "#E9D3A0", angle: sens > 0 ? 0 : Math.PI, trait: 2 });
+    ctx.textAlign = sens > 0 ? "left" : "right";
+    ctx.fillText(mot, bord + sens * (fleche + ecart), H / 2 + corps * 0.33);
+  }
 }
 
 /** Billet du dessus de la pile : talon bordeaux perforé, titre gravé, numéro. */
@@ -525,7 +552,7 @@ function paintGuides(ctx, W, H) {
   ctx.fillText(L("Guides de visite", "Visitor guides"), W / 2, H * 0.5);
   ctx.fillStyle = INK.muted;
   ctx.font = `500 ${Math.round(H * 0.15)}px ${FONT.body}`;
-  ctx.fillText(L("Servez-vous : un clic affiche les commandes", "Help yourself: click to see the controls"), W / 2, H * 0.8);
+  ctx.fillText(L("Servez-vous : les commandes sont à l'intérieur", "Help yourself: the controls are inside"), W / 2, H * 0.8);
 }
 
 /** Inscription gravée sur la frise : capitales rehaussées de bordeaux, comme les lettres romaines l'étaient de rouge. */
@@ -651,7 +678,7 @@ export function paintGuestbook(ctx, W, H, entries) {
   wrap(ctx, museum.boutique.guestbookLead, W * 0.26, H * 0.34, pw - m, H * 0.07, { align: "center" });
   ctx.fillStyle = INK.accent;
   ctx.font = `italic 400 ${Math.round(H * 0.055)}px ${FONT.display}`;
-  ctx.fillText(L("Cliquez pour signer", "Click to sign"), W * 0.26, H * 0.85);
+  ctx.fillText(consigne(L("Cliquez pour signer", "Click to sign"), L("Touchez pour signer", "Tap to sign")), W * 0.26, H * 0.85);
   ctx.textAlign = "left";
   let y = H * 0.14;
   const lx = W / 2 + m * 0.6;
@@ -823,7 +850,7 @@ function paintNotice(ctx, W, H, { title, text }) {
 /** Affiche d'exposition : le genre en grand, l'œuvre à fond perdu dessous. Le bas disparaît dans le bac. */
 function paintAffiche(ctx, W, H, genre, img = null) {
   const sombre = genre === "peinture";
-  paper(ctx, W, H, { tone: sombre ? "#6B1E2E" : "#F2E9D8" });
+  paper(ctx, W, H, { tone: sombre ? INK.accentPeint : "#F2E9D8" });
   const m = W * 0.07;
   ctx.textAlign = "left";
   ctx.fillStyle = sombre ? INK.creamEl : INK.accent;
@@ -842,6 +869,58 @@ function paintAffiche(ctx, W, H, genre, img = null) {
   // cadrage plein cadre, le haut de l'œuvre d'abord : c'est lui qui dépasse du bac
   const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   ctx.drawImage(img, (img.naturalWidth - w / k) / 2, 0, w / k, h / k, m, y, w, h);
+}
+
+/**
+ * Affiche du vestibule des toilettes. Le tableau occupe la moitié gauche ; à droite, sa ligne d'eau se prolonge
+ * d'un filet d'or, le titre est posé dessus et se reflète dessous.
+ */
+function paintAfficheMiroir(ctx, W, H, { titre, note }, img = null) {
+  const x = W / 2, eau = H * 0.6, m = H * 0.085, large = W - x - 2 * m;
+  // le bordeaux de la plaque, assombri d'avance, surtout en haut : sous la rampe, il redevient celui du billet
+  const [haut, bas] = ["#48202A", "#63323E"];
+  const fond = ctx.createLinearGradient(0, 0, 0, eau);
+  fond.addColorStop(0, haut);
+  fond.addColorStop(1, bas);
+  ctx.fillStyle = fond;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#1E1512";
+  ctx.fillRect(0, 0, x, H);
+  if (img) {   // sans les bords de la toile, que la photo laisse voir
+    const b = img.width * 0.012;
+    ctx.drawImage(img, b, b, img.width - 2 * b, img.height - 2 * b, 0, 0, x, H);
+  }
+  let corps = H * 0.2;
+  const police = () => { ctx.font = `700 ${corps}px ${FONT.display}`; };
+  police();
+  corps *= Math.min(1, large / ctx.measureText(titre).width);
+  police();
+  ctx.textAlign = "left";
+  ctx.fillStyle = INK.creamEl;
+  ctx.fillText(titre, x + m, eau - H * 0.006);
+  ctx.save();
+  ctx.translate(0, 2 * eau);
+  ctx.scale(1, -1);
+  ctx.globalAlpha = 0.42;
+  ctx.fillText(titre, x + m, eau - H * 0.006);
+  ctx.restore();
+  const voile = ctx.createLinearGradient(0, eau, 0, eau + corps * 0.86);
+  voile.addColorStop(0, `${bas}1A`);
+  voile.addColorStop(1, bas);
+  ctx.fillStyle = voile;
+  ctx.fillRect(x, eau, W - x, corps * 0.9);
+  ctx.fillStyle = INK.gold;
+  ctx.fillRect(x, eau, W - x, Math.max(2, H * 0.003));
+  ctx.fillStyle = "#E9D3A0";
+  ctx.font = `600 ${Math.round(H * 0.034)}px ${FONT.body}`;
+  ctx.fillText(museum.name, x + m, m + H * 0.03);
+  ctx.font = `italic 400 ${Math.round(H * 0.05)}px ${FONT.display}`;
+  ctx.fillText(note, x + m, eau - corps * 1.08);
+  ctx.font = `600 ${Math.round(H * 0.034)}px ${FONT.body}`;
+  ctx.fillText(L(`Salle ${rooms.expo.key}`, `Room ${rooms.expo.key}`), x + m, H - m);
+  ctx.font = `500 ${Math.round(H * 0.031)}px ${FONT.body}`;
+  ctx.fillStyle = INK.creamEl;
+  ctx.fillText(rooms.expo.subtitle, x + m, H - m - H * 0.052);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -904,7 +983,7 @@ export function dressMuseum(world, { guestbookEntries }) {
     const f = surfaceFrame(mesh);
     // le bac de la boutique cache le pied des affiches : on désigne et on cadre ce qui dépasse
     mesh.userData.frame = f;
-    if (prefix === "AFFICHE") mesh.userData.frame = { ...f, center: f.center.clone().addScaledVector(f.V, 0.19), V: f.V.clone().multiplyScalar(0.62), height: f.height * 0.62 };
+    if (prefix === "AFFICHE" && id !== "vestibule") mesh.userData.frame = { ...f, center: f.center.clone().addScaledVector(f.V, 0.19), V: f.V.clone().multiplyScalar(0.62), height: f.height * 0.62 };
     const { c, ctx, W, H } = makeCanvas(f.width, f.height, ppmFor(name));
     let emissive = 0.1;
     let transparent = false;
@@ -924,6 +1003,10 @@ export function dressMuseum(world, { guestbookEntries }) {
       items.set(mesh, { kind: "exhibit", id, hint: L("Lire le cartel", "Read the label") });
     } else if (PANELS[name]) {
       fit(() => PANELS[name](ctx, W, H));
+      // les quatre panneaux du Hall : une colonne se dresse à 3,5 m du mur, la lecture se fait en deçà
+      if (/^PANEL_(profil|demarche|parcours|visite)$/.test(name)) mesh.userData.frame.recul = 3.2;
+      // « Coordonnées et réseaux » se lit avec les cinq cartes qu'il annonce, accrochées dessous
+      if (name === "PANEL_reseaux") mesh.userData.lecture = { ...f, center: f.center.clone().add(new THREE.Vector3(0, -0.6, 0)), width: 4.2, height: 1.64 };
       // panneau Contact de la Boutique : un clic ouvre directement la messagerie
       const mail = name === "PANEL_boutique" && profile.contacts.find((x) => x.id === "mail");
       items.set(mesh, mail
@@ -1012,11 +1095,20 @@ export function dressMuseum(world, { guestbookEntries }) {
       const lieu = prefix === "CHEVALET" ? L("Sur le chevalet", "On the easel") : L("Dans la vitrine", "In the case");
       items.set(mesh, { kind: "read", id: name, nom: dessin?.title ?? lieu, geste: L("Regarder", "Look"), hint: dessin ? `${lieu}${L(" : ", ": ")}${dessin.title}` : lieu });
     } else if (prefix === "NOTICE") {
+      f.recul = 0.42; // plus loin, l'arête en laiton de la vitrine cache le titre
       // vitrines de la Grande Salle Rouge
       const notice = museum.rouge.notices[id];
       fit(() => paintNotice(ctx, W, H, notice));
       emissive = 0.12;
       items.set(mesh, { kind: "read", id: name, nom: notice.title, hint: L("Lire la notice", "Read the label") });
+    } else if (name === "AFFICHE_vestibule") {
+      const { affiche } = museum.wc;
+      const tableau = world.galerie.find((w) => w.slug === affiche.oeuvre);
+      paintAfficheMiroir(ctx, W, H, affiche);
+      if (tableau) photo = `assets/galerie/${tableau.slug}.webp`;
+      poser = (img) => paintAfficheMiroir(ctx, W, H, affiche, img);
+      emissive = 0.04;
+      items.set(mesh, { kind: "read", id: name, nom: affiche.titre, geste: L("Regarder", "Look"), hint: L("Regarder l'affiche", "Look at the poster") });
     } else if (prefix === "AFFICHE") {
       // bac de la Boutique : l'affiche de devant montre une vraie œuvre de la Salle 3
       const genre = id === "1" ? "dessin" : "peinture";

@@ -22,6 +22,7 @@ export const INK = {
   muted: "#66574F",
   tertiary: "#9A8A80",
   accent: "#6B1E2E",
+  accentPeint: "#6F3946", // le même bordeaux en grand aplat dans les salles : le rendu sature les tons sombres, celui-ci y redonne l'accent
   accentDark: "#A33A4F",
   gold: "#C9A24B",
   border: "#E6DACB",

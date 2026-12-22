@@ -36,7 +36,7 @@ export function createControls(camera, dom, colliders, { eye, onLockChange, onTu
   let tourne = 0;
   let leve = 0;
   addEventListener("keydown", (e) => {
-    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable], [tabindex='0']:not(canvas)")) return; // un texte à lire garde ses flèches
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (MOVE.has(e.code)) {
       keys.add(e.code);

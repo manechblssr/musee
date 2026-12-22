@@ -10,6 +10,7 @@
  * La version anglaise est à côté de chaque texte (L) : rien à synchroniser ailleurs.
  */
 import { L } from "../core/i18n.js";
+import { consigne } from "../core/device.js";
 
 export const GALERIE_URL = "https://galerie.manech.fun/";
 export const PORTAIL_URL = "https://manech.fun/";
@@ -25,7 +26,7 @@ export const museum = {
     journey: L("Parcours", "Journey"),
     guide: L("Guide de visite", "Visitor guide"),
     /** Commandes de la visite 3D (panneau « Guide de visite »). */
-    controls: [
+    controls: consigne([
       [L("Z Q S D ou W A S D", "W A S D or Z Q S D"), L("Marcher, Maj pour aller plus vite", "Walk, Shift to go faster")],
       [L("Souris", "Mouse"), L("Regarder autour de soi, après un clic dans la scène", "Look around, after one click in the scene")],
       [L("Clic", "Click"), L("Voir une œuvre de près, lire un panneau ; sur le sol, y aller", "Look closely at a work, read a panel; on the floor, walk there")],
@@ -33,7 +34,13 @@ export const museum = {
       ["G", L("Changer de salle ou suivre la visite guidée", "Change room or follow the guided tour")],
       ["M", L("Plan du musée", "Museum plan")],
       [L("Échap", "Esc"), L("Libérer la souris, quitter une œuvre", "Release the mouse, leave a work")],
-    ],
+    ], [
+      [L("Pouce gauche", "Left thumb"), L("Posé puis glissé vers où aller", "Press, then slide where you want to go")],
+      [L("Glisser à droite", "Swipe on the right"), L("Regarder autour de soi", "Look around")],
+      [L("Toucher", "Tap"), L("Voir une œuvre de près, lire un panneau ; sur le sol, y aller", "Look closely at a work, read a panel; on the floor, walk there")],
+      [L("Billet", "Ticket"), L("Changer de salle ou suivre la visite guidée", "Change room or follow the guided tour")],
+      [L("Plan", "Map"), L("Voir où l'on est, choisir une salle", "See where you are, pick a room")],
+    ]),
     /** Totem d'orientation : depuis le Hall, où trouver chaque salle (angle de la flèche en degrés, 0 vers la gauche). */
     orientation: [
       [90, "rouge", L("Tout droit", "Straight ahead")],
@@ -67,7 +74,9 @@ export const museum = {
     kicker: L("Salle 3, Salle d'exposition", "Room 3, Exhibition room"),
     title: L("Dessin et peinture", "Drawing and painting"),
     text: L("La salle entière est consacrée aux dessins et peintures de Manech. Crayon, fusain, huile et acrylique sont accrochés serrés, comme au Salon de l'Académie, chaque œuvre dans un cadre à ses proportions. L'accrochage change à chaque visite.", "The whole room is given over to Manech's drawings and paintings. Pencil, charcoal, oil and acrylic hang close together, as at the Paris Salon, each work in a frame cut to its proportions. The hang changes with every visit."),
-    hint: L("Cliquez sur une œuvre pour la voir de près et lire son cartel.", "Click a work to see it up close and read its label."),
+    hint: consigne(
+      L("Cliquez sur une œuvre pour la voir de près et lire son cartel.", "Click a work to see it up close and read its label."),
+      L("Touchez une œuvre pour la voir de près et lire son cartel.", "Tap a work to see it up close and read its label.")),
     totemTitle: L("La galerie", "The gallery"),
     /** Lignes du totem ; les nombres viennent de galerie.json (voir galleryStats), sans nombre : le tirage au sort. */
     totem: (s) => [
@@ -98,6 +107,8 @@ export const museum = {
     kicker: L("Salle 5, Toilettes", "Room 5, Restrooms"),
     men: [L("Messieurs", "Gentlemen"), L("Cabinets, lavabos à l'anglaise", "Cubicles, English-style basins")],
     women: [L("Dames", "Ladies"), L("Cabinets et salon de toilette", "Cubicles and powder room")],
+    /** Affiche du vestibule : celui qui se regarde dans l'eau, entre les deux portes qui mènent aux glaces. */
+    affiche: { oeuvre: "etude-du-caravage-narcisse", titre: L("Narcisse", "Narcissus"), note: L("Étude du Caravage", "Study after Caravaggio") },
   },
 };
 

@@ -166,7 +166,8 @@ function wc() {
   const w = museum.wc;
   return `<section class="tx-room tx-room--small" id="t-wc" aria-labelledby="t-wc-titre">
     ${roomHead("wc", w.kicker)}
-    <ul class="tx-plain">${[w.men, w.women].map(([t, d]) => `<li><strong>${esc(t)}</strong> · ${esc(d)}</li>`).join("")}</ul>
+    <ul class="tx-plain">${[w.men, w.women].map(([t, d]) => `<li><strong>${esc(t)}</strong> · ${esc(d)}</li>`).join("")}
+      <li>${L("Affiche du vestibule", "Poster in the vestibule")} · <a href="${esc(galleryWorkUrl({ kind: "peinture", slug: w.affiche.oeuvre }))}" target="_blank" rel="noopener">${esc(w.affiche.titre)}</a>, ${esc(w.affiche.note)}</li></ul>
   </section>`;
 }
 

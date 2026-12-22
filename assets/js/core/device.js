@@ -11,6 +11,8 @@
 const params = new URLSearchParams(location.search);
 /** Visite au doigt : les consignes peintes et affichées changent. */
 export const TACTILE = matchMedia("(pointer: coarse)").matches;
+/** Même consigne, dite pour la souris ou pour le doigt. */
+export const consigne = (souris, doigt) => (TACTILE ? doigt : souris);
 const lowMemory = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4;
 
 export const LITE = params.has("lite") || ((TACTILE || lowMemory) && !params.has("full"));
