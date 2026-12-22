@@ -8,6 +8,7 @@
  * La navigation interne garde la page ouverte : les ancres des salles (#t-…) l'affichent aussi.
  */
 import { L, LANG } from "../core/i18n.js";
+import { icons } from "../core/icons.js";
 import { escapeHTML as esc } from "../core/security.js";
 import { museum, galleryStats, galleryWorkUrl, GALERIE_URL, PORTAIL_URL } from "../data/musee.js";
 import { profile } from "../data/profile.js";
@@ -52,7 +53,7 @@ function hall() {
     <div class="tx-block tx-block--two">
       <div>
         <h4>${esc(h.orientationTitle)}</h4>
-        <ul class="tx-orient">${h.orientation.map(([arrow, id, how]) => `<li><span aria-hidden="true">${esc(arrow)}</span><a href="#t-${id}">${esc(rooms[id].name)}</a><span class="tx-meta">${esc(how)}</span></li>`).join("")}</ul>
+        <ul class="tx-orient">${h.orientation.map(([angle, id, how]) => `<li><span class="tx-fleche tx-fleche--${angle}">${icons.arrowLeft}</span><a href="#t-${id}">${esc(rooms[id].name)}</a><span class="tx-meta">${esc(how)}</span></li>`).join("")}</ul>
       </div>
       <div>
         <h4>${esc(h.guide)}</h4>
@@ -71,7 +72,7 @@ function cartel(ex) {
       <div>
         <h4 id="t-oeuvre-${esc(ex.id)}-titre">${esc(ex.title)} <span class="tx-year">${esc(ex.year)}</span></h4>
         <p class="tx-medium">${esc(mediumLine(ex))}</p>
-        <p class="tx-status tx-status--${STATUS[ex.status] ?? "ok"}">${esc(ex.statusLabel)}</p>
+        <p class="tx-status tx-status--${STATUS[ex.status] ?? "ok"}">${STATUS[ex.status] === "award" ? icons.etoile : ""}${esc(ex.statusLabel)}</p>
       </div>
     </header>
     <p class="tx-summary">${esc(ex.summary)}</p>
@@ -119,7 +120,7 @@ function expo() {
 function galerieHTML(catalog) {
   const s = galleryStats(catalog);
   const e = museum.expo;
-  const stats = `<ul class="tx-figures">${e.totem(s).map(([n, what, how]) => `<li><strong>${esc(n)}</strong><span>${esc(what)}</span><span class="tx-meta">${esc(how)}</span></li>`).join("")}</ul>`;
+  const stats = `<ul class="tx-figures">${e.totem(s).map(([n, what, how]) => `<li><strong>${n ? esc(n) : icons.reset}</strong><span>${esc(what)}</span><span class="tx-meta">${esc(how)}</span></li>`).join("")}</ul>`;
   const groups = ["dessin", "peinture"].map((kind) => {
     const works = catalog.filter((w) => w.kind === kind).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     if (!works.length) return "";
@@ -178,7 +179,7 @@ export function renderTexte() {
       <nav class="tx-nav" aria-label="${L("Salles du musée", "Museum rooms")}">
         <p class="tx-nav__brand">${esc(museum.name)}</p>
         <ol>${roomOrder.map((id) => `<li><a href="#t-${id}"><span class="tx-num">${esc(rooms[id].key)}</span>${esc(rooms[id].name)}</a></li>`).join("")}
-          <li><a href="#t-livre"><span class="tx-num" aria-hidden="true">✎</span>${esc(museum.boutique.guestbook)}</a></li></ol>
+          <li><a href="#t-livre"><span class="tx-num">${icons.plume}</span>${esc(museum.boutique.guestbook)}</a></li></ol>
         <p class="tx-nav__actions">
           <a class="tx-btn" href="#" data-close-texte>${L("Revenir à la visite 3D", "Back to the 3D visit")}</a>
           <button class="tx-btn tx-btn--ghost" type="button" data-lang="${other}" lang="${other}">${other === "en" ? "English" : "Français"}</button>
@@ -225,6 +226,16 @@ export function renderTexte() {
       location.replace(url.toString());
     }
   });
+  // refermée, elle reste lue par les lecteurs d'écran mais sort du parcours de la touche Tab : le focus ne se perd
+  // plus sur des liens invisibles
+  const racine = document.documentElement;
+  const tabulation = () => {
+    const ouverte = racine.classList.contains("show-texte") || racine.classList.contains("no-webgl");
+    main.querySelectorAll("a[href], button, input, summary").forEach((el) => { ouverte ? el.removeAttribute("tabindex") : el.setAttribute("tabindex", "-1"); });
+  };
+  new MutationObserver(tabulation).observe(racine, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(tabulation).observe(main, { childList: true, subtree: true });
+  tabulation();
   const sync = () => showTexte(/^#(texte|t-)/.test(location.hash));
   addEventListener("hashchange", sync);
   sync();

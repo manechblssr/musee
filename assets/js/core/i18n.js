@@ -23,7 +23,10 @@ document.documentElement.lang = LANG;
 export const L = (fr, en) => (LANG === "en" ? en : fr);
 
 /** Date longue dans la langue courante. */
-export const longDate = (d) => new Date(d).toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+export const longDate = (d) => {
+  const t = new Date(d);
+  return Number.isNaN(t.getTime()) ? "" : t.toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+};
 
 /**
  * Remplace en profondeur les champs d'un objet de données par leur traduction

@@ -1,10 +1,11 @@
 /**
- * Visite guidée pas à pas : un bandeau en bas de l'écran, une étape par lieu.
+ * Visite guidée pas à pas : un feuillet en bas de l'écran, une étape par lieu.
  * Chaque étape conduit le visiteur (marche assistée), puis propose l'action du lieu
  * (examiner l'œuvre, ouvrir le livre d'or, écrire au conservateur…).
- * À la première arrivée, le bandeau invite à choisir : visite guidée ou visite libre.
+ * À la première arrivée, il propose la visite ; il se range si le visiteur part de lui-même.
  */
 import { L } from "../core/i18n.js";
+import { icons } from "../core/icons.js";
 
 const SEEN = "musee:visite-guidee";
 
@@ -18,18 +19,22 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
   el.hidden = true;
   el.setAttribute("aria-label", L("Visite guidée", "Guided tour"));
   el.innerHTML = `
-    <p class="tour__step mono" data-step aria-live="polite"></p>
-    <h2 class="tour__title" data-title></h2>
-    <p class="tour__text" data-text></p>
-    <div class="tour__row">
-      <button class="tour__btn" type="button" data-prev>${L("Précédent", "Previous")}</button>
-      <button class="tour__btn tour__btn--main" type="button" data-act></button>
-      <button class="tour__btn" type="button" data-next></button>
+    <p class="tour__souche" data-souche aria-hidden="true"></p>
+    <div class="tour__corps">
+      <h2 class="tour__title" data-title></h2>
+      <p class="tour__text" data-text></p>
+      <p class="tour__etat" data-step aria-live="polite"></p>
+      <div class="tour__row">
+        <button class="tour__btn tour__btn--main" type="button" data-act></button>
+        <button class="tour__btn" type="button" data-next></button>
+        <button class="tour__btn" type="button" data-prev>${L("Précédent", "Previous")}</button>
+      </div>
     </div>
-    <button class="tour__close" type="button" data-close aria-label="${L("Quitter la visite guidée", "Leave the guided tour")}">×</button>`;
+    <button class="tour__close" type="button" data-close aria-label="${L("Quitter la visite guidée", "Leave the guided tour")}">${icons.close}</button>`;
   document.body.append(el);
   const $ = (s) => el.querySelector(s);
   const step = $("[data-step]");
+  const souche = $("[data-souche]");
   const title = $("[data-title]");
   const text = $("[data-text]");
   const prev = $("[data-prev]");
@@ -44,11 +49,12 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
     el.hidden = mode === "off";
     el.dataset.mode = mode;
     if (mode === "invite") {
-      step.textContent = L("Bienvenue", "Welcome");
-      title.textContent = L("Bienvenue au musée", "Welcome to the museum");
+      souche.innerHTML = icons.tour;
+      step.textContent = "";
+      title.textContent = L("Par où commencer ?", "Where to start?");
       text.textContent = L(
-        `La visite guidée fait ${stops.length} arrêts et vous emmène d'une œuvre à l'autre. Vous pouvez aussi vous promener seul : un clic dans la scène pour regarder, un clic sur une œuvre pour la voir de près.`,
-        `The guided tour makes ${stops.length} stops and walks you from one work to the next. You can also wander on your own: click the scene to look around, click a work to see it up close.`,
+        `La visite guidée vous conduit à ${stops.length} arrêts. Sinon, marchez : cette carte se range toute seule.`,
+        `The guided tour walks you to ${stops.length} stops. Otherwise just walk: this card puts itself away.`,
       );
       prev.hidden = true;
       act.hidden = false;
@@ -59,9 +65,8 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
     }
     if (mode !== "tour") return;
     const s = stops[i];
-    step.textContent = arrived
-      ? L(`Arrêt ${i + 1} sur ${stops.length}`, `Stop ${i + 1} of ${stops.length}`)
-      : L(`Arrêt ${i + 1} sur ${stops.length}, on y va…`, `Stop ${i + 1} of ${stops.length}, on our way…`);
+    souche.innerHTML = `<b>${i + 1}</b><small>${L("sur", "of")} ${stops.length}</small>`;
+    step.textContent = arrived ? "" : L(`Arrêt ${i + 1} sur ${stops.length} : on y va à pied.`, `Stop ${i + 1} of ${stops.length}: walking there.`);
     title.textContent = s.title;
     text.textContent = s.text;
     prev.hidden = i === 0;
@@ -119,6 +124,10 @@ export function createTour({ stops, onGo, onAction, onEnd }) {
       render();
     },
     start: () => go(0),
+    /** Le visiteur se promène de lui-même : l'invitation se range, la visite reste dans le menu des salles. */
+    promenade() {
+      if (mode === "invite") end();
+    },
     /** Le visiteur a repris la main (touche, joystick) : la visite reste ouverte, l'étape attend. */
     interrupted() {
       if (mode !== "tour" || arrived) return;

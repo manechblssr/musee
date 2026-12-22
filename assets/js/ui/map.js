@@ -1,9 +1,8 @@
 /**
- * Plan architectural du musée (style galerie d'art / papier albâtre).
- * Trois usages :
- *  - Mini-carte temps réel dans le HUD (drawMiniMap)
- *  - Grand plan interactif (touche M, drawMap sans légende interne : index HTML à côté)
- *  - Table d'orientation du Hall dans le décor 3D (drawMap avec legend: true)
+ * Plan du musée, tracé depuis les obstacles réels de la visite. Trois usages :
+ *  - petit plan du HUD (drawMiniMap) ;
+ *  - grand plan de la touche M (drawMap, liste des salles en HTML à côté) ;
+ *  - table d'orientation du Hall dans le décor (drawMap avec legend: true).
  */
 import { L } from "../core/i18n.js";
 import { rooms, roomOrder } from "../data/rooms.js";
@@ -27,22 +26,24 @@ function computeBounds(plan) {
   return { x0, x1, z0, z1 };
 }
 
-function drawPlayerMarker(ctx, vx, vy, yaw, r) {
+/** Repère clair, pour un visiteur posé sur une salle peinte en bordeaux. */
+export const REPERE_CLAIR = { corps: "#FFFDF8", bord: "#2B1B17", cone: "250, 245, 236" };
+export function drawPlayerMarker(ctx, vx, vy, yaw, r, { corps = INK.accent, bord = "#FFFDF8", cone = "107, 30, 46" } = {}) {
   ctx.save();
   ctx.translate(vx, vy);
   ctx.rotate(-yaw);
-  const cone = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 4.4);
-  cone.addColorStop(0, "rgba(107, 30, 46, .34)");
-  cone.addColorStop(1, "rgba(107, 30, 46, 0)");
-  ctx.fillStyle = cone;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 5);
+  g.addColorStop(0, `rgba(${cone}, .5)`);
+  g.addColorStop(1, `rgba(${cone}, 0)`);
+  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.arc(0, 0, r * 4.4, -Math.PI / 2 - 0.52, -Math.PI / 2 + 0.52);
+  ctx.arc(0, 0, r * 5, -Math.PI / 2 - 0.52, -Math.PI / 2 + 0.52);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = INK.accent;
-  ctx.strokeStyle = "#FFFDF8";
+  ctx.fillStyle = corps;
+  ctx.strokeStyle = bord;
   ctx.lineWidth = Math.max(1.5, r * 0.36);
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -90,53 +91,59 @@ function drawArtMarkers(ctx, plan, px, py, visited, radius) {
 }
 
 /**
- * Mini-carte architecturale minimaliste pour le coin du HUD.
+ * Petit plan du HUD, imprimé en crème sur le carton bordeaux du billet : murs pleins, salle courante
+ * éclairée, œuvres vues cochées en crème, œuvres à voir en laiton.
  */
 export function drawMiniMap(ctx, W, H, plan, { player, currentRoom, visited } = {}) {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#FAF5EC";
-  ctx.fillRect(0, 0, W, H);
-
   const { x0, x1, z0, z1 } = computeBounds(plan);
-  const pad = Math.min(W, H) * 0.1;
+  const pad = Math.min(W, H) * 0.06;
   const s = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2) / (z1 - z0));
   const ox = (W - (x1 - x0) * s) / 2;
   const oy = (H - (z1 - z0) * s) / 2;
   const px = (x) => ox + (x - x0) * s;
   const py = (z) => oy + (z - z0) * s;
 
-  // Remplissage des pièces
   for (const r of plan.rooms) {
-    const rx = px(r.min[0]);
-    const ry = py(r.min[1]);
-    const rw = (r.max[0] - r.min[0]) * s;
-    const rh = (r.max[1] - r.min[1]) * s;
     const active = currentRoom === r.id;
-    ctx.fillStyle = active ? "#F5E7E7" : "#FFFDF8";
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.strokeStyle = active ? "#6B1E2E" : "#2B1B17";
-    ctx.lineWidth = active ? 2 : 1.3;
-    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = active ? "rgba(250, 245, 236, .26)" : "rgba(43, 27, 23, .24)";
+    ctx.fillRect(px(r.min[0]), py(r.min[1]), (r.max[0] - r.min[0]) * s, (r.max[1] - r.min[1]) * s);
   }
-
-  // Passages ouverts (efface la cloison entre pièces communicantes)
-  ctx.fillStyle = "#FFFDF8";
+  // murs d'un seul trait, puis baies effacées
+  ctx.strokeStyle = "#FAF5EC";
+  ctx.lineWidth = Math.max(1.6, s * 0.4);
+  for (const r of plan.rooms) ctx.strokeRect(px(r.min[0]), py(r.min[1]), (r.max[0] - r.min[0]) * s, (r.max[1] - r.min[1]) * s);
   for (const d of DOORWAYS) {
-    ctx.fillRect(px(d.x0), py(d.z0), Math.max(3, (d.x1 - d.x0) * s), Math.max(3, (d.z1 - d.z0) * s));
+    const m = s * 0.35;
+    const vertical = d.x1 - d.x0 < d.z1 - d.z0;
+    const x = px(d.x0) - (vertical ? m : 0), y = py(d.z0) - (vertical ? 0 : m);
+    const w = (d.x1 - d.x0) * s + (vertical ? m * 2 : 0), h = (d.z1 - d.z0) * s + (vertical ? 0 : m * 2);
+    ctx.clearRect(x, y, w, h);
+    ctx.fillStyle = "rgba(250, 245, 236, .14)";
+    ctx.fillRect(x, y, w, h);
   }
 
-  // Points d'œuvres clés
-  drawArtMarkers(ctx, plan, px, py, visited, Math.max(3.2, s * 0.55));
-
-  // Visiteur
-  if (player) {
-    drawPlayerMarker(ctx, px(player.x), py(player.z), player.yaw, Math.max(4.5, s * 0.72));
+  const vues = visited instanceof Set ? visited : new Set(visited ?? []);
+  const points = (plan.art ?? []).map((a) => [a.center[0] + (a.normal?.[0] ?? 0) * 0.8, a.center[2] + (a.normal?.[2] ?? 0) * 0.8, vues.has(a.id)]);
+  points.push([23.1, -1.0, [...vues].some((id) => String(id).startsWith("g:"))]);
+  const rp = Math.max(2.6, s * 0.42);
+  for (const [x, z, vue] of points) {
+    ctx.beginPath();
+    ctx.arc(px(x), py(z), rp, 0, Math.PI * 2);
+    ctx.fillStyle = vue ? "rgba(250, 245, 236, .5)" : "#C9A24B";
+    ctx.fill();
   }
+  if (player) drawPlayerMarker(ctx, px(player.x), py(player.z), player.yaw, Math.max(5, s * 0.66), REPERE_CLAIR);
 }
 
+/** Sols du grand plan, dans la teinte de chaque salle. */
+const SOLS = { hall: "#F6EEDF", rouge: "#EED6D3", expo: "#E2D3C3", boutique: "#F1E1BF", wc: "#E6E8DA" };
+
 /**
- * Grand plan architectural interactif (modale M + table d'orientation du Hall).
- * @returns {Array<{id:string,x:number,y:number,w:number,h:number}>} zones cliquables
+ * Grand plan du musée (touche M et table d'orientation du Hall) : murs pleins et mobilier tirés des
+ * obstacles réels de la visite, pas d'un dessin à part. Ce qui est sur le plan est là dans la salle.
+ * @returns {Array<{id:string,x:number,y:number,w:number,h:number}>} zones cliquables, avec `repere` :
+ *   où tombe un point du musée sur ce plan, et le rayon du repère du visiteur à cette échelle
  */
 export function drawMap(ctx, W, H, plan, o = {}) {
   const regions = [];
@@ -144,179 +151,146 @@ export function drawMap(ctx, W, H, plan, o = {}) {
   ctx.fillStyle = "#FAF5EC";
   ctx.fillRect(0, 0, W, H);
 
-  // Grille architecturale ultra-discrète
-  const gridStep = Math.round(Math.min(W, H) / 18);
-  ctx.strokeStyle = "rgba(230, 218, 203, .55)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let gx = gridStep; gx < W; gx += gridStep) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-  for (let gy = gridStep; gy < H; gy += gridStep) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
-  ctx.stroke();
-
-  const pad = Math.min(W, H) * 0.065;
+  const pad = Math.min(W, H) * (o.legend ? 0.065 : 0.03);
   const legendW = o.legend ? W * 0.37 : 0;
-  const topOffset = o.legend ? pad * 1.45 : pad * 0.9;
-  const area = { x: pad, y: topOffset, w: W - legendW - pad * 2, h: H - topOffset - pad };
-
+  const topOffset = o.legend ? pad * 1.7 : pad;
+  const bas = o.legend ? pad * 1.5 : pad; // la tringle de la table cache le bord bas du plan
+  const area = { x: pad, y: topOffset, w: W - legendW - pad * 2, h: H - topOffset - bas };
   const { x0, x1, z0, z1 } = computeBounds(plan);
   const s = Math.min(area.w / (x1 - x0), area.h / (z1 - z0));
   const ox = area.x + (area.w - (x1 - x0) * s) / 2;
   const oy = area.y + (area.h - (z1 - z0) * s) / 2;
   const px = (x) => ox + (x - x0) * s;
   const py = (z) => oy + (z - z0) * s;
+  const boite = (a, b, c, d) => [px(a), py(b), (c - a) * s, (d - b) * s];
+  const chaude = (id) => o.toutes || o.hover === id || (!o.hover && o.currentRoom === id);
 
   if (o.legend) {
-    ctx.fillStyle = INK.text;
-    ctx.font = `700 ${Math.round(H * 0.055)}px ${FONT.display}`;
+    ctx.fillStyle = INK.accent;
+    ctx.font = `700 ${Math.round(H * 0.06)}px ${FONT.display}`;
     ctx.textAlign = "left";
-    ctx.fillText(L("Plan du musée", "Museum plan"), pad, pad * 1.05);
+    ctx.fillText(L("Plan du musée", "Museum plan"), pad, pad * 1.15);
   }
 
-  const unit = Math.max(1, s * 0.25);
-
-  // 1. Emprises des salles
+  // 1. Sols ; la salle survolée, ou celle où l'on est, prend le bordeaux des cartels
   for (const r of plan.rooms) {
-    const rx = px(r.min[0]);
-    const ry = py(r.min[1]);
-    const rw = (r.max[0] - r.min[0]) * s;
-    const rh = (r.max[1] - r.min[1]) * s;
-    const hot = o.hover === r.id;
-    const current = o.currentRoom === r.id;
+    const b = boite(r.min[0], r.min[1], r.max[0], r.max[1]);
+    ctx.fillStyle = chaude(r.id) ? INK.accent : SOLS[r.id] ?? "#FFFDF8";
+    ctx.fillRect(...b);
+    regions.push({ id: r.id, x: b[0], y: b[1], w: b[2], h: b[3] });
+  }
 
-    ctx.fillStyle = hot ? "#F5E7E7" : current ? "#FBF3F3" : "#FFFDF8";
-    ctx.fillRect(rx, ry, rw, rh);
-
-    if (hot) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(rx, ry, rw, rh);
-      ctx.clip();
-      ctx.strokeStyle = "rgba(107, 30, 46, .14)";
-      ctx.lineWidth = Math.max(1, unit * 0.55);
-      for (let d = -rh; d < rw; d += unit * 5.5) {
+  // 2. Murs pleins, puis mobilier au trait
+  const salleDe = (x, z) => plan.rooms.find((r) => x >= r.min[0] && x <= r.max[0] && z >= r.min[1] && z <= r.max[1])?.id;
+  ctx.lineWidth = Math.max(1, s * 0.07);
+  for (const [a, b, c, d] of plan.colliders ?? []) {
+    if (a === -2.1 && c === 2.1) continue; // vantaux de l'entrée, ouverts sur le plan
+    const ep = Math.min(c - a, d - b);
+    const lg = Math.max(c - a, d - b);
+    if (ep <= 0.205 && lg > 0.6) {
+      const m = Math.max(0, (Math.max(3, s * 0.42) / s - ep) / 2); // épaisseur lisible à petite échelle
+      ctx.fillStyle = INK.text;
+      ctx.fillRect(...boite(a - m, b - m, c + m, d + m));
+    } else if (!o.legend && lg > 0.5 && ep > 0.28) {
+      const clair = chaude(salleDe((a + c) / 2, (b + d) / 2));
+      ctx.strokeStyle = clair ? "rgba(250, 245, 236, .55)" : "rgba(43, 27, 23, .42)";
+      if (Math.abs((c - a) - (d - b)) < 0.05) {
         ctx.beginPath();
-        ctx.moveTo(rx + d, ry + rh);
-        ctx.lineTo(rx + d + rh, ry);
+        ctx.arc(px((a + c) / 2), py((b + d) / 2), (ep / 2) * s, 0, Math.PI * 2);
         ctx.stroke();
-      }
-      ctx.restore();
+      } else ctx.strokeRect(...boite(a, b, c, d));
     }
-
-    ctx.strokeStyle = hot || current ? INK.accent : INK.text;
-    ctx.lineWidth = Math.max(1.5, unit * (hot || current ? 1.5 : 1.05));
-    ctx.strokeRect(rx, ry, rw, rh);
-    regions.push({ id: r.id, x: rx, y: ry, w: rw, h: rh });
   }
 
-  // 2. Passages architecturaux ouverts
-  ctx.fillStyle = "#FFFDF8";
-  for (const d of DOORWAYS) {
-    ctx.fillRect(px(d.x0), py(d.z0), Math.max(4, (d.x1 - d.x0) * s), Math.max(4, (d.z1 - d.z0) * s));
-  }
-
-  // 3. Numéros et intitulés de salles
+  // 3. Numéro et nom de chaque salle
+  const mots = {
+    hall: ["Hall"],
+    rouge: L(["Grande", "Salle Rouge"], ["Great", "Red Gallery"]),
+    expo: L(["Exposition"], ["Exhibition"]),
+    boutique: L(["Boutique"], ["Shop"]),
+    wc: L(["Toilettes"], ["Restrooms"]),
+  };
+  ctx.textAlign = "center";
   for (const r of plan.rooms) {
-    const meta = rooms[r.id];
-    const rx = px(r.min[0]);
-    const ry = py(r.min[1]);
-    const rw = (r.max[0] - r.min[0]) * s;
-    const rh = (r.max[1] - r.min[1]) * s;
-    const hot = o.hover === r.id;
-    const current = o.currentRoom === r.id;
-
-    // Numéro discret en coin haut gauche (Space Mono)
-    const badgeSize = Math.max(18, Math.min(28, unit * 7.5));
-    ctx.fillStyle = hot || current ? INK.accent : "#F3EBDD";
-    ctx.fillRect(rx + 6, ry + 6, badgeSize, badgeSize * 0.85);
-    ctx.fillStyle = hot || current ? "#FFFDF8" : INK.accent;
-    ctx.textAlign = "center";
-    ctx.font = `700 ${Math.round(badgeSize * 0.52)}px ${FONT.mono}`;
-    ctx.fillText(`0${meta.key}`, rx + 6 + badgeSize / 2, ry + 6 + badgeSize * 0.6);
-
-    ctx.fillStyle = hot || current ? INK.accent : INK.text;
-    const fs = Math.max(11, Math.min(rw * 0.125, H * 0.032));
+    // aux toilettes, une cloison passe au milieu : le nom se range côté Messieurs, le plus large des deux
+    const cx = px(r.id === "wc" ? -25.15 : (r.min[0] + r.max[0]) / 2);
+    const cy = py(r.id === "wc" ? 12.7 : (r.min[1] + r.max[1]) / 2);
+    const lignes = mots[r.id] ?? [r.name];
+    const petit = r.id === "wc" ? 0.84 : 1;
+    const fs = s * (o.legend ? 2.1 : 1.72) * petit;
+    const num = s * 3.4 * petit;
+    const clair = chaude(r.id);
+    let y = cy - (num * 0.8 + lignes.length * fs * 1.15) / 2 + num * 0.72;
+    // halo de la couleur du sol : le nom reste net au-dessus du mobilier
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = clair ? INK.accent : SOLS[r.id] ?? "#FFFDF8";
+    ctx.lineWidth = s * 0.7;
+    const ecrire = (t, yy) => { ctx.strokeText(t, cx, yy); ctx.fillText(t, cx, yy); };
+    ctx.font = `700 ${Math.round(num)}px ${FONT.display}`;
+    ctx.fillStyle = clair ? "#E3C27A" : INK.accent;
+    ecrire(String(rooms[r.id].key), y);
     ctx.font = `700 ${Math.round(fs)}px ${FONT.display}`;
-    const label = r.id === "rouge"
-      ? L("Grande Salle Rouge", "Grand Red Gallery")
-      : r.id === "expo"
-        ? L("Exposition", "Exhibition")
-        : meta.name.replace(" du musée", "").replace(" d'entrée", "").replace("Museum ", "").replace("Entrance ", "");
-    ctx.save();
-    if (r.id === "rouge") {
-      ctx.translate(rx + rw / 2, ry + rh / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText(label, 0, fs * 0.35);
-    } else {
-      ctx.fillText(label, rx + rw / 2, ry + rh / 2 + fs * 0.35);
-    }
-    ctx.restore();
+    ctx.fillStyle = clair ? "#FFFDF8" : INK.text;
+    for (const l of lignes) { y += fs * 1.15; ecrire(l, y); }
   }
 
-  // 4. Repère Entrée (sud du Hall)
-  ctx.fillStyle = INK.muted;
-  ctx.font = `600 ${Math.max(10, Math.round(H * 0.019))}px ${FONT.mono}`;
-  ctx.textAlign = "center";
-  ctx.fillText(L("ENTRÉE", "ENTRANCE"), px(0), py(8.1) + Math.max(14, unit * 5.2));
-
-  // 5. Marqueurs d'œuvres clés (distinction consultées vs à découvrir)
-  drawArtMarkers(ctx, plan, px, py, o.visited, Math.max(6, unit * 2.6));
-
-  // 6. Boussole sobre en bas à droite du plan
-  const cx = area.x + area.w - Math.max(22, unit * 8);
-  const cy = area.y + area.h - Math.max(22, unit * 8);
-  const cr = Math.max(12, unit * 4.5);
-  ctx.strokeStyle = "#D5C5B1";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = INK.accent;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - cr * 0.78);
-  ctx.lineTo(cx + cr * 0.28, cy + cr * 0.05);
-  ctx.lineTo(cx - cr * 0.28, cy + cr * 0.05);
-  ctx.closePath();
-  ctx.fill();
+  // 4. Entrée : les marches du perron, au sud du Hall
   ctx.fillStyle = INK.text;
-  ctx.font = `700 ${Math.round(cr * 0.6)}px ${FONT.mono}`;
-  ctx.textAlign = "center";
-  ctx.fillText("N", cx, cy + cr * 0.72);
+  for (let i = 0; i < 3; i++) ctx.fillRect(px(-2.6 - i * 0.5), py(9.1 + i * 0.75), (5.2 + i) * s, Math.max(1, s * 0.1));
+  ctx.font = `600 ${Math.round(s * (o.legend ? 1.5 : 1.25))}px ${FONT.body}`;
+  ctx.fillText(L("Entrée", "Entrance"), px(0), py(12.7));
 
-  // 7. Visiteur en temps réel
-  if (o.player) {
-    drawPlayerMarker(ctx, px(o.player.x), py(o.player.z), o.player.yaw, Math.max(6.5, unit * 2.9));
+  // 5. Œuvres clés
+  drawArtMarkers(ctx, plan, px, py, o.visited, Math.max(6, s * 0.62));
+
+  // 6. Nord et échelle, sous la salle d'exposition
+  if (!o.legend) {
+    const ex = px(14.4);
+    const ey = py(13.6);
+    ctx.fillStyle = INK.text;
+    ctx.fillRect(ex, ey, 10 * s, Math.max(2, s * 0.12));
+    for (const m of [0, 5, 10]) ctx.fillRect(ex + m * s - 1, ey - s * 0.5, 2, s * 0.5);
+    ctx.font = `500 ${Math.round(s * 1.15)}px ${FONT.body}`;
+    ctx.textAlign = "left";
+    ctx.fillText("10 m", ex, ey + s * 1.5);
+    ctx.fillText(L("Le nord est en haut", "North is up"), ex, ey - s * 1.05);
   }
 
-  // 8. Légende intégrée (uniquement pour la table 3D du Hall : MAP_table)
+  // 7. Le visiteur
+  regions.repere = { px, py, rayon: Math.max(6.5, s * 0.75) };
+  if (o.player) {
+    const { x, z, yaw } = o.player;
+    drawPlayerMarker(ctx, px(x), py(z), yaw, regions.repere.rayon, chaude(salleDe(x, z)) ? REPERE_CLAIR : undefined);
+  }
+
+  // 8. Liste des salles, sur la table du Hall seulement
   if (o.legend) {
     const lx = W - legendW;
     const lw = legendW - pad;
     let ly = topOffset;
     ctx.textAlign = "left";
     ctx.fillStyle = INK.muted;
-    ctx.font = `italic 400 ${Math.round(H * 0.032)}px ${FONT.display}`;
-    ctx.fillText(L("Cliquez sur une salle pour y aller", "Click a room to teleport"), lx, ly);
+    ctx.font = `500 ${Math.round(H * 0.03)}px ${FONT.body}`;
+    ctx.fillText(L("Touchez une salle pour y aller", "Pick a room to go there"), lx, ly);
     ly += H * 0.035;
-    const rowH = (H - ly - pad) / roomOrder.length;
+    const rowH = (H - ly - bas) / roomOrder.length;
     roomOrder.forEach((id) => {
       const meta = rooms[id];
-      const hot = o.hover === id;
-      ctx.strokeStyle = "#E6DACB";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly + rowH * 0.94);
-      ctx.lineTo(lx + lw, ly + rowH * 0.94);
-      ctx.stroke();
-      ctx.fillStyle = INK.accent;
-      ctx.font = `700 ${Math.round(rowH * 0.26)}px ${FONT.mono}`;
-      ctx.fillText(`0${meta.key}`, lx, ly + rowH * 0.48);
-      ctx.fillStyle = hot ? INK.accent : INK.text;
-      ctx.font = `700 ${Math.round(rowH * 0.25)}px ${FONT.display}`;
-      ctx.fillText(meta.name, lx + rowH * 0.56, ly + rowH * 0.46);
-      ctx.fillStyle = INK.muted;
-      ctx.font = `400 ${Math.round(rowH * 0.165)}px ${FONT.body}`;
-      ctx.fillText(meta.subtitle, lx + rowH * 0.56, ly + rowH * 0.72);
-      regions.push({ id, x: lx, y: ly + rowH * 0.08, w: lw, h: rowH * 0.84 });
+      const hot = chaude(id);
+      const ligne = { x: lx - rowH * 0.12, y: ly + rowH * 0.04, w: lw + rowH * 0.12, h: rowH * 0.88 };
+      if (hot) { ctx.fillStyle = INK.accent; ctx.fillRect(ligne.x, ligne.y, ligne.w, ligne.h); }
+      ctx.fillStyle = "#E6DACB";
+      ctx.fillRect(lx, ly + rowH * 0.94, lw, 1.5);
+      ctx.fillStyle = hot ? "#E3C27A" : INK.accent;
+      ctx.font = `700 ${Math.round(rowH * 0.5)}px ${FONT.display}`;
+      ctx.fillText(String(meta.key), lx, ly + rowH * 0.66);
+      ctx.fillStyle = hot ? "#FFFDF8" : INK.text;
+      ctx.font = `700 ${Math.round(rowH * 0.27)}px ${FONT.display}`;
+      ctx.fillText(meta.name, lx + rowH * 0.56, ly + rowH * 0.44);
+      ctx.fillStyle = hot ? "#F3E9DC" : INK.muted;
+      ctx.font = `400 ${Math.round(rowH * 0.18)}px ${FONT.body}`;
+      ctx.fillText(meta.subtitle, lx + rowH * 0.56, ly + rowH * 0.72, lw - rowH * 0.6);
+      regions.push({ id, ...ligne });
       ly += rowH;
     });
   }

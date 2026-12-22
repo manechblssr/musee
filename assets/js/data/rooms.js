@@ -1,6 +1,6 @@
 /**
  * Les cinq espaces du musée : noms affichés par le guide de visite et la carte.
- * La géométrie (emprise, point d'arrivée) vient de assets/models/musee.json.
+ * La géométrie (emprise, point d'arrivée) vient de assets/models/musee-v2.json.
  */
 export const rooms = {
   hall: {

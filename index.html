@@ -2,12 +2,12 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'wasm-unsafe-eval' 'self' 'sha256-HcwvyuFUSKs9hptCbNPMds0MAGe44NnaxGvEJ+lpMnI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'wasm-unsafe-eval' 'self' 'sha256-W5IcIuGPgCmGBV5QUR881MWp4Xmp1NAe+O03Mal/xfs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech Blossier — Le musée</title>
   <meta name="description" content="Portfolio de Manech Blossier, étudiant en IA, conçu comme un musée en 3D à visiter à la première personne : Hall d'entrée, Grande Salle Rouge des projets, salle d'exposition et boutique pour me contacter.">
-  <meta name="theme-color" content="#FAF5EC">
+  <meta name="theme-color" content="#6B1E2E">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Manech — Le musée, en trois dimensions">
   <meta property="og:description" content="Visitez mes projets accrochés comme des œuvres, dans un musée modélisé dans Blender et rendu en WebGL.">
@@ -17,72 +17,79 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
-  <link rel="stylesheet" href="assets/css/base.css?v=75c5257f4d">
-  <link rel="stylesheet" href="assets/css/hud.css?v=da9b5fef37">
-  <link rel="stylesheet" href="assets/css/panels.css?v=dbe7635810">
-  <link rel="stylesheet" href="assets/css/boutique.css?v=a00fea23d3">
-  <link rel="stylesheet" href="assets/css/texte.css?v=8be4f21121">
-  <link rel="preload" href="assets/models/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css?v=a7d037275d">
+  <link rel="stylesheet" href="assets/css/hud.css?v=64f481f02a">
+  <link rel="stylesheet" href="assets/css/panels.css?v=5d3fda2e7d">
+  <link rel="stylesheet" href="assets/css/boutique.css?v=695c117e1e">
+  <link rel="stylesheet" href="assets/css/texte.css?v=214d9b6182">
+  <link rel="preload" href="assets/models/v2/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
   <script type="importmap">
     {
       "imports": {
         "./assets/js/core/api.js": "./assets/js/core/api.js?v=1744fd3133",
-        "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=f62a19e1a8",
-        "./assets/js/core/device.js": "./assets/js/core/device.js?v=be41e735d9",
-        "./assets/js/core/i18n.js": "./assets/js/core/i18n.js?v=3e210ef590",
-        "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=b5dc8ba2bc",
+        "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=b93da500f9",
+        "./assets/js/core/device.js": "./assets/js/core/device.js?v=651b1e1742",
+        "./assets/js/core/focus.js": "./assets/js/core/focus.js?v=faddc3ba04",
+        "./assets/js/core/i18n.js": "./assets/js/core/i18n.js?v=fa33051dc1",
+        "./assets/js/core/icons.js": "./assets/js/core/icons.js?v=e18534ae0a",
         "./assets/js/core/live.js": "./assets/js/core/live.js?v=8934eefe3d",
         "./assets/js/core/motion.js": "./assets/js/core/motion.js?v=f46fe67232",
         "./assets/js/core/pseudo.js": "./assets/js/core/pseudo.js?v=9837988cad",
+        "./assets/js/core/reseau.js": "./assets/js/core/reseau.js?v=810da71227",
         "./assets/js/core/security.js": "./assets/js/core/security.js?v=63e9838509",
         "./assets/js/core/sound.js": "./assets/js/core/sound.js?v=9ebd1b5eb4",
-        "./assets/js/core/textures.js": "./assets/js/core/textures.js?v=94f97c3b0f",
+        "./assets/js/core/textures.js": "./assets/js/core/textures.js?v=87ae0cdd80",
         "./assets/js/core/wasm.js": "./assets/js/core/wasm.js?v=fb169e2268",
         "./assets/js/data/collection.js": "./assets/js/data/collection.js?v=e5f9d44099",
         "./assets/js/data/comments.js": "./assets/js/data/comments.js?v=fb43e310a0",
-        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=7ebc4c51f6",
-        "./assets/js/data/en.js": "./assets/js/data/en.js?v=19160137e7",
+        "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=5e35cb3d84",
+        "./assets/js/data/en.js": "./assets/js/data/en.js?v=47d078adee",
         "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=b9d7b02e90",
         "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=d590bca899",
-        "./assets/js/data/musee.js": "./assets/js/data/musee.js?v=01af4f510c",
-        "./assets/js/data/profile.js": "./assets/js/data/profile.js?v=6c528b856b",
-        "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=282bdde6da",
-        "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=d36833bc33",
+        "./assets/js/data/musee.js": "./assets/js/data/musee.js?v=c9e88099c5",
+        "./assets/js/data/profile.js": "./assets/js/data/profile.js?v=97e0ec03ac",
+        "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=61b8df26ec",
+        "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=e3d9b5b7f3",
         "./assets/js/data/session.js": "./assets/js/data/session.js?v=27b99eadbe",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
-        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=767ace6998",
-        "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=c771d6e622",
-        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=d6bb426b65",
+        "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=f5bd6d37ff",
+        "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=adbe0f1a5b",
+        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=5976dac80d",
         "./assets/js/player/navigation.js": "./assets/js/player/navigation.js?v=07ba53568e",
         "./assets/js/ui/avatar-picker.js": "./assets/js/ui/avatar-picker.js?v=eded2a7cb4",
-        "./assets/js/ui/badge.js": "./assets/js/ui/badge.js?v=134bf2d536",
-        "./assets/js/ui/boutique.js": "./assets/js/ui/boutique.js?v=0283cdc16e",
-        "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=56da364bf2",
-        "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=0cbb68e067",
-        "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=43e45ed8e0",
-        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=14449e47fc",
-        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=85a9944e6e",
-        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=4d69bf0375",
-        "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=360ca45624",
-        "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=e487218c73",
-        "./assets/js/world/content.js": "./assets/js/world/content.js?v=76c2515df7",
-        "./assets/js/world/daylight.js": "./assets/js/world/daylight.js?v=75922c5e2e",
-        "./assets/js/world/galerie.js": "./assets/js/world/galerie.js?v=d25531b4d6",
-        "./assets/js/world/intro.js": "./assets/js/world/intro.js?v=c98dfc7132",
-        "./assets/js/world/lighting.js": "./assets/js/world/lighting.js?v=175f6e27ac",
-        "./assets/js/world/moutons.js": "./assets/js/world/moutons.js?v=9b3477ea6c",
-        "./assets/js/world/museum.js": "./assets/js/world/museum.js?v=aecb1353be",
+        "./assets/js/ui/badge.js": "./assets/js/ui/badge.js?v=bdc6865c2b",
+        "./assets/js/ui/boutique.js": "./assets/js/ui/boutique.js?v=ab124970aa",
+        "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=196cc72052",
+        "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=70c72512f6",
+        "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=6cd31b91c3",
+        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=f77774d71b",
+        "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=f2808616e3",
+        "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=50a5279ed7",
+        "./assets/js/ui/repli.js": "./assets/js/ui/repli.js?v=322ad38c8b",
+        "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=89034d8169",
+        "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=c88c663d1d",
+        "./assets/js/world/content.js": "./assets/js/world/content.js?v=e8ea666a3c",
+        "./assets/js/world/daylight.js": "./assets/js/world/daylight.js?v=e319948963",
+        "./assets/js/world/galerie.js": "./assets/js/world/galerie.js?v=9d7c46f536",
+        "./assets/js/world/intro.js": "./assets/js/world/intro.js?v=bb755d8c93",
+        "./assets/js/world/lighting.js": "./assets/js/world/lighting.js?v=614712a076",
+        "./assets/js/world/matieres.js": "./assets/js/world/matieres.js?v=f9ca6c13ba",
+        "./assets/js/world/miroir.js": "./assets/js/world/miroir.js?v=e02f0d8ef8",
+        "./assets/js/world/moutons.js": "./assets/js/world/moutons.js?v=2cdd2536d0",
+        "./assets/js/world/museum.js": "./assets/js/world/museum.js?v=c1ab03247f",
         "./assets/js/world/paintings.js": "./assets/js/world/paintings.js?v=6adc9a70d6",
-        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=d4bb1ccebe",
-        "./assets/js/world/wayfinding.js": "./assets/js/world/wayfinding.js?v=b3e1ca3949",
+        "./assets/js/world/visibilite.js": "./assets/js/world/visibilite.js?v=dddc11e12e",
+        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=7471ea921f",
+        "./assets/js/world/wayfinding.js": "./assets/js/world/wayfinding.js?v=adb1167f34",
         "./pkg/musee_web.js": "./pkg/musee_web.js?v=aae1e885be",
-        "./src/audio/AudioManager.js": "./src/audio/AudioManager.js?v=cb8f9c496b",
+        "./src/audio/AudioManager.js": "./src/audio/AudioManager.js?v=2c8a853bcc",
         "three": "./assets/vendor/three/three.module.js",
         "three/addons/": "./assets/vendor/three/addons/"
       }
     }
   </script>
-  <script type="module" src="assets/js/main.js?v=e15883de4a"></script>
+  <script defer src="assets/js/secours.js?v=bd06e7104c"></script>
+  <script type="module" src="assets/js/main.js?v=6f64b4eec8"></script>
 </head>
 <body>
   <a class="skip-link" href="#texte">Aller à la version texte</a>
@@ -92,38 +99,35 @@
   <!-- Arrivée : le portique se dessine pendant le chargement, puis la visite s'ouvre seule -->
   <section class="start" data-start aria-labelledby="start-title">
     <div class="start__inner">
-      <svg class="start__temple" viewBox="0 0 240 150" aria-hidden="true" data-temple>
-        <g class="start__lines" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path pathLength="1" d="M18 52 L120 12 L222 52 Z"/>
-          <path pathLength="1" d="M48 46 L120 22 L192 46"/>
-          <path pathLength="1" d="M14 52 H226 M18 60 H222 M22 66 H218"/>
-          <path pathLength="1" d="M10 136 H230 M16 130 H224 M22 124 H218"/>
-          <path pathLength="1" d="M104 124 V84 Q120 74 136 84 V124"/>
+      <svg class="start__facade" viewBox="0 0 480 176" aria-hidden="true" data-temple>
+        <g class="start__traits" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path pathLength="1" style="--d:0" d="M4 170H476 M96 163H384 M150 156H330"/>
+          <path pathLength="1" style="--d:.1" d="M24 163V92H160 M456 163V92H320 M18 92V85H160 M462 92V85H320"/>
+          <path pathLength="1" style="--d:.25" d="M160 156V66 M320 156V66 M176 156V74 M304 156V74 M190 156V74 M290 156V74"/>
+          <path pathLength="1" style="--d:.38" d="M150 66H330V58H150Z M160 74H320"/>
+          <path pathLength="1" style="--d:.5" d="M150 58L240 18L330 58 M168 54L240 25L312 54"/>
+          <path pathLength="1" class="est-laiton" style="--d:.62" d="M204 100H276L270 94H210Z M212 156V104H268V156 M240 104V156 M217 132H235V151H217Z M245 132H263V151H245Z"/>
+          <path pathLength="1" class="est-laiton" style="--d:.7" d="M240 38a6 6 0 1 1-.01 0z"/>
         </g>
-        <g class="start__cols">
-          <rect x="34" y="66" width="12" height="58"/>
-          <rect x="66" y="66" width="12" height="58"/>
-          <rect x="162" y="66" width="12" height="58"/>
-          <rect x="194" y="66" width="12" height="58"/>
-        </g>
-        <circle class="start__oculus" cx="120" cy="38" r="5"/>
+        <g class="start__fenetre" style="--d:.7"><rect x="217" y="109" width="18" height="18"/><rect x="245" y="109" width="18" height="18"/><path pathLength="1" d="M217 109h18v18h-18z M226 109v18 M245 109h18v18h-18z M254 109v18"/></g>
+        <g class="start__fenetre" style="--d:0.3"><rect x="56" y="112" width="15" height="21"/><path pathLength="1" d="M56 112h15v21h-15z M63.5 112v21 M56 122.5h15"/></g>
+        <g class="start__fenetre" style="--d:0.42"><rect x="106" y="112" width="15" height="21"/><path pathLength="1" d="M106 112h15v21h-15z M113.5 112v21 M106 122.5h15"/></g>
+        <g class="start__fenetre" style="--d:0.54"><rect x="359" y="112" width="15" height="21"/><path pathLength="1" d="M359 112h15v21h-15z M366.5 112v21 M359 122.5h15"/></g>
+        <g class="start__fenetre" style="--d:0.64"><rect x="409" y="112" width="15" height="21"/><path pathLength="1" d="M409 112h15v21h-15z M416.5 112v21 M409 122.5h15"/></g>
       </svg>
-      <p class="start__kicker">Portfolio · Musée en trois dimensions</p>
       <h1 class="start__title" id="start-title">Manech Blossier</h1>
       <p class="start__role">Étudiant en IA</p>
       <div class="start__progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
         <div class="start__progress-track"><span class="start__progress-fill" data-progress-fill></span></div>
         <div class="start__progress-meta">
           <p class="start__status" data-status aria-live="polite">On allume les lustres…</p>
-          <span class="start__pct mono" data-progress-pct>0 %</span>
+          <span class="start__pct" data-progress-pct>0 %</span>
         </div>
       </div>
-      <p class="start__how">ZQSD / WASD pour marcher · Souris pour regarder · Clic pour examiner. <span class="touch-only">Sur mobile : pouce gauche pour marcher, glisser pour regarder.</span></p>
+      <p class="start__how">ZQSD ou les flèches pour marcher, la souris pour regarder, un clic pour examiner. <span class="touch-only">Sur mobile : pouce gauche pour marcher, glisser pour regarder.</span></p>
       <div class="start__links">
         <a class="start__text" href="#texte">Version texte</a>
-        <span class="start__sep" aria-hidden="true">·</span>
         <a class="start__text start__lang" href="?lang=en" lang="en">English</a>
-        <span class="start__sep" aria-hidden="true">·</span>
         <a class="start__text start__portal" href="https://manech.fun/">Retour à manech.fun</a>
       </div>
     </div>

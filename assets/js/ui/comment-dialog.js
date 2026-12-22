@@ -170,10 +170,12 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
     }
   });
 
+  let ouvert = false;
   const close = () => {
-    if (el.hidden) return;
+    if (!ouvert) return;
+    ouvert = false;
     el.classList.remove("is-open");
-    setTimeout(() => (el.hidden = true), 280);
+    setTimeout(() => { if (!ouvert) el.hidden = true; }, 280);
     lastFocus?.focus?.({ preventScroll: true });
     onClose();
   };
@@ -182,6 +184,7 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
   return {
     open(ex) {
       work = ex;
+      ouvert = true;
       guard.arm();
       lastFocus = document.activeElement;
       el.querySelector("#comment-title").textContent = L(`Commenter « ${ex.title} »`, `Comment on “${ex.title}”`);
@@ -192,8 +195,8 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
       form.elements.text.focus({ preventScroll: true });
     },
     /** Rafraîchit la liste si la fenêtre est ouverte (nouveaux commentaires publiés par d'autres). */
-    refresh() { if (!el.hidden && work) paintList(); },
+    refresh() { if (ouvert && work) paintList(); },
     close,
-    get isOpen() { return !el.hidden; },
+    get isOpen() { return ouvert; },
   };
 }

@@ -6,6 +6,7 @@
  * - Déploiement fluide à hauteur mesurée (zéro reflow de largeur, zéro saut de ligne)
  *   et déplacement amorti des étiquettes voisines sans aucun chevauchement.
  */
+import { echelleTexte, miseEnPage } from "../core/device.js";
 import { L, LANG } from "../core/i18n.js";
 import { icons } from "../core/icons.js";
 import { comments, formatDate } from "../data/comments.js";
@@ -69,7 +70,7 @@ function sections(ex) {
     cartel: {
       title: ex.title,
       lead: `${ex.year}. ${mediumLine(ex)}`,
-      body: `<p class="tag__badge badge badge--${esc(ex.status)}">${ex.status === "award" ? `<span class="badge__star" aria-hidden="true">✦</span>` : `<span class="badge__dot"></span>`}${esc(ex.statusLabel)}</p>
+      body: `<p class="tag__badge badge badge--${esc(ex.status)}">${ex.status === "award" ? `<span class="badge__star" aria-hidden="true">${icons.etoile}</span>` : `<span class="badge__dot"></span>`}${esc(ex.statusLabel)}</p>
         <p class="tag__note">${esc(ex.summary)}</p>`,
     },
     genese: { title: L("L'esquisse", "The sketch"), lead: ex.curatorial.split(/(?<=[.!?])\s/)[0], body: `<p class="tag__text">${esc(ex.curatorial)}</p>` },
@@ -165,10 +166,12 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
   });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let lastFrame = performance.now();
+  let barre = 86; // hauteur gardée en bas pour la barre de navigation, en pixels
 
   /** Mesure une fois la taille repliée + la hauteur naturelle réelle du contenu déplié (zéro reflow par image). */
   function measureNodes() {
-    const availCol = Math.max(180, innerHeight - TOP - 94);
+    barre = 86 * echelleTexte();
+    const availCol = Math.max(180, innerHeight - TOP - barre - 8);
     for (const n of nodes) {
       const prevZ = n.el.style.getPropertyValue("--z");
       n.el.style.setProperty("--z", "0");
@@ -244,7 +247,7 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
    * 3. Le bloc du bas (Commentaires) se centre sous le tableau sans jamais toucher les colonnes latérales.
    */
   function layoutTags(rect, pan, narrow) {
-    const bottomLimit = innerHeight - 86;
+    const bottomLimit = innerHeight - barre;
     const threadGap = Math.max(26, Math.min(54, innerWidth * 0.04));
     const placed = nodes.map((n) => {
       const { fx, fy, side, depth } = n.cfg;
@@ -342,8 +345,11 @@ export function createInspectPanel({ onClose, onStep, onComment }) {
    */
   function update(rect, pan) {
     if (root.hidden || !rect) return;
-    const narrow = innerWidth < 760;
+    const mise = miseEnPage();
+    const plat = mise === "cote";
+    const narrow = mise !== "colonnes";
     root.classList.toggle("is-narrow", narrow);
+    root.classList.toggle("is-plat", plat);
     const now = performance.now();
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
     lastFrame = now;

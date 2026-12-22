@@ -15,7 +15,7 @@ export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
   form.className = "entree";
   form.noValidate = true;
   form.innerHTML = `
-    <p class="entree__kicker">${L("Votre billet d'entrée", "Your entry ticket")}</p>
+    <h2 class="entree__titre">${L("Votre billet d'entrée", "Your entry ticket")}</h2>
     <div class="field">
       <label for="entree-pseudo">${L("Votre pseudo", "Your nickname")}</label>
       <input id="entree-pseudo" name="pseudo" maxlength="${PSEUDO_MAX}" spellcheck="false" autocapitalize="words" autocomplete="nickname" placeholder="${L("Visiteur", "Visitor")}" value="">
@@ -23,7 +23,7 @@ export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
     </div>
     <fieldset class="entree__avatar"><legend>${L("Votre personnage", "Your character")}</legend><div data-avatar></div></fieldset>
     <label class="entree__online"><input type="checkbox" name="online"><span>${L("Visite en ligne : voir les autres visiteurs en direct (ils verront votre pseudo et votre personnage)", "Online visit: see other visitors live (they will see your nickname and character)")}</span></label>
-    <button class="btn btn--primary entree__go" type="submit" disabled>${L("Chargement du musée…", "Loading the museum…")}</button>`;
+    <div class="entree__souche"><button class="btn btn--primary entree__go" type="submit" disabled>${L("Le musée se prépare", "The museum is getting ready")}</button></div>`;
   form.elements.pseudo.value = me.name;
   form.elements.online.checked = me.online;
   start.append(form);

@@ -3,6 +3,7 @@
  * (au-dessus quand il y a de la place, sur le côté ou dessous quand on est tout près pour
  * ne jamais masquer son visage ni ses gestes), cite son commentaire mot à mot et l'œuvre visée.
  */
+import { echelleTexte } from "../core/device.js";
 import { L } from "../core/i18n.js";
 import { icons } from "../core/icons.js";
 import { formatDate } from "../data/comments.js";
@@ -86,7 +87,7 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
       if (!w || !h) return;
 
       const pad = 12;
-      const topMin = innerWidth <= 768 ? 58 : 66;
+      const topMin = (innerWidth <= 768 ? 58 : 66) * echelleTexte();
       const botMax = innerHeight - 16;
       const tailGap = 15;
       const sideGap = Math.max(24, Math.min(260, halfWpx + 20));
