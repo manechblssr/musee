@@ -33,7 +33,7 @@ const CRANE = [
   // légèrement plongeant : le titre au-dessus du toit et la file d'attente sur le parvis
   { t: 0, pos: [0, 11.5, 52], pitch: -0.05, fov: 44 },
   { t: 2.6, pos: [0, 9.5, 44], pitch: -0.02, fov: 46 },
-  { t: S + 0.7, pos: [0, 1.65, 21.5], pitch: 0.16, fov: 68 },
+  { t: S + 0.7, pos: [0, 1.65, 21.5], pitch: 0.16 }, // focale de la visite
 ];
 
 export function createIntro({ camera, doors, title, from, to, flash, reduced, onReveal, onCut, onGesture, onImpact, onDoors }) {
@@ -112,11 +112,17 @@ export function createIntro({ camera, doors, title, from, to, flash, reduced, on
     }
   };
 
+  /** Sur un écran étroit, le plan large ouvre sa focale juste assez pour que le nom y tienne en entier. */
+  const focale = (c) => {
+    if (!c.fov) return baseFov;
+    const d = c.pos[2] - (title?.group.position.z ?? 0);
+    return Math.max(c.fov, Math.atan(((title?.demi ?? 0) * 1.09) / (d * camera.aspect)) * (360 / Math.PI));
+  };
   function craneAt(time) {
     let a = CRANE[0], b = CRANE[CRANE.length - 1];
     for (let i = 0; i < CRANE.length - 1; i++) if (time >= CRANE[i].t && time <= CRANE[i + 1].t) { a = CRANE[i]; b = CRANE[i + 1]; break; }
     const k = ease(span(time, a.t, b.t));
-    return { pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), pitch: lerp(a.pitch, b.pitch, k), fov: lerp(a.fov, b.fov, k) };
+    return { pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), pitch: lerp(a.pitch, b.pitch, k), fov: lerp(focale(a), focale(b), k) };
   }
 
   function place3D() {

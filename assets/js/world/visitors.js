@@ -17,7 +17,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { rng } from "../core/textures.js";
 import { roomAt } from "./museum.js";
+import { laiton, eclairer, mobile } from "./matieres.js";
 import { L } from "../core/i18n.js";
+import { insister } from "../core/reseau.js";
 
 const LOOKS = {
   V_Coat: ["#E07A3A", "#6B1E2E", "#C98A3E", "#6F9A76", "#A4574C", "#3E2628", "#DDA465", "#7A6A62", "#F3EBDD", "#2E4A3E"],
@@ -44,13 +46,13 @@ const jointNameOf = (name) => {
   return JOINTS.includes(base) ? base : null;
 };
 
+/** Ombre de contact, noire : une teinte brune passerait par l'exposition de la salle et éclaircirait le sol. */
 function blobTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(30,21,18,.55)");
-  g.addColorStop(1, "rgba(30,21,18,0)");
+  for (const [t, a] of [[0, 0.72], [0.3, 0.54], [0.62, 0.19], [1, 0]]) g.addColorStop(t, `rgba(0,0,0,${a})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
@@ -62,7 +64,11 @@ export async function createVisitors({ scene, world, colliders }) {
   // quatre personnages low poly (blender/build_visitor.py) : randonneur, étudiante, monsieur au béret, doudoune
   const loader = new GLTFLoader();
   // 1 à 4 : personnages ouverts à tous ; 5 : personnage exclusif du créateur (attribué par le serveur seulement)
-  const templates = await Promise.all([1, 2, 3, 4, 5].map((n) => loader.loadAsync(`assets/models/visiteur-${n}.glb`).then((g) => g.scene)));
+  const venus = await Promise.all([1, 2, 3, 4, 5].map((n) => insister(() => loader.loadAsync(`assets/models/visiteur-${n}.glb`))
+    .then((g) => g.scene, (err) => { console.warn(`Visiteur ${n} indisponible`, err); return null; })));
+  const doublure = venus.find(Boolean); // un personnage qui n'arrive pas est remplacé par un autre
+  if (!doublure) throw new Error("Aucun personnage n'a pu être chargé");
+  const templates = venus.map((t) => t ?? doublure.clone(true));
   // teintes d'origine des matériaux (les O_* du créateur ne sont jamais tirés au sort)
   const baseTint = {};
   for (const t of templates) {
@@ -74,7 +80,7 @@ export async function createVisitors({ scene, world, colliders }) {
       }
     });
   }
-  const blobGeo = new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2);
+  const blobGeo = new THREE.CircleGeometry(0.52, 24).rotateX(-Math.PI / 2);
   const blobMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
   const proxyGeo = new THREE.CapsuleGeometry(0.28, 1.1, 4, 8).translate(0, 0.85, 0);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -91,7 +97,8 @@ export async function createVisitors({ scene, world, colliders }) {
       const mat = p.material.clone();
       mat.color.set("#ffffff");
       mat.flatShading = true;
-      const im = new THREE.InstancedMesh(p.geometry, mat, MAX_VISIBLE);
+      eclairer(mat, { mode: "sonde" }); // lumière cuite de la salle où il se tient
+      const im = new THREE.InstancedMesh(p.geometry, mat, MAX_VISIBLE + 1); // une place de plus : le visiteur lui-même, dans les miroirs
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.setColorAt(0, new THREE.Color());
       im.count = 0;
@@ -102,7 +109,7 @@ export async function createVisitors({ scene, world, colliders }) {
     });
     return { template, batches, k: 0 };
   });
-  const blobs = new THREE.InstancedMesh(blobGeo, blobMat, MAX_VISIBLE);
+  const blobs = new THREE.InstancedMesh(blobGeo, blobMat, MAX_VISIBLE + 1);
   blobs.count = 0;
   blobs.frustumCulled = false;
   blobs.renderOrder = 1;
@@ -223,6 +230,7 @@ export async function createVisitors({ scene, world, colliders }) {
         // léger halo chaud (réverbères du parvis) : la file reste lisible la nuit, imperceptible le jour
         mat.emissive = new THREE.Color("#2B1B17");
         mat.emissiveIntensity = 0.35;
+        eclairer(mat, { mode: "sonde" });
         const im = new THREE.InstancedMesh(prim.geometry, mat, mine.length);
         mine.forEach(({ p, d }, j) => {
           const h = 0.94 + d.rand() * 0.12;
@@ -259,8 +267,8 @@ export async function createVisitors({ scene, world, colliders }) {
       }
     });
     if (posts.length) {
-      const gold = new THREE.MeshStandardMaterial({ color: "#C9A24B", metalness: 0.85, roughness: 0.32 });
-      const red = new THREE.MeshStandardMaterial({ color: "#6B1E2E", roughness: 0.7 });
+      const gold = laiton({ roughness: 0.32 });
+      const red = mobile({ color: "#6B1E2E", roughness: 0.7 });
       const postGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.95, 10).translate(0, 0.475, 0);
       const baseGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.035, 18).translate(0, 0.0175, 0);
       const knobGeo = new THREE.SphereGeometry(0.05, 12, 8).translate(0, 0.97, 0);
@@ -318,8 +326,7 @@ export async function createVisitors({ scene, world, colliders }) {
 
   /* Visiteurs en direct (autres personnes connectées) ------------------------ */
   const remotes = new Map();
-  /** Étiquette discrète au-dessus de la tête : pseudo sur pastille sombre, masquée par les murs. */
-  /** Étiquette discrète au-dessus de la tête ; le créateur porte un petit badge doré « ✦ créateur ». */
+  /** Étiquette discrète au-dessus de la tête ; le créateur porte un petit badge doré « créateur ». */
   function labelSprite(name, owner = false) {
     const W = 320, H = 64;
     const c = document.createElement("canvas");
@@ -330,7 +337,7 @@ export async function createVisitors({ scene, world, colliders }) {
     g.font = "600 28px Inter, system-ui, sans-serif";
     const tw = g.measureText(text).width;
     g.font = "600 20px Inter, system-ui, sans-serif";
-    const badge = owner ? `✦ ${L("créateur", "creator")}` : "";
+    const badge = owner ? L("créateur", "creator") : "";
     const bw = owner ? g.measureText(badge).width + 22 : 0;
     const w = Math.min(W - 8, tw + 36 + bw);
     const x0 = (W - w) / 2;
@@ -394,6 +401,30 @@ export async function createVisitors({ scene, world, colliders }) {
     r.holder.position.set(r.x, 0, r.z);
     r.holder.rotation.y = r.yaw;
     r.root.position.y = r.mode === "walk" ? Math.abs(Math.sin(r.phase)) * 0.028 : 0;
+  }
+
+  /* Le visiteur lui-même : jamais à l'écran, seulement dans les miroirs ----- */
+  let soi = null;
+  /** Range sa silhouette juste après les visiteurs visibles : `refleter` la montre le temps d'un reflet. */
+  function placerSoi(dt, t, camera, k) {
+    const { x, z } = camera.position;
+    const vitesse = Math.hypot(x - soi.x, z - soi.z) / Math.max(dt, 1e-3);
+    soi.allure += ((vitesse < 8 ? vitesse : 0) - soi.allure) * (1 - Math.exp(-dt * 10));
+    soi.x = x;
+    soi.z = z;
+    soi.mode = soi.allure > 0.25 ? "walk" : "observe";
+    if (soi.mode === "walk") soi.phase += dt * Math.max(soi.allure, 0.9) * 5.2;
+    soi.holder.position.set(x, 0, z);
+    soi.holder.rotation.y = camera.rotation.y + Math.PI; // le personnage regarde là où regarde la caméra
+    soi.root.position.y = soi.mode === "walk" ? Math.abs(Math.sin(soi.phase)) * 0.028 : 0;
+    applyPose(soi, targetPose(soi, t, 0, -camera.rotation.x * 0.8), dt);
+    soi.holder.updateMatrixWorld(true);
+    soi.meshes.forEach((m, j) => {
+      const { im } = soi.model.batches[j];
+      im.setMatrixAt(soi.model.k, m.matrixWorld);
+      im.setColorAt(soi.model.k, soi.colors[j]);
+    });
+    blobs.setMatrixAt(k, blobMatrix.makeTranslation(x, 0.012, z));
   }
 
   /* Création d'un visiteur ------------------------------------------------- */
@@ -770,6 +801,7 @@ export async function createVisitors({ scene, world, colliders }) {
         blobs.setMatrixAt(k, blobMatrix.makeTranslation(r.x, 0.012, r.z));
         k++;
       }
+      if (soi && currentRoom === "wc") placerSoi(dt, t, camera, k);
       for (const m of models) {
         for (const b of m.batches) {
           b.im.count = m.k;
@@ -781,5 +813,17 @@ export async function createVisitors({ scene, world, colliders }) {
       blobs.instanceMatrix.needsUpdate = true;
     },
     roomOf: (npc) => roomAt(world.plan, npc.x, npc.z),
+    /** Personnage choisi sur le billet : celui que renvoient les miroirs. */
+    seVoir({ model, seed }) {
+      if (soi) group.remove(soi.holder);
+      const b = body(seed, model);
+      soi = { ...b, x: 0, z: 0, allure: 0, mode: "observe", phase: b.rand() * 6, thinker: false };
+    },
+    /** Montre (ou range) le visiteur lui-même, le temps de dessiner un reflet. */
+    refleter(oui) {
+      if (!soi) return;
+      for (const { im } of soi.model.batches) im.count = soi.model.k + (oui ? 1 : 0);
+      blobs.count += oui ? 1 : -1;
+    },
   };
 }

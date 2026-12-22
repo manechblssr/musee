@@ -12,6 +12,7 @@
  *   (`exponentialRampToValueAtTime`) et persistance `localStorage`.
  */
 import * as THREE from "three";
+import { LITE } from "../../assets/js/core/device.js";
 import { getWasm } from "../../assets/js/core/wasm.js";
 
 const PREF_KEY = "musee:son-coupe";
@@ -89,6 +90,16 @@ function writeMutedPref(val) {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify(Boolean(val)));
   } catch { /* stockage indisponible */ }
+}
+
+/** Trois minutes décodées pèsent 64 Mo : sur téléphone, 32 kHz suffisent à une ambiance et rendent un tiers de la place. */
+async function decoder(ctx, octets) {
+  if (LITE) {
+    try {
+      return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(octets.slice(0));
+    } catch { /* fréquence refusée par ce navigateur : décodage habituel */ }
+  }
+  return ctx.decodeAudioData(octets);
 }
 
 /**
@@ -188,7 +199,9 @@ export class AudioManager {
     // Sources spatialisées Three.js (fontaine + lavabos WC)
     this._waterNodes = [];
     this._buffers = { exterior: null, interior: null, water: null };
-    this._loadingPromise = null;
+    this._pistes = {};   // chargements en cours ou faits, par piste
+    this._reprise = {};  // après un échec : pas de nouvel essai avant cette heure
+    this._ecoute = 0;    // secondes de visite avec le son
 
     this._muted = readMutedPref();
     this._unlocked = false;
@@ -276,30 +289,40 @@ export class AudioManager {
     this._attachWaterAnchors();
   }
 
-  /** Précharge et décode en parallèle les 3 pistes MP3 (sans bloquer le rendu 3D). */
-  _loadTracks() {
-    if (this._loadingPromise || !this.ctx) return this._loadingPromise;
-    const decodeOne = async (key, url) => {
+  /** Télécharge et décode une piste, une seule fois ; un échec est réessayé plus tard, sans insister. */
+  _charger(key) {
+    if (this._pistes[key] || !this.ctx || this._disposed) return this._pistes[key];
+    if ((this._reprise[key] ?? 0) > performance.now()) return null;
+    this._pistes[key] = (async () => {
       try {
-        const res = await fetch(url);
+        const res = await fetch(TRACK_URLS[key]);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const arr = await res.arrayBuffer();
         if (this._disposed || !this.ctx) return;
-        this._buffers[key] = await this.ctx.decodeAudioData(arr);
+        this._buffers[key] = await decoder(this.ctx, arr);
+        if (this._disposed) return;
+        this._startMusicLoops();
+        this._startWaterSources();
       } catch (err) {
-        console.warn(`[AudioManager] Impossible de charger ${url}:`, err);
+        console.warn(`[AudioManager] Impossible de charger ${TRACK_URLS[key]}:`, err);
+        this._pistes[key] = null;
+        this._reprise[key] = performance.now() + 30000;
       }
-    };
-    this._loadingPromise = Promise.all([
-      decodeOne("exterior", TRACK_URLS.exterior),
-      decodeOne("interior", TRACK_URLS.interior),
-      decodeOne("water", TRACK_URLS.water),
-    ]).then(() => {
-      if (this._disposed) return;
-      this._startMusicLoops();
-      this._startWaterSources();
-    });
-    return this._loadingPromise;
+    })();
+    return this._pistes[key];
+  }
+
+  /**
+   * Chaque piste (4 Mo) n'est demandée que lorsqu'elle devient audible : l'ambiance du lieu où l'on est,
+   * l'autre une fois la visite lancée, l'eau à l'approche de la fontaine ou des lavabos. Rien tant que le son est coupé.
+   */
+  _suivrePistes(dt, p) {
+    if (this._muted) return;
+    this._ecoute += dt;
+    this._charger(this._isOutside ? "exterior" : "interior");
+    if (this._ecoute > 25) this._charger(this._isOutside ? "interior" : "exterior");
+    if (!this._pistes.water && WATER_SOURCES.some(({ pos, maxDistance, onlyInsideRoom }) =>
+      (!onlyInsideRoom || this._room === onlyInsideRoom || this._room === "boutique") && Math.hypot(p.x - pos[0], p.z - pos[2]) < maxDistance * 0.85)) this._charger("water");
   }
 
   _startMusicLoops() {
@@ -356,7 +379,7 @@ export class AudioManager {
     this._unlocked = true;
 
     const resumeP = this.ctx.state === "suspended" ? this.ctx.resume().catch(() => {}) : Promise.resolve();
-    this._loadTracks();
+    if (!this._muted) this._charger(this._isOutside ? "exterior" : "interior");
 
     return resumeP.then(() => {
       if (this._disposed || !this.ctx) return;
@@ -492,6 +515,8 @@ export class AudioManager {
     if (outside !== this._isOutside) {
       this._applyZone(outside, false);
     }
+
+    this._suivrePistes(dt, p);
 
     // Passage des portes intérieures des cabines/espaces Toilettes (seuil Z ≈ 9.4 dans wc)
     if (roomId === "wc") {
