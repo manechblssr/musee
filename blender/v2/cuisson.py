@@ -176,7 +176,7 @@ def lampes(rampes, statues):
         spot(s["id"], b(s["pos"]), b(s["target"]), ang, s["intensity"] * k)
     for i, r in enumerate(rampes):
         l = bpy.data.lights.new(f"Rampe_{i}", "AREA")
-        l.shape, l.size, l.size_y, l.energy, l.color, l.spread = "RECTANGLE", r["largeur"], 0.05, 34 * r["largeur"], chaud, math.radians(150)
+        l.shape, l.size, l.size_y, l.energy, l.color, l.spread = "RECTANGLE", r["largeur"], 0.05, r["watts"] * r["largeur"], chaud, math.radians(150)
         o = bpy.data.objects.new(f"Rampe_{i}", l)
         o.location = r["pos"] - Vector((0, 0, 0.02))
         sc.collection.objects.link(o)

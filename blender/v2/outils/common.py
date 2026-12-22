@@ -317,7 +317,7 @@ class MeshBuilder:
         self._tag_faces(faces, mat_name, smooth=False, var=var)
         eff_b = min(bevel, min(dx, dy, dz) * 0.28)
         if eff_b > 0.0004:
-            edges = list({e for v in vs for e in v.link_edges})
+            edges = list(dict.fromkeys(e for v in vs for e in v.link_edges))
             res = bmesh.ops.bevel(
                 self.bm, geom=edges, offset=eff_b, segments=segments,
                 profile=0.5, affect="EDGES", clamp_overlap=True,
@@ -343,11 +343,11 @@ class MeshBuilder:
         ))
         res = bmesh.ops.create_cube(self.bm, size=1.0, matrix=M)
         verts = res["verts"]
-        faces = list({f for v in verts for f in v.link_faces})
+        faces = list(dict.fromkeys(f for v in verts for f in v.link_faces))
         self._tag_faces(faces, mat_name, smooth=False, var=var)
         eff_b = min(bevel, min(sx, sy, sz) * 0.25)
         if eff_b > 0.0004:
-            edges = list({e for v in verts for e in v.link_edges})
+            edges = list(dict.fromkeys(e for v in verts for e in v.link_edges))
             bres = bmesh.ops.bevel(
                 self.bm, geom=edges, offset=eff_b, segments=segments,
                 profile=0.5, affect="EDGES", clamp_overlap=True,
@@ -461,9 +461,9 @@ class MeshBuilder:
             radius1=r0, radius2=r1, depth=L, matrix=M,
         )
         verts = res["verts"]
-        faces = list({f for v in verts for f in v.link_faces})
+        faces = list(dict.fromkeys(f for v in verts for f in v.link_faces))
         if bevel_caps and cap and min(r0, r1) > 0.008 and L > 0.02:
-            cap_edges = [e for e in {e for v in verts for e in v.link_edges} if len(e.link_faces) == 2 and abs(e.link_faces[0].normal.dot(e.link_faces[1].normal)) < 0.3]
+            cap_edges = [e for e in dict.fromkeys(e for v in verts for e in v.link_edges) if len(e.link_faces) == 2 and abs(e.link_faces[0].normal.dot(e.link_faces[1].normal)) < 0.3]
             if cap_edges:
                 bres = bmesh.ops.bevel(self.bm, geom=cap_edges, offset=min(r0, r1, L) * 0.12, segments=1, affect="EDGES", clamp_overlap=True)
                 faces.extend(bres.get("faces", []))
@@ -482,7 +482,7 @@ class MeshBuilder:
     def add_sphere(self, mat_name, center, radius, sub=2, scale=(1, 1, 1), smooth=True, var=(0.5, 0.5, 0.5, 1.0)):
         M = Matrix.Translation(center) @ Matrix.Diagonal((scale[0], scale[1], scale[2], 1.0))
         res = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=radius, matrix=M)
-        faces = list({f for v in res["verts"] for f in v.link_faces})
+        faces = list(dict.fromkeys(f for v in res["verts"] for f in v.link_faces))
         self._tag_faces(faces, mat_name, smooth=smooth, var=var)
         return faces
 

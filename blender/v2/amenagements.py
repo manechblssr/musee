@@ -6,7 +6,8 @@ Chaque salle reçoit ce qui lui manquait à l'audit :
 - Salle Rouge rampes de laiton au-dessus des trois œuvres, cordons devant SmartLine et Biblio B1, vitrines des projets ;
 - Exposition  table-vitrine d'atelier au centre, chevalet et tabouret dans l'angle ;
 - Boutique    guéridon de souvenirs, bac à affiches, meuble bas, tapis ;
-- Toilettes   soubassement lisse (la faïence est une matière, plus 25 000 triangles de carreaux) ;
+- Toilettes   soubassement lisse (la faïence est une matière, plus 25 000 triangles de carreaux), affiche et plaque
+              fléchée entre les deux portes ;
 - Jardin      arbres et buissons redessinés en volumes pleins, lisses, à l'échelle du bâtiment.
 
 Mesures en mètres, repère Blender. Les encombrements au sol sont rendus dans le repère du site.
@@ -22,7 +23,7 @@ from mathutils import Matrix, Vector, noise
 import common
 import geometrie
 import plantes
-from commun import SALLES, b
+from commun import SALLES, b, ilots
 from vitrines import table_vitrine, vitrines_rouge
 
 BC = common.BASE_COLORS
@@ -145,8 +146,9 @@ def portieres():
 rampes = []
 
 
-def rampe(m, centre, normale, largeur, saillie=0.46):
-    """Rampe de tableau : deux bras courbes et une réglette, lumière tournée vers la toile."""
+def rampe(m, centre, normale, largeur, saillie=0.46, watts=34, visee=1.4):
+    """Rampe de tableau : deux bras courbes et une réglette, lumière tournée vers la toile, `visee` mètres plus bas.
+    `watts` : puissance par mètre de réglette."""
     n = Vector(normale).normalized()
     u = Vector((0, 0, 1))
     r = u.cross(n)
@@ -173,7 +175,7 @@ def rampe(m, centre, normale, largeur, saillie=0.46):
         m.add_cylinder("M_Laiton", p - r * 0.004, p + r * 0.004, 0.056, seg=18)
     ax = a0 + (-n * 0.012 - u * 0.004)
     m.add_cylinder("M_Reglette", ax + r * 0.03, ax + r * (largeur - 0.03), 0.013, seg=10)
-    rampes.append(dict(pos=c + n * (saillie - 0.02) + u * 0.06, vers=c - u * 1.4, largeur=largeur - 0.08, normale=n))
+    rampes.append(dict(pos=c + n * (saillie - 0.02) + u * 0.06, vers=c - u * visee, largeur=largeur - 0.08, normale=n, watts=watts))
 
 
 def rampes_rouge():
@@ -484,21 +486,6 @@ def boutique():
 
 # --- Reprises de l'existant ------------------------------------------------------------------------
 
-def _ilots(bm, garde):
-    reste = {f for f in bm.faces if garde(f)}
-    while reste:
-        pile, il = [reste.pop()], []
-        while pile:
-            f = pile.pop()
-            il.append(f)
-            for e in f.edges:
-                for g in e.link_faces:
-                    if g in reste:
-                        reste.discard(g)
-                        pile.append(g)
-        yield il
-
-
 def doubler_coques():
     """Abat-jour, coupoles des suspensions et rouleaux n'avaient qu'une peau : vus de l'autre côté, ils disparaissaient."""
     nb = 0
@@ -511,10 +498,10 @@ def doubler_coques():
             continue
         bm = bmesh.new()
         bm.from_mesh(o.data)
-        coques = [f for il in _ilots(bm, lambda f: f.material_index in cibles) for f in il if any(e.is_boundary for g in il for e in g.edges)]
+        coques = [f for il in ilots(bm, lambda f: f.material_index in cibles) for f in il if any(e.is_boundary for g in il for e in g.edges)]
         if coques:
             nor = {v: v.normal.copy() for f in coques for v in f.verts}
-            res = bmesh.ops.duplicate(bm, geom=list({*coques, *nor}))
+            res = bmesh.ops.duplicate(bm, geom=[*coques, *nor])
             neuves = [x for x in res["geom"] if isinstance(x, bmesh.types.BMFace)]
             for v, n in nor.items():
                 res["vert_map"][v].co -= n * 0.0009
@@ -526,6 +513,21 @@ def doubler_coques():
     print("coques doublées :", nb, "faces")
 
 
+def ecriteaux_vides():
+    """Trois écriteaux sans texte flanquaient les passages du Hall, dont un à cheval sur le cadre du panneau de
+    présentation. Les enseignes posées au-dessus des portes nomment déjà les salles."""
+    ob = bpy.data.objects["Props_Hall_Furniture_Signage"]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    lieux = [Vector((x, y, 1.62)) for x, y in ((-2.55, 7.96), (7.96, 2.55), (-7.96, -2.55))]
+    pieces = [il for il in ilots(bm, lambda f: True) if any(all((v.co - c).length < 0.3 for f in il for v in f.verts) for c in lieux)]
+    assert len(pieces) == 12, len(pieces)       # cadre, jonc, carton et barrette, trois fois
+    bmesh.ops.delete(bm, geom=[f for il in pieces for f in il], context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+    print("écriteaux vides retirés :", len(pieces) // 4)
+
+
 def parquet_rouge():
     """Le point de Hongrie s'arrêtait en dents de scie aux deux bouts de la Grande Salle : on reprend les premières et
     dernières lames de chaque travée, puis on prolonge le motif, coupé net au ras du filet de laiton."""
@@ -535,7 +537,7 @@ def parquet_rouge():
     mi = [mt.name for mt in ob.data.materials].index("M_Parquet")
     y0, y1, pas = 9.0125, 39.7875, 0.27
     travees = {}
-    for il in _ilots(bm, lambda f: f.material_index == mi):
+    for il in ilots(bm, lambda f: f.material_index == mi):
         xs, ys = [v.co.x for f in il for v in f.verts], [v.co.y for f in il for v in f.verts]
         if min(xs) > -5.385 and max(xs) < 5.385 and max(xs) - min(xs) < 0.9 and min(ys) > 9.0 and max(ys) < 39.8:
             travees.setdefault(round(min(xs), 2), []).append((min(ys), max(ys), il))
@@ -631,6 +633,37 @@ def faience_wc():
             nb += 1
     m.build(remove_doubles=False)
     print("faience :", nb, "panneaux, z", {(round(min(r[2] for r in v), 2), round(max(r[3] for r in v), 2)) for v in plans.values()})
+
+
+def encadrer(m, mat, c, R, U, N, w, h, profil):
+    """Cadre coupé d'onglet autour d'un rectangle w × h. Profil : points (écart au bord, épaisseur), du dedans au dehors."""
+    coins = [[m.bm.verts.new(c + R * (s * (w / 2 + e)) + U * (t * (h / 2 + e)) + N * p) for e, p in profil] for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    m._tag_faces([m.bm.faces.new((a[i], a[i + 1], b_[i + 1], b_[i])) for a, b_ in zip(coins, coins[1:] + coins[:1]) for i in range(len(profil) - 1)], mat)
+
+
+def vestibule_wc():
+    """On entrait face à un mur nu, et les plaques posées au-dessus des portes sont trop hautes pour être lues du seuil.
+    Une affiche encadrée, sous sa rampe, arrête le regard ; une plaque émaillée, sous la frise, donne le chemin."""
+    x, R, U, N = -21.1, Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0))      # à mi-distance des deux portes
+    m = MB("WC_Affiche_Vestibule", "03_Toilettes")
+    mur, w, h, cadre, bas = -9.30, 1.44, 0.96, 0.045, 1.60
+    c = Vector((x, mur, bas + cadre + h / 2))
+    encadrer(m, "M_Laiton", c, R, U, N, w, h, [(-0.008, 0.012), (-0.008, 0.018), (-0.005, 0.021), (0, 0.021)])     # jonc au bord de l'image
+    encadrer(m, "M_WoodDark", c, R, U, N, w, h, [(0, 0.012), (0, 0.029), (0.005, 0.034), (cadre - 0.006, 0.034), (cadre, 0.028), (cadre, 0)])
+    common.make_dyn_quad("AFFICHE_vestibule", "03_Toilettes", c + N * 0.012, w, h, R, U)
+    rampe(m, (x, mur, bas + 2 * cadre + h + 0.055), N, 0.84, 0.30, watts=6.5, visee=0.75)
+    m.build(remove_doubles=False)
+
+    m = MB("WC_Plaque_Sens", "03_Toilettes")
+    mur, w, h = -9.28, 1.53, 0.24
+    c = Vector((x, mur, 1.25))
+    m.add_beveled_box("M_Frise", (x - w / 2, mur, c.z - h / 2), (x + w / 2, mur + 0.008, c.z + h / 2), bevel=0.003)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            vis = c + R * (s * (w / 2 - 0.024)) + U * (t * (h / 2 - 0.024))
+            m.add_cylinder("M_Laiton", vis + N * 0.008, vis + N * 0.0112, 0.0065, seg=12)
+    common.make_dyn_quad("PLAQUE_wc_sens", "03_Toilettes", c + N * 0.0094, w - 0.010, h - 0.010, R, U)
+    m.build(remove_doubles=False)
 
 
 # --- Jardin --------------------------------------------------------------------------------------
@@ -743,18 +776,8 @@ def buissons():
             continue
         bm = bmesh.new()
         bm.from_mesh(me)
-        reste = {f for f in bm.faces if noms[f.material_index] in vert}
         blocs = []
-        while reste:
-            pile, comp = [reste.pop()], []
-            while pile:
-                f = pile.pop()
-                comp.append(f)
-                for e in f.edges:
-                    for g in e.link_faces:
-                        if g in reste:
-                            reste.discard(g)
-                            pile.append(g)
+        for comp in ilots(bm, lambda f: noms[f.material_index] in vert):
             vs = {v for f in comp for v in f.verts}
             mn = Vector([min(v.co[i] for v in vs) for i in range(3)])
             mx = Vector([max(v.co[i] for v in vs) for i in range(3)])
@@ -933,11 +956,13 @@ def tout():
     rampes_rouge()
     cordons_rouge()
     vitrines_rouge()
+    ecriteaux_vides()
     parquet_rouge()
     vitrine_atelier()
     chevalet()
     boutique()
     faience_wc()
+    vestibule_wc()
     doubler_coques()
     plantes.tout()
     print("arbres remplacés :", jardin())

@@ -20,7 +20,7 @@ import bpy
 from mathutils import Vector
 
 import common
-from commun import SALLES
+from commun import SALLES, ilots
 
 common.BASE_COLORS.update({
     "M_MonsteraJeune": ("#46743F", 0.40, 0.0),
@@ -302,18 +302,9 @@ def _bois(ob):
     bm.from_mesh(ob.data)
     bm.transform(ob.matrix_world)
     bois = [i for i, mt in enumerate(ob.data.materials) if mt.name == "M_WoodDark"]
-    reste, tubes = {f for f in bm.faces if f.material_index in bois}, []
-    while reste:
-        pile, il = [reste.pop()], set()
-        while pile:
-            f = pile.pop()
-            il.update(f.verts)
-            for e in f.edges:
-                for g in e.link_faces:
-                    if g in reste:
-                        reste.discard(g)
-                        pile.append(g)
-        q = [v.co.copy() for v in sorted(il, key=lambda v: v.index)]
+    tubes = []
+    for il in ilots(bm, lambda f: f.material_index in bois):
+        q = [v.co.copy() for v in sorted({v for f in il for v in f.verts}, key=lambda v: v.index)]
         n = 8 if len(q) == 48 else 6                      # tronc : 6 anneaux de 8 points ; branche : 3 anneaux de 6
         tubes.append([(sum(q[i:i + n], Vector()) / n, (q[i] - sum(q[i:i + n], Vector()) / n).length) for i in range(0, len(q), n)])
     bm.free()

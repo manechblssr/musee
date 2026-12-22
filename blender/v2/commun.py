@@ -117,5 +117,25 @@ def monde(scene, couleur=(0, 0, 0), force=0.0):
     return n
 
 
+def ilots(bm, garde):
+    """Groupes de faces contiguës, dans l'ordre du maillage. Un ensemble Python change d'ordre à chaque lancement :
+    tiré au hasard, il donnerait d'autres feuillages et d'autres teintes de parquet d'une fois sur l'autre."""
+    reste = {f for f in bm.faces if garde(f)}
+    for depart in [f for f in bm.faces if f in reste]:
+        if depart not in reste:
+            continue
+        reste.discard(depart)
+        pile, il = [depart], []
+        while pile:
+            f = pile.pop()
+            il.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in reste:
+                        reste.discard(g)
+                        pile.append(g)
+        yield il
+
+
 def viser(ob, cible):
     ob.rotation_euler = (Vector(cible) - ob.location).to_track_quat("-Z", "Y").to_euler()

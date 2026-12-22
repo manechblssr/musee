@@ -14,8 +14,9 @@ blender/*
 !blender/v2/*.blend
 blender/v2/cache/
 __pycache__/
-# modèle avant compression, réécrit à chaque export
+# modèle avant compression, réécrit à chaque export, et l'outil qui le compresse
 assets/models/v2/*.brut.glb
+/node_modules/
 consigne.md
 schema portfolio.png
 # le portail manech.fun vit dans son propre dépôt
