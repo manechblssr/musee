@@ -1,0 +1,267 @@
+# Rapport : musée, version 2
+
+Ce document répond à l'[audit de départ](audit-musee-avant.md), point par point. Les captures « avant » et « après » sont prises aux mêmes endroits, sous le même angle et à la même heure (`?heure=12:30`).
+
+En résumé :
+
+- La lumière qui rebondit d'un mur à l'autre est maintenant calculée dans Blender puis livrée avec le site. Les deux salles presque noires se lisent d'un bout à l'autre.
+- Chaque salle a reçu un aménagement : rampes de tableau et cordons, vitrines consacrées aux deux projets, table d'atelier et chevalet, mobilier de boutique, vraie faïence et vrais miroirs, plantes et jardin redessinés.
+- L'interface part du billet d'entrée que l'on remplit à l'accueil : talon poinçonné à chaque salle visitée, plaque de service émaillée, cartels crème.
+- Le musée pèse deux fois moins lourd à l'arrivée, la carte graphique reçoit quatre fois moins d'appels de dessin et l'image va plus de deux fois plus vite.
+- Le nuancier, les cinq salles, les œuvres et toutes les fonctions d'origine sont conservés. Les visiteurs sont ceux de la version précédente, comme demandé.
+
+## Avant et après
+
+| Avant | Après |
+| --- | --- |
+| **Hall, entrée** ![Hall avant](captures/avant/01-hall-entree.webp) | ![Hall après](captures/apres/01-hall-entree.webp) |
+| **Hall, angle** ![Angle du Hall avant](captures/avant/04-hall-angle.webp) | ![Angle du Hall après](captures/apres/04-hall-angle.webp) |
+| **Grande Salle Rouge** ![Salle Rouge avant](captures/avant/06-rouge-entree.webp) | ![Salle Rouge après](captures/apres/06-rouge-entree.webp) |
+| **SmartLine** ![SmartLine avant](captures/avant/07-rouge-smartline.webp) | ![SmartLine après](captures/apres/07-rouge-smartline.webp) |
+| **Biblio B1** ![Biblio B1 avant](captures/avant/08-rouge-biblio.webp) | ![Biblio B1 après](captures/apres/08-rouge-biblio.webp) |
+| **Salle d'exposition** ![Exposition avant](captures/avant/11-expo-entree.webp) | ![Exposition après](captures/apres/11-expo-entree.webp) |
+| **Boutique** ![Boutique avant](captures/avant/16-boutique-angle.webp) | ![Boutique après](captures/apres/16-boutique-angle.webp) |
+| **Toilettes** ![Toilettes avant](captures/avant/17-wc-vestibule.webp) | ![Toilettes après](captures/apres/17-wc-vestibule.webp) |
+| **Parvis, à l'arrivée** ![Parvis avant](captures/avant/ui-03-parvis.webp) | ![Parvis après](captures/apres/ui-03-parvis.webp) |
+| **Examen d'une œuvre** ![Examen avant](captures/avant/ui-06-examen-livre.webp) | ![Examen après](captures/apres/ui-06-examen-livre.webp) |
+| **Plan** ![Plan avant](captures/avant/ui-07-plan.webp) | ![Plan après](captures/apres/ui-07-plan.webp) |
+
+Les 19 points de vue, l'interface et le téléphone sont dans [`captures/avant/`](captures/avant/) et [`captures/apres/`](captures/apres/).
+
+## Point par point
+
+### 1. Bugs d'affichage
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 1.1 Salles presque noires | Corrigé | Lumière indirecte cuite dans Cycles, en deux couches (jour et lampes) que le site mélange selon l'heure. Part de l'image presque noire à 12 h 30, interface masquée : 39 % puis 1 % à l'entrée de la Salle Rouge, 58 % puis 20 % à celle de l'Exposition, dont les murs restent sombres pour les dessins. |
+| 1.2 Œuvres dans l'ombre | Corrigé | Rampe de laiton au-dessus de chacune des trois œuvres de la Salle Rouge, éclairage compris dans la cuisson. |
+| 1.3 Rayons aux arêtes franches | Corrigé | Les prismes ont disparu. Chaque ouverture ensoleillée laisse descendre des nappes très transparentes aux bords fondus, à peine visibles à midi, plus présentes au soleil rasant. |
+| 1.4 Poussière en gros ronds | Corrigé | Grains fins, allumés seulement quand ils se trouvent dans un rayon tombé d'une verrière. |
+| 1.5 Étiquettes sur l'œuvre | Corrigé | La caméra réserve deux colonnes de part et d'autre de l'œuvre, ou un bandeau dessous sur téléphone. L'œuvre se recadre si l'on tourne l'appareil. |
+| 1.6 Livre d'or trop haut | Corrigé | Il tient dans l'écran et ne masque plus la barre d'outils. |
+| 1.7 Contexte WebGL perdu | Corrigé | Un feuillet explique l'interruption et reprend la visite au même endroit. |
+| 1.8 Fronton illisible | Corrigé | Capitales gravées dans la frise et rehaussées de bordeaux, sans fond rapporté. |
+
+### 2. Design 3D et architecture
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 2.1 Hall uniforme | Corrigé | Frise bordeaux et or sous la corniche, tapis d'axe vers la Salle Rouge, portières de velours, occlusion et rebonds qui détachent colonnes, caissons et sol. |
+| 2.2 Exposition vide | Corrigé | Table-vitrine d'atelier au centre (carnet, crayons, godets, pinceaux), chevalet et tabouret dans l'angle. Les feuilles posées sont de vrais dessins de la galerie. |
+| 2.3 Œuvres sans éclairage ni distance | Corrigé | Rampes de tableau (1.2) et cordons devant SmartLine et Biblio B1. Les deux vitrines de table, jusque-là fermées par un couvercle opaque, montrent maintenant de quoi parle chaque projet : deux tronçons de route à voie réversible et le boîtier de commande pour SmartLine, un livre fermé, un cahier ouvert et des copies pour Biblio B1. Chacune a sa notice, que l'on peut lire. |
+| 2.4 Toilettes en parpaings | Corrigé | Panneaux lisses et matière de faïence à l'échelle d'un vrai carreau, 25 000 triangles de moins. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet. |
+| 2.5 Parvis brut | Amélioré | Arbres, haies et massifs redessinés en volumes pleins et lisses, essences vertes et dorées, ciel à nuages, collines raccordées à la pelouse. Les silhouettes restent simples de près. |
+| 2.6 Boutique nue | Corrigé | Guéridon de souvenirs, bac à affiches garni de vraies œuvres de la galerie, meuble bas et tapis. |
+| 2.7 Mots gravés au sol | Corrigé | Remplacés par deux plaques de marbre bordées de laiton, lisibles depuis l'entrée. Elles restent orientées pour qui arrive du parvis. |
+
+### 3. Matériaux et lumière
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 3.1 Pas d'éclairage indirect | Corrigé | Voir 1.1. Seul le soleil est encore calculé en direct, avec ses ombres. |
+| 3.2 Béton façon cuir | Corrigé | Matière refaite : relief faible, teinte plus claire. |
+| 3.3 Reflets projetés à l'infini | Corrigé | Une carte de reflets par salle, rattachée aux murs de cette salle : la verrière se reflète sous la verrière. |
+| 3.4 205 textures cuites | Corrigé | 20 matières répétées, plus une teinte par sommet. 205 images et 10,6 Mo sont devenues 40 images et 1,7 Mo. |
+
+### 4. HUD et interface
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 4.1 Tableau de bord sans rapport | Corrigé | Billet, plaque émaillée, cartels et équerres de laiton. Les teintes sont celles de `tokens.css` et quelques nuances intermédiaires. |
+| 4.2 Carte de bienvenue envahissante | Corrigé | Elle se range d'elle-même après trois secondes de marche et reste accessible par la visite guidée. |
+| 4.3 Deux salles actives | Corrigé | La salle courante porte un numéro plein et la mention « vous êtes ici ». Le survol change le fond, le focus trace un contour. |
+| 4.4 Nom de salle coupé | Corrigé | Le billet se resserre jusqu'à 320 px de large. |
+| 4.5 Étiquette sur l'œuvre visée | Corrigé | Quatre équerres de laiton encadrent l'œuvre et le cartel se pose dessous. |
+| 4.6 Cibles et focus | Corrigé | Toutes les cibles tactiles font au moins 44 px, mesurées sur un téléphone émulé de 390 × 844 dans le HUD, le plan, l'examen, le billet et le livre d'or. Focus visible partout, en double trait sur la scène et en trait bordeaux sur le papier. La touche Tab reste dans la fenêtre ouverte. Textes à 4,5 pour 1 de contraste au moins sur leur fond, et tailles qui suivent celle réglée dans le navigateur. |
+| 4.7 Caractères employés comme icônes | Corrigé | Icônes SVG, ou mot écrit quand il suffit (« créateur »). |
+| 4.8 Logo illisible | Corrigé | Remplacé par une flèche de retour sur la souche du billet. |
+| 4.9 Grands panneaux peu lisibles | Corrigé | Corps agrandi et marges resserrées. |
+
+### 5. Animations
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 5.1 Fondu plein écran | Corrigé | Deux vantaux bordeaux se referment puis s'ouvrent sur le seuil, et l'on fait les derniers pas dans la salle. |
+| 5.2 Aucun retour sur l'œuvre visée | Corrigé | L'œuvre s'éclaire doucement, reçoit ses équerres, et l'étiquette nomme ce que l'on vise. |
+| 5.3 Lumière sans transition | Corrigé | L'exposition et la balance des blancs s'adaptent en passant un seuil, comme l'œil. La Salle Rouge garde sa dominante. |
+
+S'y ajoutent les rideaux du passage, qui bougent quand on les frôle, et des mouvements de caméra dont la durée suit la distance. Avec « réduire les animations », ces effets sont coupés.
+
+### 6. Visiteurs
+
+| N° | État | Raison |
+| --- | --- | --- |
+| 6.1 Personnages en blocs | Reporté | Consigne reçue en cours de travail : garder les personnages actuels et n'en modéliser aucun nouveau. |
+| 6.2 Un appel de dessin par membre | Reporté | Même raison : le modèle ne change pas. |
+| 6.3 Visage sans regard | Reporté | Même raison. |
+
+Seul changement : ils reçoivent la lumière de la salle où ils se tiennent. Leurs modèles, tenues, déplacements et dialogues sont intacts.
+
+### 7. Performance
+
+| N° | État | Ce qui a été fait |
+| --- | --- | --- |
+| 7.1 Poids au chargement | Corrigé | 36,8 Mo reçus au moment où les portes s'ouvrent, contre 78,4, et 220 requêtes contre 409. |
+| 7.2 Appels de dessin | Corrigé | Bâtiment découpé par salle ; une salle n'est dessinée que si l'une de ses ouvertures est à l'écran. Sur onze points de vue, de 25 à 167 appels contre 102 à 804. |
+| 7.3 Quinze lumières par pixel | Corrigé | Une seule, le soleil. |
+| 7.4 Textures en mémoire | Corrigé | 565 Mo de textures sur la carte graphique au lieu de 804, 226 Mo au téléphone. Les toiles peintes rendent leur mémoire une fois envoyées : 15 Mo au lieu de 179. |
+| 7.5 Sons chargés d'avance | Corrigé | Chaque piste n'est demandée que lorsqu'elle devient audible. Rien n'est téléchargé tant que le son est coupé. |
+
+### Trouvé en cours de route, hors audit
+
+Ces défauts sont apparus en refaisant la visite, une fois les salles éclairées, ou au balayage systématique des endroits où l'on peut se tenir. Ils sont corrigés.
+
+**Dans le décor**
+
+- Les pilastres de l'aile est traversaient ses trois fenêtres. Chacun est rangé sous l'appui de sa baie, dans son axe.
+- Les flancs extérieurs du pavillon n'avaient pas de face, et la pancarte du comptoir n'avait pas de dos.
+- Les plantes n'étaient visibles que d'un côté, leurs feuilles étant de simples surfaces. Monsteras, pothos, fougères et oliviers ont maintenant deux faces, des nervures et des pousses claires.
+- Treize triangles manquaient au parquet en chevron de la Salle Rouge, aux deux bouts.
+- Des abat-jour et des suspensions disparaissaient vus de l'intérieur.
+- Les livres du Hall étaient des blocs sans dos ni tranche.
+- La table d'orientation, au milieu du Hall, était peinte en 503 × 333 pixels (302 × 200 au téléphone), blanchie par sa lumière, et le bas du plan passait derrière la tringle. Elle est maintenant peinte en 1273 × 843, à la bonne exposition, et la salle survolée s'allume sur le plan comme dans la liste.
+- Marcher dans le Hall renvoyait cette toile à la carte graphique jusqu'à cinq fois par seconde. Le visiteur est devenu une vignette qui glisse sur le plan, plus rien n'est repeint.
+- L'ombre de contact des visiteurs éclaircissait le sol au lieu de l'assombrir.
+- Deux fenêtres hautes de la Boutique manquaient au plan du musée : le soleil n'y entrait pas.
+- Les flèches de laiton au sol se perdaient sur le parquet clair. Un joint sombre les cerne.
+
+**Au téléphone**
+
+- Sans ombres, le soleil traversait le toit et les murs. Il s'arrête maintenant au seuil, et la façade reçoit de vraies ombres pendant l'arrivée.
+- Le nom « MANECH BLOSSIER » sortait du cadre pendant l'arrivée sur un écran étroit.
+- Le bouton d'entrée pouvait se trouver hors de l'écran. Il reste sous le pouce, et le billet se range en deux colonnes quand l'appareil est couché.
+- Les dalles du Hall montraient des touches de clavier. Au doigt, elles montrent les deux gestes.
+
+**Dans les commandes**
+
+- Choisir une salle pendant que la caméra revenait d'une œuvre bloquait les commandes jusqu'au rechargement de la page. C'était déjà le cas avant la refonte.
+- Fermer une fenêtre au clavier ramenait en haut de la page. Le focus revient au bouton qui l'a ouverte.
+- Les touches 1 à 5 étaient ignorées pendant que le plan finissait de se fermer, et une fenêtre rouverte aussitôt disparaissait.
+- Le cartel de l'objet visé passait sous la carte de la visite guidée. Il se pose au-dessus.
+- Une notice, une affiche ou le carnet d'atelier se lisent de face, sans rien par-dessus.
+- L'interface agrandie à 200 % se chevauchait. Ses seuils suivent la taille de texte du navigateur, et la caméra recadre l'œuvre en conséquence.
+- Plus aucun texte sous 12 px, et l'encre des panneaux peints est assez foncée pour se lire.
+
+**En cas de panne**
+
+- Si les scripts ne démarrent pas, la page le dit et propose de réessayer. Un téléchargement interrompu est repris une fois.
+- Une erreur imprévue figeait l'image sans un mot. Une image ratée ne compte plus ; si la panne dure, un feuillet propose de reprendre la visite.
+- Si le modèle d'un visiteur ne se charge pas, un autre personnage prend sa place et son commentaire reste lisible.
+
+## Mesures
+
+Tout a été mesuré sur le même ordinateur portable (Intel Arc 140V, Windows 11, Chrome), en alternant l'ancienne et la nouvelle version : trois passages de chaque, valeurs médianes. Site servi en local.
+
+### Ordinateur
+
+Fenêtre de 1440 × 810 à la densité 1,75, fréquence d'images débridée pour voir la marge.
+
+| Point de vue | Images/s avant | après | Appels de dessin avant | après | Triangles avant | après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hall, entrée | 59 | **143** | 338 | **119** | 711 k | 886 k |
+| Hall, demi-tour | 55 | **147** | 549 | **141** | 695 k | 852 k |
+| Salle Rouge, entrée | 66 | **175** | 184 | **37** | 578 k | 390 k |
+| Salle Rouge, fond | 81 | **207** | 102 | **25** | 503 k | 373 k |
+| Salle Rouge, demi-tour | 61 | **144** | 804 | **158** | 888 k | 981 k |
+| Exposition, entrée | 75 | **203** | 182 | **31** | 478 k | 145 k |
+| Exposition, angle | 65 | **144** | 464 | **138** | 876 k | 596 k |
+| Boutique, entrée | 63 | **114** | 205 | **88** | 552 k | 621 k |
+| Boutique, angle | 54 | **118** | 649 | **167** | 746 k | 934 k |
+| Toilettes, côté Dames | 56 | **182** | 572 | **55** | 888 k | 209 k |
+| Toilettes, face à la glace | 60 | **114** | 154 | **94** | 526 k | 231 k |
+
+Les portes s'ouvrent en 5,6 s contre 10,2, après 36,8 Mo reçus contre 78,4 et 220 requêtes contre 409.
+
+Plusieurs vues comptent plus de triangles qu'avant, à cause des plantes, du jardin et du mobilier ajouté. Le gain vient des salles cachées, que l'on ne dessine plus, et des quinze lumières calculées en chaque point, remplacées par la lumière cuite.
+
+En usage normal, avec la synchronisation de l'écran à 120 Hz et une promenade dans les cinq salles : de 92 à 120 images par seconde selon la salle, contre 52 à 77. Aucune image n'a duré plus de 33 ms ; l'ancienne version en comptait une soixantaine sur 2 400. En passant d'une salle à l'autre avec les touches 1 à 5, l'image la plus longue dure 25 ms, contre 100.
+
+### Téléphone émulé
+
+390 × 844 à la densité 1,5, sur le même GPU. Ces chiffres comparent les deux versions entre elles ; ils ne disent pas ce que ferait un vrai téléphone.
+
+| Point de vue | Images/s avant | après | Appels de dessin avant | après | Triangles avant | après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hall, entrée | 150 | **442** | 173 | **68** | 649 k | 660 k |
+| Hall, demi-tour | 147 | **488** | 278 | **85** | 512 k | 546 k |
+| Salle Rouge, entrée | 161 | **609** | 120 | **33** | 566 k | 390 k |
+| Salle Rouge, fond | 172 | **640** | 64 | **21** | 426 k | 302 k |
+| Salle Rouge, demi-tour | 118 | **396** | 493 | **151** | 805 k | 978 k |
+| Exposition, entrée | 169 | **648** | 98 | **31** | 462 k | 144 k |
+| Exposition, angle | 159 | **602** | 220 | **50** | 634 k | 349 k |
+| Boutique, entrée | 165 | **528** | 99 | **63** | 493 k | 468 k |
+| Boutique, angle | 145 | **416** | 329 | **102** | 619 k | 750 k |
+| Toilettes, côté Dames | 140 | **616** | 257 | **47** | 687 k | 201 k |
+| Toilettes, face à la glace | 153 | **661** | 86 | **23** | 480 k | 198 k |
+
+Les portes s'ouvrent en 4,2 s contre 6,9. Au bout de la tournée, le téléphone a reçu 39,3 Mo contre 62,6.
+
+### Coût de chaque effet
+
+Même point de vue, effet allumé puis éteint, trois fois de suite. La cible de 60 images par seconde laisse 16,7 ms par image.
+
+| Effet | Coût par image | Quand la carte graphique peine, ou au téléphone |
+| --- | ---: | --- |
+| Rayons du soleil | 0,04 ms | Gardés |
+| Poussière et faisceaux des projecteurs | 0,10 ms | Trois fois moins de grains au téléphone |
+| Ombres du soleil | 1,5 ms | Au téléphone, seulement sur le parvis |
+| Glaces des toilettes | 1,7 ms, dans cette salle seulement | Reflet capturé de la salle |
+| Lumière cuite, reflets par salle | Compris dans le rendu de base | Éclairage standard de three.js si le shader est refusé |
+| Résolution | | Descend par paliers jusqu'à 0,7 quand l'image passe sous 52 par seconde |
+
+### Mémoire
+
+Mémoire privée de Chrome, tous processus confondus, relevée une fois par version. Une page WebGL vide en prend déjà 0,3 Go.
+
+| | Ordinateur avant | après | Téléphone émulé avant | après |
+| --- | ---: | ---: | ---: | ---: |
+| Pic au chargement | 2,30 Go | 2,39 Go | 1,46 Go | 1,62 Go |
+| À l'ouverture des portes | 2,28 Go | 2,07 Go | 1,45 Go | 1,48 Go |
+| Pic pendant la visite | 2,96 Go | 2,39 Go | 2,08 Go | 1,82 Go |
+
+Le chargement demande un peu plus qu'avant, la visite nettement moins.
+
+## Cas limites essayés
+
+| Situation | Ce qui se passe |
+| --- | --- |
+| WebGL désactivé | La version texte s'affiche avec une explication et un bouton « Réessayer la visite en 3D ». |
+| Carte graphique qui abandonne en cours de visite | Un feuillet l'explique, un bouton reprend la visite au même endroit. |
+| Erreur imprévue pendant la visite | Cinq images ratées passent inaperçues. Si la panne dure environ une seconde, le même feuillet s'affiche. |
+| Bâtiment introuvable | Version texte et message. Jamais d'écran noir. |
+| Statue, texture ou atlas de lumière introuvable | Le musée s'ouvre quand même, une teinte unie remplace l'image manquante. |
+| Shader refusé (visible avec `?simple`) | La visite continue avec un éclairage simplifié et un message. |
+| Connexion lente (10 Mbit/s, 150 ms) | La façade se trace au rythme réel du téléchargement. Le musée s'ouvre en 28 s environ. |
+| Clavier seul | Billet, marche, regard, examen, plan et livre d'or se font sans souris. |
+| Doigt seul | Marche au pouce gauche, regard au pouce droit, toucher pour examiner. |
+| Fenêtre redimensionnée (1920 × 1080, 1024 × 768, 700 × 900, 2560 × 1080) | L'image et l'interface se recalent, rien ne se chevauche. |
+| Téléphone tourné pendant un examen | L'œuvre se recadre pour sa nouvelle place. |
+| « Réduire les animations » | Arrivée sans balancement, pas de vantaux animés, rideaux immobiles. |
+
+## Ce qui a été gardé
+
+- Les cinq salles, leur plan, leurs dimensions, leurs passages et leurs œuvres.
+- Le nuancier : crème, bordeaux `#6B1E2E`, or `#C9A24B`, bois, encre `#2B1B17`, et Playfair Display pour les titres.
+- Le cycle solaire réel, l'heure forcée dans l'adresse, l'aperçu des quatre moments du jour.
+- La visite guidée, le plan, la table d'orientation, le menu des salles, les raccourcis clavier, le tactile.
+- L'examen des œuvres, la galerie tirée au sort, le billet composté, le livre d'or, les commentaires portés par des visiteurs, la visite en direct, les moutons dorés, le son, l'anglais, la version texte.
+- Les cinq personnages, sans aucune modification de leurs modèles.
+
+## Limites connues
+
+- **Personnages.** Ils restent en blocs à facettes, à côté d'un décor qui ne l'est plus. C'était la consigne, l'écart se voit davantage qu'avant.
+- **Téléphones.** Les mesures mobiles viennent d'un téléphone émulé sur ce PC. Aucun appareil réel n'a été essayé.
+- **Navigateurs.** Tout a été vérifié dans Chrome, et six points de vue dans Edge, sous Windows. Firefox et Safari n'ont pas été essayés.
+- **Lumière cuite.** Les rebonds et les ombres des lampes sont fixes. Un visiteur est éclairé par la salle, mais il ne projette qu'une ombre de contact ronde.
+- **Reflets.** Seules les glaces des toilettes calculent un vrai reflet, et seulement sur ordinateur. Les sols et les marbres utilisent une image de la salle prise en un point : juste de loin, approximative tout près d'un mur.
+- **Jardin.** Il a été repris pour être vu depuis le parvis et par les fenêtres. De près, haies et arbres gardent des formes simples.
+- **Retouches du bâtiment.** Déplacer un meuble oblige à recuire la lumière de sa salle, puisque son ombre est dans l'image.
+
+## Propositions laissées de côté
+
+Elles changent l'identité du musée ou retirent quelque chose. Rien n'a été fait dans ce sens.
+
+- **De nouveaux visiteurs**, sculptés dans l'esprit des statues du Hall. C'est ce qui rapprocherait le plus les personnages du décor.
+- **Des boucles sonores plus légères.** Les trois ambiances pèsent 12,5 Mo. Réencodées, elles tiendraient dans 4 Mo, avec une petite perte de qualité.
+- **Un buste allégé.** Le buste de Manech pèse 2,7 Mo à lui seul, plus que les vingt matières du bâtiment réunies.
