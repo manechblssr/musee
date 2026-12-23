@@ -114,6 +114,7 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
   const tween = { active: false, t: 0, dur: 0.9, from: null, to: null, done: null };
   let saved = null;
   let retour = null; // point de départ, tant que la caméra n'y est pas revenue
+  let cadree = null; // surface examinée, jusqu'au retour de la caméra
 
   /** Objectif : tangente du demi-champ vertical, et décentrement en part de l'image (vers la droite, vers le bas). */
   const objectif = () => ({ tan: Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), dx: camera.view?.offsetX ?? 0, dy: camera.view?.offsetY ?? 0 });
@@ -206,6 +207,7 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
       controls.setEnabled(false);
     }
     const view = viewFor(surface, opts);
+    cadree = surface;
     explore.on = false;
     explore.view = null;
     go(view, () => {
@@ -223,14 +225,14 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
       const origine = (saved ?? retour)?.optique;
       if (origine) regler(origine);
       tween.active = false;
-      saved = retour = null;
+      saved = retour = cadree = null;
       return done?.();
     }
     if (!saved) return done?.();
     retour = saved;
     saved = null;
     go(retour, () => {
-      retour = null;
+      retour = cadree = null;
       controls.setEnabled(true);
       controls.syncFromCamera();
       done?.();
@@ -285,6 +287,8 @@ export function createInteraction({ camera, dom, world, dressed, controls, onHin
     release,
     animate,
     get inspecting() { return Boolean(saved) || tween.active; },
+    /** Ce que l'on examine ou lit : { center, normal, width, height, V? }, ou null. */
+    get surface() { return cadree; },
     get mapHover() { return mapHover; },
     clearHover: () => setHovered(null),
     /** Au clavier : on vise le centre de l'écran, jusqu'au prochain mouvement de souris. */

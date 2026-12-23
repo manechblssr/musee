@@ -2,6 +2,7 @@
  * Bulle de dialogue d'un visiteur : suit précisément sa tête ou son visage à l'écran
  * (au-dessus quand il y a de la place, sur le côté ou dessous quand on est tout près pour
  * ne jamais masquer son visage ni ses gestes), cite son commentaire mot à mot et l'œuvre visée.
+ * Un figurant dit une réplique ; sa bulle précise qu'il est un personnage du musée et propose de faire quelque chose sur place.
  */
 import { echelleTexte } from "../core/device.js";
 import { L } from "../core/i18n.js";
@@ -22,6 +23,7 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
   document.body.append(el);
   let typing = 0;
   let speaking = false;
+  let invitation = null; // ce que propose un figurant
 
   const setSpeaking = (v) => {
     if (speaking === v) return;
@@ -35,41 +37,62 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
     if (!b) return;
     if (b.dataset.act === "close") onClose();
     if (b.dataset.act === "work") onSeeWork();
+    if (b.dataset.act === "faire") invitation.faire();
   });
 
+  const devant = (titre) => L(`devant « ${esc(titre)} »`, `in front of “${esc(titre)}”`);
+  const vers = (titre) => L(`en route vers « ${esc(titre)} »`, `on the way to “${esc(titre)}”`);
+  const auRevoir = `<button class="btn btn--primary" type="button" data-act="close">${icons.check}${L("Merci, au revoir", "Thank you, goodbye")}</button>`;
+
+  function parler({ qui, texte, note, boutons }) {
+    el.innerHTML = `
+      <p class="speech__who"><span class="speech__dot" aria-hidden="true"></span>${qui}</p>
+      <blockquote class="speech__text"></blockquote>
+      ${note}
+      <div class="speech__actions">${boutons}</div>`;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add("is-open"));
+    // la réplique s'écrit comme une parole, mot à mot (instantanée si mouvement réduit)
+    const q = el.querySelector(".speech__text");
+    const words = texte.split(/(\s+)/);
+    clearInterval(typing);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      q.textContent = texte;
+      setSpeaking(false);
+    } else {
+      let i = 0;
+      setSpeaking(true);
+      typing = setInterval(() => {
+        q.textContent += words[i++] ?? "";
+        if (i >= words.length) {
+          clearInterval(typing);
+          setSpeaking(false);
+        }
+      }, 42);
+    }
+    el.querySelector("[data-act=close]").focus({ preventScroll: true });
+  }
+
   return {
+    /** Un visiteur répète son commentaire. */
     open(comment, work) {
-      const title = work?.title ?? comment.work;
-      el.innerHTML = `
-        <p class="speech__who"><span class="speech__dot" aria-hidden="true"></span><span class="speech__name">${esc(comment.name)}</span>${creatorBadge(comment)} ${L("devant «", "in front of “")} ${esc(title)} ${L("»", "”")}</p>
-        <blockquote class="speech__text"></blockquote>
-        <p class="speech__date">${formatDate(comment.date)}</p>
-        ${comment.reply ? `<p class="speech__reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(comment.reply)}</p>` : ""}
-        <div class="speech__actions">
-          ${work?.id ? `<button class="btn btn--ghost" type="button" data-act="work">${L("Examiner l'œuvre", "Examine the work")}</button>` : ""}
-          <button class="btn btn--primary" type="button" data-act="close">${icons.check}${L("Merci, au revoir", "Thank you, goodbye")}</button>
-        </div>`;
-      el.hidden = false;
-      requestAnimationFrame(() => el.classList.add("is-open"));
-      // le commentaire s'écrit comme une parole, mot à mot (instantané si mouvement réduit)
-      const q = el.querySelector(".speech__text");
-      const words = comment.text.split(/(\s+)/);
-      clearInterval(typing);
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        q.textContent = comment.text;
-        setSpeaking(false);
-      } else {
-        let i = 0;
-        setSpeaking(true);
-        typing = setInterval(() => {
-          q.textContent += words[i++] ?? "";
-          if (i >= words.length) {
-            clearInterval(typing);
-            setSpeaking(false);
-          }
-        }, 42);
-      }
-      el.querySelector("[data-act=close]").focus({ preventScroll: true });
+      parler({
+        qui: `<span class="speech__name">${esc(comment.name)}</span>${creatorBadge(comment)} ${devant(work?.title ?? comment.work)}`,
+        texte: comment.text,
+        note: `<p class="speech__date">${formatDate(comment.date)}</p>
+          ${comment.reply ? `<p class="speech__reply"><b>${L("Réponse de Manech", "Manech's reply")}</b> ${esc(comment.reply)}</p>` : ""}`,
+        boutons: `${work?.id ? `<button class="btn btn--ghost" type="button" data-act="work">${L("Examiner l'œuvre", "Examine the work")}</button>` : ""}${auRevoir}`,
+      });
+    },
+    /** Un figurant dit sa réplique, devant l'œuvre `titre` ou en route vers elle. `action` : { libelle, faire }, ce qu'il propose, ou null. */
+    saluer({ nom, metier, titre, enRoute, texte, mention, action }) {
+      invitation = action;
+      parler({
+        qui: `<span class="speech__name">${esc(nom)}</span>, ${esc(metier)}${titre ? `, ${(enRoute ? vers : devant)(titre)}` : ""}`,
+        texte,
+        note: `<p class="speech__note">${esc(mention)}</p>`,
+        boutons: action ? `<button class="btn btn--ghost" type="button" data-act="close">${L("Au revoir", "Goodbye")}</button><button class="btn btn--primary" type="button" data-act="faire">${esc(action.libelle)}</button>` : auRevoir,
+      });
     },
     /**
      * Aligne la bulle et sa pointe directement sur le personnage sans jamais recouvrir son visage.

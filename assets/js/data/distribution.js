@@ -53,12 +53,13 @@ export function coder(indice, variation = 0) {
   return { model: ANCIEN[PERSONNES[i].role], seed: ((SIGNATURE << 16) | ((variation & 0x7ff) << 5) | i) >>> 0 };
 }
 
-/** « Henri, critique d'art » */
-export const legende = (indice) => {
-  const p = PERSONNES[indice] ?? PERSONNES[0];
-  const r = ROLES[p.role];
-  return `${p.nom}, ${r.charAt(0).toLowerCase()}${r.slice(1)}`;
+/** « critique d'art » */
+export const metier = (indice) => {
+  const r = ROLES[(PERSONNES[indice] ?? PERSONNES[0]).role];
+  return `${r.charAt(0).toLowerCase()}${r.slice(1)}`;
 };
+/** « Henri, critique d'art » */
+export const legende = (indice) => `${(PERSONNES[indice] ?? PERSONNES[0]).nom}, ${metier(indice)}`;
 /** Images prises sur le présentoir du billet (blender/v2/outils/portraits.mjs) : le visage, et la silhouette entière. */
 export const portrait = (indice) => `assets/img/visiteurs/${PERSONNES[indice].id}.webp`;
 export const enPied = (indice) => `assets/img/visiteurs/${PERSONNES[indice].id}-pied.webp`;

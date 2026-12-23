@@ -50,6 +50,26 @@ Deux accessoires disent qu'il est chez lui : le trousseau de clés des cinq sall
 
 Dans la Salle Rouge, dix-huit visiteurs ajoutent 21 appels de dessin, contre 89 avec les anciens personnages, pour une fluidité équivalente (128 à 186 images par seconde, fréquence débridée, sur un Intel Arc 140V). Le détail est dans le [rapport](rapport-musee-v2.md#personnages).
 
+## Les figurants
+
+Un visiteur entre dans une salle quand quelqu'un laisse un commentaire. Tant que personne n'en a laissé, les salles seraient vides. Six figurants s'y promènent donc, joués par les mêmes personnages.
+
+![Un figurant dans chaque salle : Hall, Salle Rouge, Exposition, Boutique](captures/apres/figurants-salles.webp)
+
+- **Qui.** Un par rôle, avec un interprète tiré au sort à chaque visite. Le tirage évite, quand il le peut, un visage que l'on croise déjà.
+- **Où.** Une ou deux personnes dans le Hall et la Boutique, une à trois dans la Grande Salle Rouge et l'Exposition, aucune dans les toilettes. Le dernier d'une salle n'en part pas.
+- **Ce qu'ils font.** Ils vont d'une œuvre, d'un panneau ou d'une vitrine à l'autre et s'y arrêtent de 12 à 30 secondes, avec les postures de leur rôle. Après trois arrêts sur dix, ils cherchent la suite dans une autre salle. Ils laissent libres les seuils et les arrêts de la visite guidée.
+- **Ils ne gênent pas.** Ils s'écartent quand on arrive sur eux. Quand on examine une œuvre, celui qui la cachait s'efface au moment du clic et reparaît un peu plus loin ; les autres attendent pour passer devant.
+- **Ce qu'ils disent.** Une réplique par rôle et par salle, une autre si on leur reparle. Ils parlent du lieu et d'eux-mêmes, jamais de ce que vaut une œuvre : un avis appartient à qui le laisse. La bulle précise « Personnage du musée » et propose ce que l'on peut faire sur place, du commentaire au livre d'or.
+- **Ce qu'ils ne font pas.** Ils ne laissent aucun commentaire, ne comptent pas parmi les visiteurs en ligne et n'envoient rien au serveur.
+- **Quand un commentaire arrive**, son visiteur entre dans la Grande Salle Rouge et un figurant lui laisse la place, hors de vue. Deux au plus partent ainsi. Les autres salles gardent les leurs, puisqu'un commentateur ne quitte pas l'œuvre qu'il a commentée.
+- **Avec « réduire les animations »**, ils restent à leur place et leur réplique s'affiche d'un coup.
+- **Réglages.** Leur nombre est `EFFECTIF`, en tête de `assets/js/world/figurants.js` ; à 0, il ne reste que les visiteurs amenés par un commentaire. Leurs répliques sont dans `assets/js/data/figurants.js`.
+
+![Une réplique dans la Grande Salle Rouge](captures/apres/figurant-replique.webp)
+
+Les six ensemble devant soi ajoutent 14 appels de dessin ; dispersés, de 2 à 6 selon la vue. Le détail est dans le [rapport](rapport-musee-v2.md#figurants).
+
 ## Le choix du visiteur et le serveur
 
 Le serveur n'accepte que « personnage 0 à 3 + graine ». Le personnage choisi voyage dans la graine : 16 bits de signature, 11 bits de variation (taille, démarche), 5 bits pour l'interprète. Le serveur n'a donc pas changé. Une graine sans signature vient d'un ancien commentaire et désigne toujours le même interprète. Une page restée en cache affiche l'ancien personnage le plus proche.

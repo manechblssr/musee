@@ -31,7 +31,7 @@ function describe(item, fallbackLabel) {
   if (item.kind === "guide") return { name: L("Guide de visite", "Visitor guide"), verb: L("Ouvrir", "Open") };
   if (item.kind === "read") return { name: item.nom ?? L("Panneau mural", "Wall panel"), verb: item.geste ?? L("Lire", "Read") };
   if (item.kind === "mouton") return { name: L("Mouton doré", "Golden sheep"), verb: L("Attraper", "Catch") };
-  if (item.kind === "npc") return { name: fallbackLabel?.replace(/^(Écouter|Listen to)\s+/i, "") ?? "", verb: L("Écouter", "Listen") };
+  if (item.kind === "npc") return { name: item.nom, verb: item.geste };
   if (item.kind === "link") return { name: item.contact?.label ?? "", verb: item.contact?.href ? L("Ouvrir", "Open") : L("Bientôt", "Soon") };
   if (item.kind === "map") {
     const m = /:\s*(.+)$/.exec(fallbackLabel ?? "");

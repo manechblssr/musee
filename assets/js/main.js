@@ -27,6 +27,9 @@ import { createFeuille } from "./ui/feuille.js";
 import { createCommentDialog } from "./ui/comment-dialog.js";
 import { createDialogue } from "./ui/dialogue.js";
 import { createVisitors } from "./world/visitors.js";
+import { creerFigurants } from "./world/figurants.js";
+import { MENTION, PREMIER, replique } from "./data/figurants.js";
+import { metier } from "./data/distribution.js";
 import { comments } from "./data/comments.js";
 import { createBoutique, loadGuestbook } from "./ui/boutique.js";
 import { guestbook } from "./data/guestbook.js";
@@ -315,7 +318,7 @@ async function boot() {
   });
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
-  const visitors = await createVisitors({ scene, world, colliders: world.colliders, renderer });
+  const visitors = await createVisitors({ scene, world, colliders: world.colliders, renderer, nav, vues: visibilite.vues });
   entranceP.then((e) => e?.attach(visitors.figure));
   // la file d'attente sur le parvis : une personne par visiteur du site, vue pendant l'arrivée
   const queue = visitors.queue(await visitsP, coarse ? 180 : 500);
@@ -329,28 +332,45 @@ async function boot() {
   for (const s of hunt.sheep) interaction.addTarget(s.mesh, { kind: "mouton", id: s.id, hint: L("Un mouton doré ! Cliquez pour l'attraper", "A golden sheep! Click to catch it") });
   hud.setSheep(hunt.count, hunt.total);
   const registerNpc = (npc) =>
-    npc && interaction.addTarget(npc.proxy, { kind: "npc", id: npc.comment.id, hint: L(`Écouter ${npc.comment.name}`, `Listen to ${npc.comment.name}`) });
+    npc && interaction.addTarget(npc.proxy, {
+      kind: "npc", id: npc.id, nom: npc.nom,
+      geste: npc.comment ? L("Écouter", "Listen") : L("Parler", "Talk"),
+      hint: npc.comment ? L(`Écouter ${npc.nom}`, `Listen to ${npc.nom}`) : L(`Parler à ${npc.nom}`, `Talk to ${npc.nom}`),
+    });
   visitors.populate(comments.list());
   visitors.npcs.forEach(registerNpc);
 
+  // des personnages du musée se promènent en attendant les commentaires ; ils laissent libres les seuils et les arrêts de la visite guidée
+  const figurants = creerFigurants({
+    world, nav, visiteurs: visitors, vues: visibilite.vues, oeuvres: dressed.gallery?.works ?? [],
+    reserves: [
+      ...world.plan.rooms.map(({ spawn: { pos } }) => ({ x: pos[0], z: pos[2], r: 1.7 })),
+      ...tourStops.map((s) => s.where()).filter(Boolean).map(({ x, z }) => ({ x, z, r: 0.9 })),
+    ],
+    enVisite: () => started,
+    arrivee: registerNpc,
+    depart: (npc) => interaction.removeTarget(npc.proxy),
+  });
+  figurants.laisserPlace(comments.list().length);
+
   /** Aligne les visiteurs 3D sur la liste des commentaires publiés (ajouts d'autres visiteurs, retraits). */
-  const dropNpc = (id) => {
-    const npc = visitors.npcs.find((n) => n.comment.id === id);
-    if (npc) interaction.removeTarget(npc.proxy);
-    visitors.remove(id);
-  };
   function reconcileVisitors() {
     const list = comments.list();
     const kept = new Set(list.map((c) => c.id));
-    for (const npc of visitors.npcs.slice()) if (!kept.has(npc.comment.id)) dropNpc(npc.comment.id);
-    const present = new Set(visitors.npcs.map((n) => n.comment.id));
-    for (const c of list) if (!present.has(c.id)) registerNpc(visitors.add(c));
+    for (const npc of visitors.npcs.slice()) {
+      if (!npc.comment || kept.has(npc.id)) continue;
+      visitors.remove(npc.id);
+      interaction.removeTarget(npc.proxy);
+    }
+    for (const c of list) if (!visitors.byId(c.id)) registerNpc(visitors.add(c));
+    figurants.laisserPlace(list.length);
   }
 
   const commentDialog = createCommentDialog({
-    onClose: () => {},
-    onRemoved: (id) => {
-      dropNpc(id);
+    // ouvert depuis l'examen d'une œuvre, on y revient ; ouvert par un figurant, on reprend la marche
+    onClose: () => { if (!inspectId) { controls.setEnabled(true); relock(); } },
+    onRemoved: () => {
+      reconcileVisitors();
       inspectPanel.refresh();
     },
     onPosted: (entry, work, shared) => {
@@ -385,6 +405,24 @@ async function boot() {
       if (work) openExhibit(work);
     },
   });
+
+  /** Un figurant dit une réplique (une autre s'il est abordé de nouveau) et propose l'action de ce qu'il regarde, ou de l'œuvre vers laquelle il va. */
+  function saluer(npc) {
+    const { salle, figurant: { arret, paroles } } = npc;
+    const enRoute = npc.route.length > 0, ici = arret.salle === salle;
+    const oeuvre = ici && arret.oeuvre ? exhibitOf(arret.oeuvre) : null;
+    const item = ici && !enRoute && arret.objet ? dressed.items.get(arret.objet) : null;
+    const faire = (libelle, f) => ({ libelle, faire: () => { endTalk(); f(); } });
+    let action = null, mention = MENTION;
+    if (oeuvre && salle === "rouge") {
+      action = faire(L("Commenter cette œuvre", "Comment on this work"), () => { controls.setEnabled(false); commentDialog.open(oeuvre); });
+      if (!comments.forWork(oeuvre.id).length) mention += `. ${PREMIER}`;
+    } else if (oeuvre) action = faire(L("Examiner l'œuvre", "Examine the work"), () => act({ kind: "exhibit", id: oeuvre.id }));
+    else if (item && item.kind !== "link") action = faire(item.invite ?? item.hint, () => act(item, { object: arret.objet }));
+    else if (salle === "hall") action = faire(L("Suivre la visite guidée", "Follow the guided tour"), () => tour.start());
+    paroles[salle] = (paroles[salle] ?? 0) + 1;
+    dialogue.saluer({ nom: npc.nom, metier: metier(npc.personne.indice), titre: oeuvre?.title, enRoute, texte: replique(npc.personne.corps, salle, paroles[salle] % 2 === 0), mention, action });
+  }
 
   const _camRight = new THREE.Vector3();
   const _edgeWorld = new THREE.Vector3();
@@ -590,7 +628,7 @@ async function boot() {
         teleportTo(item.id);
         break;
       case "npc": {
-        const npc = visitors.npcs.find((n) => n.comment.id === item.id);
+        const npc = visitors.byId(item.id);
         if (!npc) break;
         controls.unlock();
         visitors.talk(npc);
@@ -604,7 +642,8 @@ async function boot() {
           const wantPitch = Math.max(-0.35, Math.min(0.28, Math.atan2(aimY - world.plan.eye, dist)));
           controls.lookAt(wantYaw, wantPitch);
         }
-        dialogue.open(comments.list().find((c) => c.id === npc.comment.id) ?? npc.comment, exhibitOf(npc.comment.work) ?? { title: npc.comment.work });
+        if (npc.figurant) saluer(npc);
+        else dialogue.open(comments.list().find((c) => c.id === npc.id) ?? npc.comment, exhibitOf(npc.comment.work) ?? { title: npc.comment.work });
         npc.holder.updateMatrixWorld(true);
         placeDialogue();
         hud.hint(null);
@@ -783,7 +822,7 @@ async function boot() {
 
   // Accès de diagnostic, seulement avec ?debug dans l'adresse
   if (new URLSearchParams(location.search).has("debug")) {
-    window.__musee = { THREE, camera, controls, interaction, world, nav, goTo, tour, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visibilite, visitors, comments, act, sound };
+    window.__musee = { THREE, camera, controls, interaction, world, nav, goTo, tour, teleportTo, openExhibit, closeInspect, renderer, daylight, lighting, visibilite, visitors, figurants, comments, act, sound };
   }
 
   /* Préchauffage : compile les shaders avant d'ouvrir les portes ---------- */
@@ -969,7 +1008,9 @@ async function boot() {
     wayfinding.hoverFloor(free && !hover && controls.state.locked ? interaction.floor : null);
     wayfinding.update(dt);
     tour.hide(!free);
-    visitors.update(dt, time, camera, currentRoom);
+    const { surface } = interaction;
+    visitors.update(dt, time, camera, { salle: currentRoom, vx: surface ? 0 : s.vx, vz: surface ? 0 : s.vz, surface });
+    figurants.update(dt);
     // ma position pour les autres visiteurs (le personnage regarde là où regarde la caméra)
     if (live && started) {
       const moving = Math.hypot(s.x - liveLast.x, s.z - liveLast.z) > 0.004;

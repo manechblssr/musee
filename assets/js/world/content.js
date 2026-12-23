@@ -1093,7 +1093,7 @@ export function dressMuseum(world, { guestbookEntries }) {
       };
       emissive = 0.03;
       const lieu = prefix === "CHEVALET" ? L("Sur le chevalet", "On the easel") : L("Dans la vitrine", "In the case");
-      items.set(mesh, { kind: "read", id: name, nom: dessin?.title ?? lieu, geste: L("Regarder", "Look"), hint: dessin ? `${lieu}${L(" : ", ": ")}${dessin.title}` : lieu });
+      items.set(mesh, { kind: "read", id: name, nom: dessin?.title ?? lieu, geste: L("Regarder", "Look"), invite: L("Regarder le dessin", "Look at the drawing"), hint: dessin ? `${lieu}${L(" : ", ": ")}${dessin.title}` : lieu });
     } else if (prefix === "NOTICE") {
       f.recul = 0.42; // plus loin, l'arête en laiton de la vitrine cache le titre
       // vitrines de la Grande Salle Rouge
