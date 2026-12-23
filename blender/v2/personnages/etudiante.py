@@ -8,7 +8,7 @@ from atelier import melanger, sculpter
 from coiffure import calotte, lisiere, meche, meche_sur
 from fabrique import alleger
 from corps import JOUR, basket, entrejambe, jambes, manche, poids_bras, poids_jambes, poids_poignet, poids_tronc, sous, squelette, sur, poids_cheville
-from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
+from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import ramener
 from tetes import carnation, paupieres_haut, poids_visage, sourcils, traits, visage
 
@@ -248,7 +248,7 @@ def corps():
     bl = moins(moins(plein, inter(f.gonfler(plein, -0.012), demi_espace((0, 0, 0.640), (0, 0, -1)), k=0.004), k=0.003), libre(fente), k=0.008)
     bl = f.relief(bl, somme(creux([(0.144, -0.098, 0.662), (0.178, -0.050, 0.662), (0.185, 0.02, 0.662), (0.10, 0.13, 0.662), (-0.10, 0.13, 0.662), (-0.185, 0.02, 0.662), (-0.178, -0.050, 0.662), (-0.144, -0.098, 0.662)], 0.004, 0.0055, fin=(0.05, 0.05)),
                             creux([(0.0, 0.14, 0.98), (0.0, 0.14, 0.68)], 0.003, 0.0035), creux([(0.15, 0.10, 0.965), (0.0, 0.13, 0.955), (-0.15, 0.10, 0.965)], 0.003, 0.0035, fin=None),
-                            rides((0.16, -0.05, 0.72), (0.2, 0, 1), 0.09, 0.0080, 0.045), rides((-0.16, -0.05, 0.72), (-0.2, 0, 1), 0.09, 0.0080, 0.045), rides((0, 0.12, 0.74), (0, 0, 1), 0.10, 0.0075, 0.050), rides((0.13, -0.05, 0.92), (0.9, 0, 0.5), 0.06, 0.0050, 0.034), rides((-0.13, -0.05, 0.92), (-0.9, 0, 0.5), 0.06, 0.0050, 0.034)))
+                            entoile(fente, rides((0.16, -0.05, 0.72), (0.2, 0, 1), 0.09, 0.0080, 0.045), rides((-0.16, -0.05, 0.72), (-0.2, 0, 1), 0.09, 0.0080, 0.045), rides((0, 0.12, 0.74), (0, 0, 1), 0.10, 0.0075, 0.050), rides((0.13, -0.05, 0.92), (0.9, 0, 0.5), 0.06, 0.0050, 0.034), rides((-0.13, -0.05, 0.92), (-0.9, 0, 0.5), 0.06, 0.0050, 0.034))))
     # rabats de poche de poitrine
     rab = []
     for s in (1, -1):

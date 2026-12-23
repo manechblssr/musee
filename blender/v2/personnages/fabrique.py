@@ -3,6 +3,7 @@ Du modelage au jeu : chaque pièce est allégée, dépliée dans un atlas commun
 fine y est cuite : couleur avec occlusion teintée, relief et rugosité. La peinture est recalculée au pixel, pas aux sommets.
 """
 import math
+import os
 
 import bpy
 import numpy as np
@@ -652,6 +653,25 @@ def devant(v, t, n, bord=0.1):
     return r / np.linalg.norm(r, axis=2, keepdims=True)
 
 
+def calculateur():
+    """Processeur, ou carte graphique si PERSO_GPU=1."""
+    if os.environ.get("PERSO_GPU") != "1":
+        return "CPU"
+    bpy.ops.preferences.addon_enable(module="cycles")
+    p = bpy.context.preferences.addons["cycles"].preferences
+    for genre in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            p.compute_device_type = genre
+        except TypeError:                                         # absent de cette version de Blender
+            continue
+        p.get_devices()
+        for d in p.devices:
+            d.use = d.type == genre
+        if any(d.use for d in p.devices):
+            return "GPU"
+    raise RuntimeError("PERSO_GPU=1 : Cycles ne trouve aucune carte graphique utilisable")
+
+
 def occlusion(lots, autres=(), ech=72, portee=0.30):
     """
     Occlusion ambiante de chaque sommet des sculptures `lots` ((sommets, triangles), ...), avec le reste du personnage autour. Prise sur
@@ -661,7 +681,7 @@ def occlusion(lots, autres=(), ech=72, portee=0.30):
     if bpy.context.window:
         prec, bpy.context.window.scene = bpy.context.window.scene, sc
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    sc.cycles.device = calculateur()
     sc.cycles.samples = ech
     w = bpy.data.worlds.new("w")
     sc.world = w

@@ -14,7 +14,8 @@ Règle suivie : une licence claire, un code lu avant usage, aucun binaire opaque
 | Outil | Licence | Usage |
 | --- | --- | --- |
 | [Blender](https://www.blender.org) 5.3 (module `bpy`) | GPL | Modélisation par script, cuisson de la lumière avec Cycles, export. Piloté en ligne de commande, sans toucher à la fenêtre Blender ouverte sur le poste. |
-| [NumPy](https://numpy.org), [SciPy](https://scipy.org), [Pillow](https://python-pillow.org) | BSD, BSD, MIT-CMU | Textures calculées, assemblage des atlas de lumière, écriture des WebP. |
+| [NumPy](https://numpy.org), [SciPy](https://scipy.org), [Pillow](https://python-pillow.org) | BSD, BSD, MIT-CMU | Textures calculées, assemblage des atlas de lumière, écriture des WebP. Volumes et cuisson des personnages. |
+| [scikit-image](https://scikit-image.org) 0.26 | BSD | Transforme les volumes des personnages en maillages (*marching cubes*). |
 | meshoptimizer 1.3.0, encodeur | MIT | `blender/v2/outils/comprimer.mjs` : réordonne les triangles et compresse chaque flux du GLB. |
 | [glTF-Transform](https://gltf-transform.dev) 4.5.1 | MIT | Lecture et contrôle des GLB pendant la mise au point. Le compresseur final n'en dépend pas. |
 | [playwright-core](https://playwright.dev) 1.66.1 | Apache-2.0 | Captures avant et après, mesures d'images par seconde, essais tactiles et cas limites, avec le Chrome installé. |
@@ -50,4 +51,4 @@ Aucune ne donne de rapport chiffré entre ambiance et accent, ni de température
 
 - Les 20 matières de `assets/textures/v2/` sont calculées par `blender/v2/matieres.py`, sans photographie tierce.
 - Les statues (*Gothic Statue*, *Horse Statue 01*, *Lion Head*) viennent toujours de [Poly Haven](https://polyhaven.com), licence CC0. Le buste est celui de Manech, inchangé.
-- Les visiteurs (`assets/models/visiteur-1..5.glb`) sont ceux de la version précédente, inchangés.
+- Les visiteurs et Manech (`assets/models/personnages/`) sont modelés par `blender/v2/personnages/`, d'après la direction artistique et les planches fournies. Aucun modèle ni texture tiers.

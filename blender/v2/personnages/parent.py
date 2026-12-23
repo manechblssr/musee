@@ -7,7 +7,7 @@ from anatomie import main, peindre_main, yeux
 from atelier import melanger, sculpter
 from coiffure import bouclettes, calotte, degrade, lisiere, meche, meche_sur
 from corps import basket, bouton, cotes_tour, entrejambe, jambes, manche, poids_bras, poids_jambes, poids_poignet, poids_tronc, squelette, sur, poids_cheville
-from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
+from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import B2S, euler, matrices, prise, ramener
 from tetes import carnation, paupieres_haut, poids_visage, sourcils, tache, traits, visage
 
@@ -191,7 +191,7 @@ def corps():
     dedans = f.gonfler(loft(S[:-1] + [(0.690,) + S[-1][1:]], expo=2.3, rond=0.012), -0.012)
     ve = moins(moins(plein, dedans, k=0.003), libre(fente), k=0.008)
     ve = f.relief(ve, somme(creux([(0.0, 0.15, 1.26), (0.0, 0.14, 0.76)], 0.003, 0.0035), creux([(0.18, 0.09, 1.235), (0.0, 0.16, 1.215), (-0.18, 0.09, 1.235)], 0.003, 0.0040, fin=None),
-                            rides((0.17, -0.06, 0.83), (0.2, 0, 1), 0.10, 0.0065, 0.048), rides((-0.17, -0.06, 0.83), (-0.2, 0, 1), 0.10, 0.0065, 0.048), rides((0, 0.13, 0.86), (0, 0, 1), 0.10, 0.0060, 0.050), rides((0.15, -0.07, 1.17), (0.9, 0, 0.6), 0.07, 0.0055, 0.036), rides((-0.15, -0.07, 1.17), (-0.9, 0, 0.6), 0.07, 0.0055, 0.036)))
+                            entoile(fente, rides((0.17, -0.06, 0.83), (0.2, 0, 1), 0.10, 0.0065, 0.048), rides((-0.17, -0.06, 0.83), (-0.2, 0, 1), 0.10, 0.0065, 0.048), rides((0, 0.13, 0.86), (0, 0, 1), 0.10, 0.0060, 0.050), rides((0.15, -0.07, 1.17), (0.9, 0, 0.6), 0.07, 0.0055, 0.036), rides((-0.15, -0.07, 1.17), (-0.9, 0, 0.6), 0.07, 0.0055, 0.036))))
     po = []
     for s in (1, -1):
         for x, z, l, h in ((0.124, 1.085, 0.038, 0.046), (0.152, 0.880, 0.046, 0.054)):
