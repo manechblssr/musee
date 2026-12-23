@@ -208,13 +208,10 @@
   right: -8px; top: calc(var(--tail-y, 40%) - 7px);
   border-right: 1px solid var(--c-border); border-top: 1px solid var(--c-border);
 }
-.speech__who {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px;
-  font-size: 0.8125rem; color: var(--ui-muted, var(--c-muted));
-}
+.speech__who { font-size: 0.8125rem; color: var(--ui-muted, var(--c-muted)); }
 .speech__dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: none;
-  background: var(--c-gold); align-self: center; margin-right: 2px;
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--c-gold); vertical-align: middle; margin-right: 7px;
   transition: background var(--dur-1), transform var(--dur-1);
 }
 .speech.is-speaking .speech__dot {
@@ -226,10 +223,11 @@
   50% { transform: scale(1.35); opacity: 1; }
 }
 .speech__name { font: italic 700 1rem var(--font-display); color: var(--c-accent); }
-.speech__text { margin: 0; font: 400 1.04rem/1.5 var(--font-display); min-height: 1.5em; quotes: "« " " »"; }
+.speech__text { margin: 0; font: 400 1.04rem/1.5 var(--font-display); min-height: 1.5em; quotes: "«\00a0" "\00a0»"; }
 .speech__text::before { content: open-quote; color: var(--c-gold); }
 .speech__text::after { content: close-quote; color: var(--c-gold); }
 .speech__date { font-size: 0.75rem; color: var(--ui-muted); font-family: var(--font-mono); }
+.speech__note { font-size: 0.8125rem; color: var(--ui-muted); }
 .speech__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .speech__actions .btn { min-height: 2.75rem; padding: 0 12px; font-size: 0.8125rem; }
 

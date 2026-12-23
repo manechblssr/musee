@@ -4,6 +4,10 @@
  * doigts…), repart, sans jamais quitter le périmètre de l'œuvre. Abordé, il se tourne vers le visiteur, le salue, parle avec les
  * mains et répète son commentaire.
  *
+ * Les figurants marchent, regardent et parlent de la même façon ; world/figurants.js leur dit où aller. Tous contournent meubles et
+ * gens, font un pas de côté quand on arrive droit sur eux, et attendent plutôt que de passer devant une œuvre que l'on examine ou
+ * entre deux personnes qui se parlent.
+ *
  * Ce module décide de ce que chacun fait. L'interprète vient du commentaire (data/distribution.js), les personnages et leur
  * dessin de world/personnages.js, leurs gestes de world/jeu.js.
  */
@@ -20,6 +24,8 @@ import { L } from "../core/i18n.js";
 const RADIUS = 0.3;
 const MAX_VISIBLE = 96;
 const RAYON = 1.15; // d'une personne bras écartés, pour savoir si elle est dans l'image
+const LOIN = 40; // au-delà, une silhouette ne fait plus que quelques pixels
+const PAS = 0.74; // de quoi laisser passer quelqu'un
 /** De près, textures et relief ; plus loin, la version foule. Au téléphone, seulement les plus proches. */
 const PRES = LITE ? { distance: 5, nombre: 4 } : { distance: 10, nombre: 16 };
 /** Chances de jouer la posture propre au rôle pendant un arrêt, et combien de temps elle dure. */
@@ -44,7 +50,11 @@ function blobTexture() {
 const ampleur = (personne) => Math.max(0.7, Math.min(1, personne.haut / 1.75));
 const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-export async function createVisitors({ scene, world, colliders, renderer }) {
+/**
+ * @param {{ scene, world, colliders: object[], renderer, nav, vues: Set<string> }} o
+ *   nav : chemins à pied (player/navigation.js) ; vues : salles à l'écran, tenu à jour par world/visibilite.js.
+ */
+export async function createVisitors({ scene, world, colliders, renderer, nav, vues }) {
   // si les personnages n'arrivent pas, le musée reste ouvert : les commentaires se lisent devant chaque œuvre
   const atelier = await chargerPersonnages().catch((err) => { console.warn("Les visiteurs ne peuvent pas entrer", err); return null; });
   const blobGeo = new THREE.CircleGeometry(0.52, 24).rotateX(-Math.PI / 2);
@@ -107,12 +117,13 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
   const rooms = new Map(world.plan.rooms.map((r) => [r.id, r]));
 
   /* Points de vue autour d'une œuvre -------------------------------------- */
-  function free(x, z, self) {
+  /** Ni meuble à moins de `marge`, ni quelqu'un qui s'y tient ou s'y rend. */
+  function free(x, z, self, marge = 0.45) {
     for (const c of staticColliders) {
-      if (x > c.x0 - 0.45 && x < c.x1 + 0.45 && z > c.z0 - 0.45 && z < c.z1 + 0.45) return false;
+      if (x > c.x0 - marge && x < c.x1 + marge && z > c.z0 - marge && z < c.z1 + marge) return false;
     }
     for (const n of npcs) {
-      if (n !== self && Math.hypot(n.target.x - x, n.target.z - z) < 0.8) return false;
+      if (n !== self && Math.hypot(n.but.x - x, n.but.z - z) < 0.8) return false;
     }
     return true;
   }
@@ -354,35 +365,38 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
   }
 
   /* Création d'un visiteur ------------------------------------------------- */
-  function spawn(comment, { enter = false } = {}) {
-    const a = art.get(comment.work);
-    if (!a || !atelier) return null;
-    const v = incarner(comment);
+  /**
+   * Met quelqu'un dans une salle, à l'arrêt devant `regard`, pour `duree` secondes.
+   * `choisir(npc)` donne ensuite sa destination : { x, z, regard?, duree? }, ou null pour rester là encore un peu.
+   */
+  function entrer(profil, { id, nom, x = 0, z = 0, yaw = 0, regard, duree = 0, choisir, ...reste }) {
+    if (!atelier) return null;
+    const v = incarner(profil);
     const proxy = new THREE.Mesh(proxyGeo, proxyMat);
-    proxy.name = `NPC_${comment.id}`;
+    proxy.name = `NPC_${id}`;
     proxy.scale.y = v.personne.haut / 1.7;
     v.holder.add(proxy);
-
-    const room = rooms.get(a.room);
     const npc = Object.assign(v, {
-      comment, art: a, proxy, target: new THREE.Vector3(),
-      mode: "walk", timer: 0, speed: (0.6 + v.rand() * 0.14) * v.personne.silhouette.allure.vitesse,
-      signature: false, geste: 0, talkTime: 0, speaking: false,
-      stuck: 0, lastDist: Infinity, yieldTimer: 0,
+      id, nom, x, z, yaw, regard, choisir, proxy,
+      but: { x, z }, route: [], salle: null,
+      mode: "observe", timer: duree, speed: (0.6 + v.rand() * 0.14) * v.personne.silhouette.allure.vitesse,
+      signature: false, geste: v.rand() * 2, talkTime: 0, speaking: false,
+      stuck: 0, lastDist: Infinity, yieldTimer: 0, presse: 0, pas: null, efface: false,
       collider: { x0: 0, z0: 0, x1: 0, z1: 0 },
-    });
+    }, reste);
     npcs.push(npc);
-    if (enter) {
-      npc.x = room.spawn.pos[0];
-      npc.z = room.spawn.pos[2];
-      npc.yaw = room.spawn.yaw + Math.PI; // même direction que le visiteur à son arrivée
-    } else {
-      const p = pickSpot(npc);
-      npc.x = p.x;
-      npc.z = p.z;
-    }
-    npc.target.copy(pickSpot(npc));
     colliders.push(npc.collider);
+    return npc;
+  }
+
+  function spawn(comment, { enter = false } = {}) {
+    const a = art.get(comment.work);
+    const npc = a && entrer(comment, { id: comment.id, nom: comment.name, comment, art: a, regard: new THREE.Vector3(...a.center), choisir: pickSpot });
+    if (!npc) return null;
+    const { pos, yaw } = rooms.get(a.room).spawn;
+    if (enter) Object.assign(npc, { x: pos[0], z: pos[2], yaw: yaw + Math.PI }); // même direction que le visiteur à son arrivée
+    else { const { x, z } = pickSpot(npc); Object.assign(npc, { x, z }); }
+    partir(npc);
     return npc;
   }
 
@@ -411,14 +425,86 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
     }
   }
 
-  function step(npc, dt, t, player) {
-    const a = npc.art;
+  /** Se met en route vers sa prochaine destination, à pied, autour des murs et des meubles. */
+  function partir(npc) {
+    const but = npc.choisir(npc);
+    if (!but) { npc.timer = 1 + npc.rand(); return; }
+    const chemin = nav.path(npc.x, npc.z, but.x, but.z);
+    npc.route = [...(chemin?.slice(1, -1) ?? []), [but.x, but.z]];
+    npc.but = { x: but.x, z: but.z };
+    npc.regard = but.regard ?? npc.regard;
+    npc.duree = but.duree ?? 5 + npc.rand() * 8;
+    npc.mode = "walk";
+    npc.stuck = 0;
+    npc.lastDist = Infinity;
+  }
+
+  /** Écart de cap pour passer à côté des gens au lieu de buter dessus ; face à face, chacun serre à sa droite. */
+  function contourner(npc, cap, player) {
+    const sx = Math.sin(cap), cz = Math.cos(cap);
+    let ecart = 0;
+    const eviter = (o, portee, large) => {
+      const dx = o.x - npc.x, dz = o.z - npc.z, d = Math.hypot(dx, dz);
+      if (o === npc || d > portee || d < 1e-3 || sx * dx + cz * dz < 0.3 * d) return; // trop loin, ou pas devant
+      const gauche = cz * dx - sx * dz;
+      if (Math.abs(gauche) < large) ecart += (gauche > -0.1 ? -1.5 : 1.5) * (1 - d / portee) * (1 - Math.abs(gauche) / large);
+    };
+    for (const o of npcs) eviter(o, 1.8, 0.8);
+    for (const o of remotes.values()) eviter(o, 1.8, 0.8);
+    eviter(player, 2.8, 1.3); // de plus loin : on les voit de ses yeux
+    return Math.max(-1.1, Math.min(1.1, ecart));
+  }
+
+  /** Où s'écarter pour laisser passer quelqu'un qui vient droit sur lui : du côté où il se trouve déjà, sinon de l'autre. */
+  function pasDeCote(npc, player, { vx, vz }) {
+    const l = Math.hypot(vx, vz), px = vz / l, pz = -vx / l;
+    const cote = (npc.x - player.x) * px + (npc.z - player.z) * pz;
+    for (const s of cote < 0 ? [-1, 1] : [1, -1]) {
+      const d = PAS * s - cote;
+      const place = (k) => free(npc.x + px * d * k, npc.z + pz * d * k, npc, RADIUS);
+      if (place(0.5) && place(1)) return { x: npc.x + px * d, z: npc.z + pz * d };
+    }
+    return null;
+  }
+
+  /* Pendant qu'on examine une œuvre, qu'on lit ou qu'on parle à quelqu'un : la vue entre l'œil et ce qu'il regarde, neuf rayons */
+  let examinee = null;
+  const rayons = Array.from({ length: 9 }, () => new THREE.Vector3());
+  function viser(surface) {
+    if (surface === examinee) return;
+    examinee = surface;
+    if (!surface) return;
+    const haut = (surface.V ?? _v.set(0, 1, 0)).clone().normalize(), droite = haut.clone().cross(surface.normal).normalize();
+    rayons.forEach((r, i) => r.copy(surface.center).addScaledVector(droite, ((i % 3) - 1) * surface.width * 0.48).addScaledVector(haut, (Math.floor(i / 3) - 1) * surface.height * 0.48));
+  }
+  /** Quelqu'un qui se tiendrait là cacherait-il ce que l'on regarde ? */
+  function gene(npc, x, z, oeil) {
+    return npc !== talking && rayons.some((r) => {
+      const dx = r.x - oeil.x, dz = r.z - oeil.z, l2 = dx * dx + dz * dz;
+      const k = l2 ? Math.max(0, Math.min(1, ((x - oeil.x) * dx + (z - oeil.z) * dz) / l2)) : 0;
+      return Math.hypot(oeil.x + dx * k - x, oeil.z + dz * k - z) < 0.36 && oeil.y + (r.y - oeil.y) * k < npc.personne.haut;
+    });
+  }
+
+  function step(npc, dt, t, player, allure) {
     const dxp = player.x - npc.x;
     const dzp = player.z - npc.z;
     const toPlayer = Math.hypot(dxp, dzp);
     const avant = npc.yaw, j = npc.jeu;
     j.vitesse = j.lacet = j.tangage = 0;
     j.signature = false;
+
+    // on marche droit sur lui : il fait un pas de côté, et l'on passe
+    const vient = toPlayer < 0.95 && npc.mode !== "talk" && -(allure.vx * dxp + allure.vz * dzp) / Math.max(toPlayer, 1e-3) > 0.7;
+    npc.presse = vient ? npc.presse + dt : Math.max(0, npc.presse - dt * 2);
+    if (npc.presse > 0.08) npc.pas ??= pasDeCote(npc, player, allure);
+    if (npc.pas) {
+      const dx = npc.pas.x - npc.x, dz = npc.pas.z - npc.z, d = Math.hypot(dx, dz);
+      const k = d > 0.02 ? Math.min(1, (1.3 * dt) / d) : 0;
+      npc.x += dx * k;
+      npc.z += dz * k;
+      if (!k) npc.pas = null;
+    }
 
     if (npc.mode === "talk") {
       npc.talkTime += dt;
@@ -436,38 +522,44 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
         npc.yieldTimer -= dt;
       } else {
         if (toPlayer > 1.6) npc.patience = 0;
-        const dx = npc.target.x - npc.x;
-        const dz = npc.target.z - npc.z;
+        const dernier = npc.route.length === 1;
+        const dx = npc.route[0][0] - npc.x;
+        const dz = npc.route[0][1] - npc.z;
         const dist = Math.hypot(dx, dz);
-        const want = Math.atan2(dx, dz);
+        const droit = Math.atan2(dx, dz);
+        const want = droit + (dernier && dist < 0.5 ? 0 : contourner(npc, droit, player));
         npc.yaw += angleTo(npc.yaw, want) * (1 - Math.exp(-dt * 5));
         const facing = Math.cos(angleTo(npc.yaw, want));
-        const v = npc.speed * Math.max(0.15, facing) * Math.min(1, dist / 0.6 + 0.3);
+        const v = npc.speed * Math.max(0.15, facing) * (dernier ? Math.min(1, dist / 0.6 + 0.3) : 1);
         npc.x += Math.sin(npc.yaw) * v * dt;
         npc.z += Math.cos(npc.yaw) * v * dt;
         j.vitesse = v;
         collide(npc);
-        // coincé derrière un meuble : on choisit un autre point de vue
-        npc.stuck = dist > npc.lastDist - 0.002 ? npc.stuck + dt : 0;
+        // coincé derrière un meuble ou quelqu'un : on va voir ailleurs
+        npc.stuck = dist > npc.lastDist - 0.12 * dt ? npc.stuck + dt : 0;
         npc.lastDist = dist;
-        if (dist < 0.18) {
-          npc.mode = "observe";
-          npc.timer = 5 + npc.rand() * 8;
-          npc.signature = false;
-          npc.geste = 0.7 + npc.rand() * 1.2;
-        } else if (npc.stuck > 1.6) {
-          npc.target.copy(pickSpot(npc));
-          npc.stuck = 0;
+        if (dist < (dernier ? 0.18 : 0.45)) {
+          npc.route.shift();
           npc.lastDist = Infinity;
+          if (dernier) {
+            npc.mode = "observe";
+            npc.timer = npc.duree;
+            npc.signature = false;
+            npc.geste = 0.7 + npc.rand() * 1.2;
+          }
+        } else if (npc.stuck > 1.6) partir(npc);
+        // on attend plutôt que de passer devant
+        if (examinee && npc.mode === "walk" && !gene(npc, npc.x, npc.z, player) && gene(npc, npc.x + Math.sin(npc.yaw) * 0.5, npc.z + Math.cos(npc.yaw) * 0.5, player)) {
+          Object.assign(npc, { mode: "observe", route: [], but: { x: npc.x, z: npc.z }, regard: examinee.center, timer: 2 + npc.rand() * 3 });
         }
       }
     } else {
       // observation : se tourne doucement vers l'œuvre
-      const want = Math.atan2(a.center[0] - npc.x, a.center[2] - npc.z);
+      const { x, y, z } = npc.regard;
+      const want = Math.atan2(x - npc.x, z - npc.z);
       npc.yaw += angleTo(npc.yaw, want) * (1 - Math.exp(-dt * 2.2));
       j.lacet = Math.max(-0.7, Math.min(0.7, angleTo(npc.yaw, want)));
-      const dist = Math.hypot(a.center[0] - npc.x, a.center[2] - npc.z);
-      j.tangage = -Math.atan2(a.center[1] - npc.visage, Math.max(0.5, dist)) * 0.8;
+      j.tangage = -Math.atan2(y - npc.visage, Math.max(0.5, Math.hypot(x - npc.x, z - npc.z))) * 0.8;
       // de temps en temps, la posture qui lui ressemble : cadrer une photo, montrer du doigt, boire une gorgée…
       npc.geste -= dt;
       if (npc.geste <= 0) {
@@ -477,23 +569,32 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
       }
       j.signature = npc.signature;
       npc.timer -= dt;
-      if (npc.timer <= 0) {
-        npc.mode = "walk";
-        npc.target.copy(pickSpot(npc));
-        npc.lastDist = Infinity;
-        npc.stuck = 0;
-      }
+      if (npc.timer <= 0) partir(npc);
     }
+    // il était déjà devant l'œuvre : il s'efface le temps qu'on l'examine, et s'en va
+    npc.efface = Boolean(examinee) && gene(npc, npc.x, npc.z, player);
+    if (npc.efface) npc.timer = Math.min(npc.timer, 0.4);
 
     j.mode = npc.mode;
     j.parle = npc.speaking;
     j.temps = npc.talkTime;
-    j.tourne = angleTo(avant, npc.yaw) / Math.max(dt, 1e-3);
-    const r = 0.26;
+    j.tourne = npc.pas ? 2.2 : angleTo(avant, npc.yaw) / Math.max(dt, 1e-3); // un pas de côté lève les pieds
+    if (npc.pas) j.lacet = Math.max(-0.7, Math.min(0.7, angleTo(npc.yaw, Math.atan2(dxp, dzp)))); // et l'on se regarde
+    // dos au mur, sans place où s'écarter : mieux vaut se frôler que de barrer le passage
+    const r = npc.presse > 1.2 ? -Infinity : 0.26;
     Object.assign(npc.collider, { x0: npc.x - r, z0: npc.z - r, x1: npc.x + r, z1: npc.z + r });
   }
 
   let talking = null;
+  let entretien = null; // le visage de celui qui parle, pour que personne ne passe devant
+  /** Fin de la conversation : il reprend ce qu'il faisait. */
+  function endTalk() {
+    if (!talking) return;
+    talking.mode = talking.route.length ? "walk" : "observe";
+    talking.speaking = false;
+    talking.timer = 2 + talking.rand() * 3;
+    talking = entretien = null;
+  }
   const visibles = [];
   let prochain = 0;
 
@@ -504,6 +605,9 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
     populate(list) {
       list.forEach((c) => spawn(c));
     },
+    entrer,
+    /** Personne ne se tient là ni ne s'y rend. */
+    libre: (x, z, self) => free(x, z, self),
     /** Visiteurs connectés en direct : arrivée, déplacement (cible réseau), départ. */
     live: {
       add: (p) => addRemote(p),
@@ -553,7 +657,7 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
       return spawn(comment, { enter: true });
     },
     remove(id) {
-      const i = npcs.findIndex((n) => n.comment.id === id);
+      const i = npcs.findIndex((n) => n.id === id);
       if (i < 0) return null;
       const [n] = npcs.splice(i, 1);
       group.remove(n.holder);
@@ -561,27 +665,20 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
       if (ci >= 0) colliders.splice(ci, 1);
       return n;
     },
-    byProxy: (mesh) => npcs.find((n) => n.proxy === mesh),
+    byId: (id) => npcs.find((n) => n.id === id),
     talk(npc) {
-      if (talking && talking !== npc) {
-        talking.mode = "observe";
-        talking.speaking = false;
-      }
+      endTalk();
       talking = npc;
       npc.mode = "talk";
       npc.talkTime = 0;
       npc.speaking = true;
+      const { x, z, visage: y, yaw } = npc;
+      entretien = { center: new THREE.Vector3(x, y, z), normal: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), width: 0.6, height: 0.8 };
     },
     setSpeaking(v) {
       if (talking) talking.speaking = Boolean(v);
     },
-    endTalk() {
-      if (!talking) return;
-      talking.mode = "observe";
-      talking.speaking = false;
-      talking.timer = 2 + talking.rand() * 3;
-      talking = null;
-    },
+    endTalk,
     get talking() { return talking; },
     /** Repères 3D précis (sommet de la tête, visage, demi-largeur) pour aligner la bulle sans masquer le visage. */
     anchorOf(npc) {
@@ -591,28 +688,37 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
       const top = npc.acteur.point("tete", 0, npc.personne.haut, o[2] * 0.4, new THREE.Vector3()).applyMatrix4(npc.holder.matrixWorld);
       return { top, face, radius: npc.personne.large * npc.taille };
     },
-    update(dt, t, camera, currentRoom) {
+    /**
+     * @param {{ salle: string, vx: number, vz: number, surface: object|null }} e
+     *   la salle et l'allure du visiteur ; surface : ce qu'il est en train d'examiner ou de lire.
+     */
+    update(dt, t, camera, { salle, vx, vz, surface }) {
       if (!atelier) return;
       file?.userData.vivre?.(t);
       const player = camera.position;
-      const glace = currentRoom === "wc"; // le miroir montre aussi ceux qui sont hors de l'image
+      const glace = salle === "wc"; // le miroir montre aussi ceux qui sont hors de l'image
       champ.setFromProjectionMatrix(vueProjetee.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       visibles.length = 0;
-      const voir = (v, loin) => {
+      const voir = (v) => {
         v.d = Math.hypot(player.x - v.x, player.z - v.z);
+        v.salle = roomAt(world.plan, v.x, v.z) ?? v.salle; // sur un seuil, encore dans la salle qu'il quitte
         boule.center.set(v.x, 0.95, v.z);
-        v.shown = (v.d < loin || v.art?.room === currentRoom) && (v === talking || glace || champ.intersectsSphere(boule));
+        // sa salle est à l'écran, et lui dans l'image
+        v.shown = v === talking || (!v.efface && ((glace && v.d < 16) || (v.d < LOIN && (!v.salle || vues.has(v.salle)) && champ.intersectsSphere(boule))));
+        if (v.proxy) v.proxy.layers.mask = v.shown ? 1 : 0; // hors de vue, sa silhouette n'a pas bougé : on ne doit pas pouvoir la désigner
         if (v.shown) visibles.push(v);
         else v.absent += dt;
       };
+      viser(surface ?? entretien);
+      const allure = { vx, vz };
       for (const npc of npcs) {
-        step(npc, dt, t, player);
-        voir(npc, npc === talking ? Infinity : 16);
+        step(npc, dt, t, player, allure);
+        voir(npc);
       }
       // visiteurs en direct : position du réseau lissée, marche tant qu'ils avancent
       for (const r of remotes.values()) {
         stepRemote(r, dt);
-        voir(r, 40);
+        voir(r);
       }
       visibles.sort((a, b) => a.d - b.d);
       troupe.commencer();
@@ -637,11 +743,10 @@ export async function createVisitors({ scene, world, colliders, renderer }) {
       // les plus proches de la salle arrivent en détail avant qu'on ne soit devant eux
       if ((prochain -= dt) < 0) {
         prochain = 0.4;
-        const ici = [...npcs, ...remotes.values()].filter((v) => v.d < PRES.distance * 2).sort((a, b) => a.d - b.d).slice(0, PRES.nombre);
+        const ici = [...npcs, ...remotes.values()].filter((v) => v.d < PRES.distance * 2 && (!v.salle || vues.has(v.salle))).sort((a, b) => a.d - b.d).slice(0, PRES.nombre);
         ici.forEach((v, i) => troupe.annoncer(v.personne, 10 + i));
       }
     },
-    roomOf: (npc) => roomAt(world.plan, npc.x, npc.z),
     /** Personnage choisi sur le billet, qui vient d'être rendu : celui que renvoient les miroirs. */
     seVoir(profil) {
       if (!atelier) return;
