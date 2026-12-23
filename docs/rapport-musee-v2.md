@@ -9,6 +9,7 @@ En résumé :
 - L'interface part du billet d'entrée que l'on remplit à l'accueil : talon poinçonné à chaque salle visitée, plaque de service émaillée, cartels crème.
 - Le musée pèse deux fois moins lourd à l'arrivée, la carte graphique reçoit quatre fois moins d'appels de dessin et l'image va plus de deux fois plus vite.
 - Dix-huit visiteurs et Manech remplacent les cinq personnages d'origine. Ils suivent la direction artistique fournie ensuite, décrite dans [personnages.md](personnages.md).
+- Six d'entre eux se promènent dans les salles même quand personne n'a laissé de commentaire.
 - Le nuancier, les cinq salles, les œuvres et toutes les fonctions d'origine sont conservés.
 
 ## Avant et après
@@ -115,6 +116,8 @@ S'y ajoutent les rideaux du passage, qui bougent quand on les frôle, et des mou
 
 Le détail (rôles, choix, fabrication) est dans [personnages.md](personnages.md).
 
+Un visiteur n'entrait qu'avec un commentaire : sans commentaire, les cinq salles étaient vides. Six [figurants](personnages.md#les-figurants) s'y promènent maintenant. Ils vont d'une œuvre à l'autre, s'écartent quand on passe et disent une réplique quand on les aborde. Leur bulle précise qu'ils sont des personnages du musée et propose de commenter l'œuvre, de lire le panneau ou de suivre la visite guidée. Ils laissent la place aux visiteurs qu'amène un commentaire.
+
 ### 7. Performance
 
 | N° | État | Ce qui a été fait |
@@ -155,6 +158,7 @@ Ces défauts sont apparus en refaisant la visite, une fois les salles éclairée
 **Dans les commandes**
 
 - Choisir une salle pendant que la caméra revenait d'une œuvre bloquait les commandes jusqu'au rechargement de la page. C'était déjà le cas avant la refonte.
+- Un visiteur arrêté en travers du chemin bloquait la marche assistée. Il s'écarte ; s'il n'a pas la place, on passe quand même.
 - Fermer une fenêtre au clavier ramenait en haut de la page. Le focus revient au bouton qui l'a ouverte.
 - Les touches 1 à 5 étaient ignorées pendant que le plan finissait de se fermer, et une fenêtre rouverte aussitôt disparaissait.
 - Le cartel de l'objet visé passait sous la carte de la visite guidée. Il se pose au-dessus.
@@ -271,6 +275,26 @@ Au format téléphone, six visiteurs ajoutent 7 appels de dessin à la Salle Rou
 
 Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 340 à 540 Ko par personnage approché, 220 à 370 au téléphone.
 
+### Figurants
+
+Musée sans commentaire, version en ligne contre version avec figurants, en alternance : trois passages, médianes. Fenêtre de 1440 × 810, densité 2, fréquence débridée, ordinateur sur batterie.
+
+| Point de vue | Images/s sans | avec | Appels de dessin sans | avec | Triangles sans | avec |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hall, entrée | 127 | 112 | 119 | 123 | 884 k | 900 k |
+| Hall, face à la Salle Rouge | 124 | 140 | 58 | 64 | 653 k | 687 k |
+| Salle Rouge, entrée | 133 | 134 | 37 | 41 | 390 k | 422 k |
+| Salle Rouge, fond | 112 | 104 | 158 | 161 | 980 k | 989 k |
+| Exposition, entrée | 207 | 190 | 31 | 36 | 144 k | 189 k |
+| Boutique, entrée | 116 | 132 | 90 | 92 | 622 k | 626 k |
+| Salle Rouge, les six devant soi | 172 | 144 | 37 | 51 | 390 k | 541 k |
+
+D'un passage à l'autre, une même vue varie davantage que d'une version à l'autre : sur batterie, l'ordinateur change de vitesse. Aucun passage n'est descendu sous 94 images par seconde. Au format téléphone, les six ensemble ajoutent 12 appels de dessin et la cadence débridée reste au-dessus de 280 images par seconde.
+
+Décider où ils vont et les faire marcher prend 0,2 à 0,4 ms par image. Leurs versions détaillées se téléchargent une fois les portes prêtes : 1,4 Mo pendant que l'on remplit le billet, 2,5 Mo en tout après un tour des salles, 0,9 Mo au téléphone. À 10 Mbit/s, les portes s'ouvrent en 28,4 s contre 27,9.
+
+La promenade a aussi été simulée en accéléré, sans personne dans les salles. En quatre heures, aucune salle ne s'est vidée, personne n'est entré dans un mur ni dans les toilettes, et deux figurants ne se sont jamais trouvés à moins de 50 cm l'un de l'autre. Avec un commentaire publié, une simulation sur trois a montré l'Exposition vide à un moment ; la cause n'est pas établie.
+
 ## Cas limites essayés
 
 | Situation | Ce qui se passe |
@@ -282,13 +306,14 @@ Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 340 à 
 | Statue, texture ou atlas de lumière introuvable | Le musée s'ouvre quand même, une teinte unie remplace l'image manquante. |
 | Personnages introuvables | Le musée s'ouvre sans visiteurs et le dit. Les commentaires se lisent sur chaque œuvre. |
 | Un seul personnage introuvable | Sa version lointaine le remplace. |
+| Aucun commentaire publié | Six figurants occupent les salles. Un premier commentaire fait entrer son auteur et l'un d'eux s'en va ; s'il est retiré, un figurant revient. |
 | Shader refusé (visible avec `?simple`) | La visite continue avec un éclairage simplifié et un message. Les salles gardent leurs couleurs, les visiteurs leurs gestes. |
 | Connexion lente (10 Mbit/s, 150 ms) | La façade se trace au rythme réel du téléchargement. Le musée s'ouvre en 28 s environ. |
 | Clavier seul | Billet, marche, regard, examen, plan et livre d'or se font sans souris. |
 | Doigt seul | Marche au pouce gauche, regard au pouce droit, toucher pour examiner. |
 | Fenêtre redimensionnée (1920 × 1080, 1024 × 768, 700 × 900, 2560 × 1080) | L'image et l'interface se recalent, rien ne se chevauche. |
 | Téléphone tourné pendant un examen | L'œuvre se recadre pour sa nouvelle place. |
-| « Réduire les animations » | Arrivée sans balancement, pas de vantaux animés, rideaux immobiles. |
+| « Réduire les animations » | Arrivée sans balancement, pas de vantaux animés, rideaux immobiles, figurants à leur place. |
 
 ## Ce qui a été gardé
 
@@ -306,6 +331,7 @@ Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 340 à 
 - **Navigateurs.** Tout a été vérifié dans Chrome, et six points de vue dans Edge, sous Windows. Firefox et Safari n'ont pas été essayés.
 - **Lumière cuite.** Les rebonds et les ombres des lampes sont fixes.
 - **Reflets.** Seules les glaces des toilettes calculent un vrai reflet, et seulement sur ordinateur. Les sols et les marbres utilisent une image de la salle prise en un point : juste de loin, approximative tout près d'un mur.
+- **Serveur local en Rust.** `musee-server` refuse les commentaires envoyés depuis un autre port que le sien. Pour essayer les commentaires en local, `node server/dev.mjs` exécute le même code que le serveur en ligne.
 - **Jardin.** Il a été repris pour être vu depuis le parvis et par les fenêtres. De près, haies et arbres gardent des formes simples.
 - **Retouches du bâtiment.** Déplacer un meuble oblige à recuire la lumière de sa salle, puisque son ombre est dans l'image.
 

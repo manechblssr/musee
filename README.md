@@ -58,8 +58,8 @@ assets/
                            daylight.js (cycle solaire, ciel, ombres, exposition), lighting.js (poussière,
                            faisceaux, allumage du soir), content.js (interface dans le décor),
                            paintings.js (toiles), galerie.js (accrochage), visitors.js (visiteurs vivants),
-                           personnages.js (corps, têtes, squelette sur la carte graphique), jeu.js (gestes,
-                           marche, regard, paupières)
+                           figurants.js (personnages du musée qui se promènent), personnages.js (corps, têtes,
+                           squelette sur la carte graphique), jeu.js (gestes, marche, regard, paupières)
     player/                controls.js (clavier, souris, tactile, collisions), interact.js (désignation,
                            examen, exploration au curseur, zoom)
     hud/hud.js             billet d'entrée, plaque de service, plan, aide, joystick
@@ -71,7 +71,7 @@ assets/
                            quand la 3D ne peut pas s'afficher)
     data/                  musee.js (panneaux, plaques, notices), profile.js, projects.js, collection.js
                            (accrochage), rooms.js, comments.js (commentaires des visiteurs), distribution.js
-                           (qui joue qui : rôles et interprètes)
+                           (qui joue qui : rôles et interprètes), figurants.js (ce que disent les figurants)
 docs/                      audit, rapport, fiche des personnages et captures de la version 2
 archive/portfolio-v1-2d.zip  ancienne version 2D du site
 ```
@@ -159,9 +159,19 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   Taille et démarche varient légèrement d'un commentaire à l'autre. Les anciens commentaires gardent toujours le même interprète.
 - **Déplacement** : le visiteur se promène devant l'œuvre commentée, sans quitter son périmètre. Il marche vers
   un point de vue, s'arrête et observe à sa façon (la touriste cadre une photo, l'enfant montre du doigt), puis repart. Il contourne le
-  mobilier et les autres visiteurs, et laisse passer le joueur.
+  mobilier et les autres visiteurs, s'écarte quand on arrive sur lui et ne reste pas devant une œuvre que l'on examine.
 - **Dialogue** : un clic sur un visiteur le fait se tourner vers vous et parler avec les mains. Une bulle cite
   son commentaire et l'œuvre dont il parle.
+- **Figurants** : pour que les salles ne restent pas vides, six personnages du musée s'y promènent (`world/figurants.js`).
+  - Un par rôle, l'interprète est tiré au sort à chaque visite. Ils vont d'une œuvre, d'un panneau ou d'une vitrine à l'autre,
+    changent parfois de salle et n'entrent pas dans les toilettes. Le dernier d'une salle n'en part pas.
+  - Abordés, ils disent une réplique (`data/figurants.js`, en français et en anglais), sans jamais donner d'avis sur une œuvre. Leur
+    bulle précise « Personnage du musée » et propose ce que l'on peut faire sur place : commenter l'œuvre, l'examiner, lire le
+    panneau, signer le livre d'or ou suivre la visite guidée.
+  - Ils ne laissent aucun commentaire, ne comptent pas parmi les visiteurs en ligne et n'envoient rien au serveur.
+  - Quand un commentaire amène un visiteur dans la Grande Salle Rouge, un figurant lui laisse la place, hors de vue. Deux au plus
+    partent ainsi : les autres salles gardent les leurs.
+  - Leur nombre est `EFFECTIF`, en tête de `world/figurants.js`. À 0, seuls les visiteurs amenés par un commentaire sont là.
 - **File d'attente** : pendant l'arrivée, une personne attend sur le parvis pour chaque visiteur unique du site
   (compteur de l'API, `GET/POST /visits`). Les couloirs en serpentin, entre potelets dorés et cordons bordeaux,
   partent des portes vers la droite, puis vers la gauche, à l'écart de l'axe de la caméra. 500 personnes au plus
