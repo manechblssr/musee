@@ -8,7 +8,8 @@ En résumé :
 - Chaque salle a reçu un aménagement : rampes de tableau et cordons, vitrines consacrées aux deux projets, table d'atelier et chevalet, mobilier de boutique, vraie faïence et vrais miroirs, plantes et jardin redessinés.
 - L'interface part du billet d'entrée que l'on remplit à l'accueil : talon poinçonné à chaque salle visitée, plaque de service émaillée, cartels crème.
 - Le musée pèse deux fois moins lourd à l'arrivée, la carte graphique reçoit quatre fois moins d'appels de dessin et l'image va plus de deux fois plus vite.
-- Le nuancier, les cinq salles, les œuvres et toutes les fonctions d'origine sont conservés. Les visiteurs sont ceux de la version précédente, comme demandé.
+- Dix-huit visiteurs et Manech remplacent les cinq personnages d'origine. Ils suivent la direction artistique fournie ensuite, décrite dans [personnages.md](personnages.md).
+- Le nuancier, les cinq salles, les œuvres et toutes les fonctions d'origine sont conservés.
 
 ## Avant et après
 
@@ -24,6 +25,8 @@ En résumé :
 | **Toilettes** ![Toilettes avant](captures/avant/17-wc-vestibule.webp) | ![Toilettes après](captures/apres/17-wc-vestibule.webp) |
 | **Parvis, à l'arrivée** ![Parvis avant](captures/avant/ui-03-parvis.webp) | ![Parvis après](captures/apres/ui-03-parvis.webp) |
 | **Examen d'une œuvre** ![Examen avant](captures/avant/ui-06-examen-livre.webp) | ![Examen après](captures/apres/ui-06-examen-livre.webp) |
+| **Visiteurs** ![Visiteurs avant](captures/avant/ui-13-visiteur.webp) | ![Visiteurs après](captures/apres/ui-13-visiteur.webp) |
+| **Dialogue** ![Dialogue avant](captures/avant/ui-14-dialogue.webp) | ![Dialogue après](captures/apres/ui-14-dialogue.webp) |
 | **Plan** ![Plan avant](captures/avant/ui-07-plan.webp) | ![Plan après](captures/apres/ui-07-plan.webp) |
 
 Les 19 points de vue, l'interface et le téléphone sont dans [`captures/avant/`](captures/avant/) et [`captures/apres/`](captures/apres/).
@@ -106,11 +109,11 @@ S'y ajoutent les rideaux du passage, qui bougent quand on les frôle, et des mou
 
 | N° | État | Raison |
 | --- | --- | --- |
-| 6.1 Personnages en blocs | Reporté | Consigne reçue en cours de travail : garder les personnages actuels et n'en modéliser aucun nouveau. |
-| 6.2 Un appel de dessin par membre | Reporté | Même raison : le modèle ne change pas. |
-| 6.3 Visage sans regard | Reporté | Même raison. |
+| 6.1 Personnages en blocs | Corrigé | Dix-huit visiteurs et Manech, modelés d'après la direction artistique fournie : formes rondes, vêtements à plis, cheveux sculptés, accessoires de chaque rôle. |
+| 6.2 Un appel de dessin par membre | Corrigé | Un squelette commun, plié par la carte graphique. Six visiteurs ajoutent 12 appels, contre 89. |
+| 6.3 Visage sans regard | Corrigé | Yeux, paupières, sourcils et mâchoire articulés : chacun regarde l'œuvre, puis la personne qui l'aborde, cligne des yeux et bouge la bouche en parlant. |
 
-Seul changement : ils reçoivent la lumière de la salle où ils se tiennent. Leurs modèles, tenues, déplacements et dialogues sont intacts.
+Le détail (rôles, choix, fabrication) est dans [personnages.md](personnages.md).
 
 ### 7. Performance
 
@@ -164,7 +167,7 @@ Ces défauts sont apparus en refaisant la visite, une fois les salles éclairée
 
 - Si les scripts ne démarrent pas, la page le dit et propose de réessayer. Un téléchargement interrompu est repris une fois.
 - Une erreur imprévue figeait l'image sans un mot. Une image ratée ne compte plus ; si la panne dure, un feuillet propose de reprendre la visite.
-- Si le modèle d'un visiteur ne se charge pas, un autre personnage prend sa place et son commentaire reste lisible.
+- Si la version détaillée d'un personnage ne se charge pas, sa version lointaine la remplace. Si aucun personnage n'arrive, le musée s'ouvre sans visiteurs et les commentaires se lisent sur chaque œuvre.
 
 ## Mesures
 
@@ -241,6 +244,33 @@ Mémoire privée de Chrome, tous processus confondus, relevée une fois par vers
 
 Le chargement demande un peu plus qu'avant, la visite nettement moins.
 
+### Personnages
+
+Salle Rouge à 1440 × 810, densité 2, fréquence débridée. « Avant » : la même refonte avec les anciens personnages. Moyenne de deux passages par version, en alternance.
+
+| Visiteurs | Point de vue | Images/s avant | après | Appels de dessin avant | après | Triangles avant | après |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | Entrée | 174 | 184 | 37 | 37 | 390 003 | 390 003 |
+| 0 | Fond de la salle | 144 | 142 | 158 | 158 | 979 984 | 979 984 |
+| 0 | Près des œuvres | 244 | 244 | 21 | 21 | 226 049 | 226 049 |
+| 6 | Entrée | 149 | 152 | 126 | 49 | 399 919 | 551 987 |
+| 6 | Fond de la salle | 130 | 135 | 247 | 165 | 989 900 | 1 008 575 |
+| 6 | Près des œuvres | 201 | 219 | 110 | 27 | 235 965 | 285 215 |
+| 18 | Entrée | 141 | 128 | 126 | 58 | 419 815 | 841 648 |
+| 18 | Fond de la salle | 130 | 138 | 247 | 172 | 1 009 796 | 1 067 326 |
+| 18 | Près des œuvres | 183 | 186 | 110 | 34 | 255 861 | 477 514 |
+| 36 | Entrée | 135 | 123 | 126 | 69 | 449 691 | 918 658 |
+| 36 | Fond de la salle | 128 | 138 | 247 | 174 | 1 039 672 | 1 154 590 |
+| 36 | Près des œuvres | 142 | 146 | 110 | 38 | 285 737 | 630 880 |
+
+À dix-huit, les personnages comptent quinze fois plus de triangles qu'avant et quatre fois moins d'appels de dessin, pour une fluidité équivalente. Trente-six visiteurs groupés à l'entrée sont le cas le plus lourd : 123 images par seconde, le double de la cible.
+
+À l'arrivée, avec la file au complet (84 personnes) et à la cadence de l'écran : 107 images par seconde contre 106, avec une ou deux images longues au premier instant.
+
+Au format téléphone, six visiteurs ajoutent 7 appels de dessin à la Salle Rouge, contre 89, et la cadence débridée reste au-dessus de celle d'avant dans les trois vues (374 à 817 images par seconde contre 277 à 540).
+
+Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 340 à 540 Ko par personnage approché, 220 à 370 au téléphone.
+
 ## Cas limites essayés
 
 | Situation | Ce qui se passe |
@@ -250,7 +280,9 @@ Le chargement demande un peu plus qu'avant, la visite nettement moins.
 | Erreur imprévue pendant la visite | Cinq images ratées passent inaperçues. Si la panne dure environ une seconde, le même feuillet s'affiche. |
 | Bâtiment introuvable | Version texte et message. Jamais d'écran noir. |
 | Statue, texture ou atlas de lumière introuvable | Le musée s'ouvre quand même, une teinte unie remplace l'image manquante. |
-| Shader refusé (visible avec `?simple`) | La visite continue avec un éclairage simplifié et un message. |
+| Personnages introuvables | Le musée s'ouvre sans visiteurs et le dit. Les commentaires se lisent sur chaque œuvre. |
+| Un seul personnage introuvable | Sa version lointaine le remplace. |
+| Shader refusé (visible avec `?simple`) | La visite continue avec un éclairage simplifié et un message. Les salles gardent leurs couleurs, les visiteurs leurs gestes. |
 | Connexion lente (10 Mbit/s, 150 ms) | La façade se trace au rythme réel du téléchargement. Le musée s'ouvre en 28 s environ. |
 | Clavier seul | Billet, marche, regard, examen, plan et livre d'or se font sans souris. |
 | Doigt seul | Marche au pouce gauche, regard au pouce droit, toucher pour examiner. |
@@ -265,14 +297,14 @@ Le chargement demande un peu plus qu'avant, la visite nettement moins.
 - Le cycle solaire réel, l'heure forcée dans l'adresse, l'aperçu des quatre moments du jour.
 - La visite guidée, le plan, la table d'orientation, le menu des salles, les raccourcis clavier, le tactile.
 - L'examen des œuvres, la galerie tirée au sort, le billet composté, le livre d'or, les commentaires portés par des visiteurs, la visite en direct, les moutons dorés, le son, l'anglais, la version texte.
-- Les cinq personnages, sans aucune modification de leurs modèles.
+- Le rôle des visiteurs : un commentaire, une personne qui flâne devant l'œuvre, s'arrête, répond quand on l'aborde. Manech garde son costume bleu ardoise, sa chemise jaune, sa cravate fine et ses cheveux en bataille.
 
 ## Limites connues
 
-- **Personnages.** Ils restent en blocs à facettes, à côté d'un décor qui ne l'est plus. C'était la consigne, l'écart se voit davantage qu'avant.
+- **Personnages.** Ils ne projettent qu'une ombre de contact ronde, et leurs vêtements suivent le squelette sans simulation de tissu. Au-delà de dix mètres, une version allégée les remplace.
 - **Téléphones.** Les mesures mobiles viennent d'un téléphone émulé sur ce PC. Aucun appareil réel n'a été essayé.
 - **Navigateurs.** Tout a été vérifié dans Chrome, et six points de vue dans Edge, sous Windows. Firefox et Safari n'ont pas été essayés.
-- **Lumière cuite.** Les rebonds et les ombres des lampes sont fixes. Un visiteur est éclairé par la salle, mais il ne projette qu'une ombre de contact ronde.
+- **Lumière cuite.** Les rebonds et les ombres des lampes sont fixes.
 - **Reflets.** Seules les glaces des toilettes calculent un vrai reflet, et seulement sur ordinateur. Les sols et les marbres utilisent une image de la salle prise en un point : juste de loin, approximative tout près d'un mur.
 - **Jardin.** Il a été repris pour être vu depuis le parvis et par les fenêtres. De près, haies et arbres gardent des formes simples.
 - **Retouches du bâtiment.** Déplacer un meuble oblige à recuire la lumière de sa salle, puisque son ombre est dans l'image.
@@ -281,6 +313,6 @@ Le chargement demande un peu plus qu'avant, la visite nettement moins.
 
 Elles changent l'identité du musée ou retirent quelque chose. Rien n'a été fait dans ce sens.
 
-- **De nouveaux visiteurs**, sculptés dans l'esprit des statues du Hall. C'est ce qui rapprocherait le plus les personnages du décor.
+- **Des Lapins Crétins dans le musée.** La direction artistique prévoit leurs gags avec chaque rôle. Ils appartiennent à Ubisoft : les personnages sont originaux et aucun Lapin n'a été modelé.
 - **Des boucles sonores plus légères.** Les trois ambiances pèsent 12,5 Mo. Réencodées, elles tiendraient dans 4 Mo, avec une petite perte de qualité.
 - **Un buste allégé.** Le buste de Manech pèse 2,7 Mo à lui seul, plus que les vingt matières du bâtiment réunies.

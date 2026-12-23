@@ -32,15 +32,18 @@ blender/v2/                chaîne de fabrication du bâtiment (voir « Modifier
   matieres.py              textures raccordables calculées, dans les teintes du nuancier
   geometrie.py, cuisson.py, exporter.py
                            découpage par salle, cuisson dans Cycles, écriture des fichiers du site
-  outils/                  aides de modélisation, compression du GLB
+  personnages/             les visiteurs et Manech : modelage, cuisson, squelette, postures, scènes Blender
+  outils/                  aides de modélisation, compression du GLB, portraits du billet, relevé des animations
 assets/
   models/v2/musee.glb      bâtiment, découpé par salle et par matière (1,06 million de triangles, arbres répétés compris, compression meshopt)
   models/v2/*.webp         atlas de lumière cuite : une image « jour » et une image « lampes » par salle
   models/v2/lumiere.bin    grille de sondes (lumière reçue par ce qui bouge) et lumière des statues
   models/musee-v2.json     salles, passages, ouvertures, collisions, emplacements d'œuvres
-  models/visiteur-*.glb    les cinq personnages
+  models/personnages/      dix-neuf personnages : sept corps et dix-neuf têtes (géométrie, couleur, relief),
+                           foule.glb (versions lointaines), personnages.json (squelettes et postures)
   models/statues/*.glb     statues allégées et texturées
   textures/v2/*.webp       20 matières : couleur (_c), relief et rugosité (_nr)
+  img/visiteurs/*.webp     portraits des personnages, pour le billet et les commentaires
   galerie/*.webp           les 47 œuvres de manech-galerie (720 px, 2,5 Mo) et galerie.json (titres, techniques, dimensions)
   vendor/three/            three.js 0.187 (module, GLTFLoader)
   vendor/meshoptimizer/    décodeur de géométrie (MIT)
@@ -54,18 +57,22 @@ assets/
                            visibilite.js (salles dessinées), miroir.js (glaces des toilettes),
                            daylight.js (cycle solaire, ciel, ombres, exposition), lighting.js (poussière,
                            faisceaux, allumage du soir), content.js (interface dans le décor),
-                           paintings.js (toiles), galerie.js (accrochage), visitors.js (visiteurs vivants)
+                           paintings.js (toiles), galerie.js (accrochage), visitors.js (visiteurs vivants),
+                           personnages.js (corps, têtes, squelette sur la carte graphique), jeu.js (gestes,
+                           marche, regard, paupières)
     player/                controls.js (clavier, souris, tactile, collisions), interact.js (désignation,
                            examen, exploration au curseur, zoom)
     hud/hud.js             billet d'entrée, plaque de service, plan, aide, joystick
     ui/                    inspect.js (étiquettes d'examen), feuille.js (texte d'un panneau en grands
                            caractères, au téléphone), halo.js (œuvre visée), entrance.js (billet à
-                           remplir), comment-dialog.js, dialogue.js (bulle des visiteurs), boutique.js
+                           remplir), avatar-picker.js et presentoir.js (choix du personnage),
+                           comment-dialog.js, dialogue.js (bulle des visiteurs), boutique.js
                            (billet à composter, livre d'or feuilletable), map.js (plan), repli.js (messages
                            quand la 3D ne peut pas s'afficher)
     data/                  musee.js (panneaux, plaques, notices), profile.js, projects.js, collection.js
-                           (accrochage), rooms.js, comments.js (commentaires des visiteurs)
-docs/                      audit, rapport et captures de la version 2
+                           (accrochage), rooms.js, comments.js (commentaires des visiteurs), distribution.js
+                           (qui joue qui : rôles et interprètes)
+docs/                      audit, rapport, fiche des personnages et captures de la version 2
 archive/portfolio-v1-2d.zip  ancienne version 2D du site
 ```
 
@@ -145,17 +152,20 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
 ## Commentaires et visiteurs vivants
 
 - Chaque projet se commente depuis son étiquette « Commentaires ».
-- Chaque commentaire fait entrer un visiteur 3D par la porte de la salle (modèle : `blender/build_visitor.py`,
-  un des quatre personnages low poly de `blender/build_visitor.py`, dans le style du modèle « Trail Scout » de Meshy sans son sac à dos : randonneur à casquette et sweat à capuche, étudiante en pull et jupe, monsieur au béret, lunettes et manteau, promeneuse en bonnet et doudoune ; 1 500 à 1 800 triangles chacun, couleurs de tenue, taille (±6 %) et carrure (±4 %) tirées du commentaire). Sa tenue est tirée du commentaire, dans les teintes du nuancier.
+- Chaque commentaire fait entrer un visiteur 3D par la porte de la salle : le personnage que son auteur a choisi.
+- **Personnages** : six rôles, trois interprètes par rôle. Critique d'art (Henri, Samuel, Kenji), touriste (Claire, Aïcha,
+  Mei), retraité (Gérard, Moussa, Haruo), étudiante en art (Léa, Inès, Hana), jeune papa (Julien, David, Min-Jun) et enfant
+  (Tom, Maya, Ren). Un rôle partage un corps, une tenue et des gestes ; l'interprète apporte sa tête, sa coiffure et son teint.
+  Taille et démarche varient légèrement d'un commentaire à l'autre. Les anciens commentaires gardent toujours le même interprète.
 - **Déplacement** : le visiteur se promène devant l'œuvre commentée, sans quitter son périmètre. Il marche vers
-  un point de vue, s'arrête et observe (regard levé, parfois la main au menton), puis repart. Il contourne le
+  un point de vue, s'arrête et observe à sa façon (la touriste cadre une photo, l'enfant montre du doigt), puis repart. Il contourne le
   mobilier et les autres visiteurs, et laisse passer le joueur.
 - **Dialogue** : un clic sur un visiteur le fait se tourner vers vous et parler avec les mains. Une bulle cite
   son commentaire et l'œuvre dont il parle.
 - **File d'attente** : pendant l'arrivée, une personne attend sur le parvis pour chaque visiteur unique du site
   (compteur de l'API, `GET/POST /visits`). Les couloirs en serpentin, entre potelets dorés et cordons bordeaux,
   partent des portes vers la droite, puis vers la gauche, à l'écart de l'axe de la caméra. 500 personnes au plus
-  à l'écran (180 sur mobile). Tout est instancié et figé, pour un coût de quelques appels de dessin.
+  à l'écran (180 sur mobile). Les poses sont calculées une fois et bercées par la carte graphique : une vingtaine d'appels de dessin.
 - **Mise en ligne** : `cargo run -p musee-tools -- version` avant chaque envoi. Il ajoute l'empreinte de chaque module et
   feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
   recalcule l'empreinte CSP.
@@ -182,33 +192,35 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
     SHA-256, dans `OWNER_KEYS` (plusieurs empreintes séparées par des virgules), gardée hors du dépôt avec
     le lien (fichiers locaux ignorés de `server/`). Redéployer en passant `OWNER_IPS` et `OWNER_KEYS`.
   - Le site demande seulement `/whoami` (oui ou non). S'il est reconnu, pas de billet : entrée directe sous le
-    nom « Manech », avec son personnage exclusif `visiteur-5.glb` (costume bleu ardoise à revers, chemise
-    jaune, cravate fine, cheveux bruns ébouriffés), modélisé par `blender/build_visitor.py` sur le même rig.
+    nom « Manech », avec son personnage exclusif : costume bleu ardoise un peu grand, manches retroussées, chemise jaune,
+    cravate desserrée, boucles brunes en bataille, trousseau de clés à la ceinture et poinçonneuse à billets en main.
   - Le serveur refuse ce personnage et le nom « Manech » à tout autre visiteur (commentaires, livre d'or,
     visite en direct). Le badge « créateur » qui accompagne ses signatures et son étiquette en direct est
     donc fiable.
   - Limite connue : toute personne derrière la même connexion internet est reconnue comme lui.
-- **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son personnage et
-  sa tenue (aperçu 3D), et la visite en ligne. « Entrer dans le musée » lance l'arrivée. Le choix est gardé sur
-  l'appareil (`data/moi.js`) et signe automatiquement les commentaires (le PNJ prend ce personnage) et le livre
-  d'or.
+- **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son rôle et son interprète, et la
+  visite en ligne. Le personnage s'anime sur un présentoir ; « Au hasard » en tire un autre. « Entrer dans le musée » lance
+  l'arrivée. Le choix est gardé sur l'appareil (`data/moi.js`) et signe automatiquement les commentaires (le visiteur prend ce
+  personnage) et le livre d'or.
 - **Visite en direct** : WebSocket vers une salle partagée (Durable Object `LiveRoom` de l'API). Chacun envoie
   sa position environ 10 fois par seconde quand il bouge. Les autres apparaissent avec leur personnage, marchent
   tant qu'ils avancent et portent une étiquette discrète (pseudo) masquée par les murs. Ils disparaissent à la
   déconnexion. Le serveur nettoie les pseudos, borne les positions, limite le débit (au-delà de 60 messages par
   seconde, la connexion est fermée) et accepte 40 visiteurs simultanés. Le nombre de visiteurs en ligne se lit dans
   « Accueil », et un point vert sur ce bouton signale qu'il y a quelqu'un d'autre.
-- **Choix du visiteur** : le formulaire de commentaire propose les quatre personnages (vignettes rendues dans la
-  tenue courante) et un aperçu 3D qui tourne. « Autre tenue » tire une autre graine. Le visiteur qui entre dans
-  la salle est exactement celui de l'aperçu (même modèle, même tenue, même carrure).
+- **Choix du visiteur** : le serveur ne connaît que l'ancien format, « personnage 0 à 3 + graine ». L'interprète voyage dans
+  la graine (`data/distribution.js`) : aucun changement côté serveur, et une page restée en cache affiche l'ancien personnage
+  le plus proche.
 - **Stockage partagé** : commentaires (avec modèle et graine du visiteur) et livre d'or sont publiés sur l'API
   du musée (`server/`, Cloudflare Worker + D1), qui refait tous les contrôles : nettoyage anti-XSS, listes
   blanches, limitation de fréquence par IP salée. Tout le monde voit les mêmes commentaires et les mêmes
   visiteurs, rechargés toutes les 45 s. 12 commentaires au plus par œuvre. Seul l'auteur peut retirer le sien
   (jeton gardé sur son appareil). Si l'API est injoignable, le commentaire reste sur l'appareil. Voir
   `server/README.md`.
-- **Rendu instancié** : chaque pièce du mannequin est un seul maillage pour tous les visiteurs. Il reste une
-  quinzaine d'appels de rendu, quel que soit leur nombre (mesuré : 96 fps avec 18 visiteurs).
+- **Personnages** : chaque corps et chaque tête n'est envoyé qu'une fois à la carte graphique, qui plie elle-même la peau ; les
+  os de tout le monde tiennent dans une seule texture. De près, textures et relief (16 personnes au plus, 4 au téléphone) ;
+  au loin, une version légère aux couleurs portées par les sommets. Dix-huit visiteurs ajoutent 21 appels de dessin à la Salle Rouge,
+  contre 89 avant.
 
 ## Cycle solaire
 
@@ -263,6 +275,9 @@ pour `Europe/Paris`, c'est Paris.
 
   `cuire --qualite=0.2 --salles=expo` donne un essai rapide sur une salle. La scène de départ
   (`musee_v2_depart.blend`) n'est jamais réécrite : chaque passage repart d'elle.
+- **Personnages** : `python -X utf8 blender/v2/personnages/produire.py lea` refait une personne, un nom de rôle refait le rôle,
+  sans argument tout est refait. `apercu.py lea` la montre avant de la cuire. Le détail est dans
+  [docs/personnages.md](docs/personnages.md).
 
 ## Performance
 
