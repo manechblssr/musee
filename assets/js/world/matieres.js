@@ -180,6 +180,9 @@ varying vec3 vMonde;
   varying vec4 vJour;
   varying vec3 vLampe;
 #endif
+#ifdef VIVANT
+  varying vec3 vSpot;
+#endif
 #ifdef L_SONDE
   uniform sampler2D uSondesJour, uSondesLampes;
   uniform vec4 uSondesCadre;
@@ -236,6 +239,11 @@ const VERTEX_CORPS = /* glsl */ `
     vec3 nm = normalize( ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz );
     vec2 q = clamp( ( vMonde.xz - uSondesCadre.xy ) * uSondesCadre.zw, uSondesPas * 0.5, 1.0 - uSondesPas * 0.5 );
     vCuite = cube( uSondesJour, q, nm ) * uJour + cube( uSondesLampes, q, nm ) * uLampes;
+    #ifdef VIVANT
+      // un personnage se lit d'un coup d'œil : la lumière du côté opposé adoucit ses ombres, comme un réflecteur hors champ
+      vCuite = vCuite * 1.18 + ( cube( uSondesJour, q, - nm ) * uJour + cube( uSondesLampes, q, - nm ) * uLampes ) * 0.17;
+      vSpot = face( uSondesJour, 2.0, q ) * uJour + face( uSondesLampes, 2.0, q ) * uLampes;
+    #endif
   #endif
   #ifdef TEINTE
     vTeinte = _teinte;
@@ -257,6 +265,9 @@ uniform float uNiveau;
 #endif
 #ifdef L_SONDE
   varying vec3 vCuite;
+#endif
+#ifdef VIVANT
+  varying vec3 vSpot;
 #endif
 #ifdef TEINTE
   varying vec4 vTeinte;
@@ -385,6 +396,13 @@ const INDIRECT = /* glsl */ `
   // un laiton patiné diffuse aussi la lumière qu'il reçoit : face à un coin sombre, il ne vire pas au noir
   radiance = max( radiance, cuite * metalnessFactor * smoothstep( 0.08, 0.4, material.roughness ) * 0.55 );
 #endif
+#ifdef VIVANT
+  // reflet satiné de la verrière et des spots sur le haut des volumes (front, nez, pommettes) : c'est lui qui sculpte les peaux
+  // foncées, et la lumière cuite, diffuse, n'en donne aucun. Il prend un peu de la couleur qu'il touche : une peau ne vire pas au gris
+  vec3 versSpot = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz + geometryViewDir * 0.45 );
+  vec3 chaud = mix( vec3( 1.0 ), diffuseColor.rgb / max( max( diffuseColor.r, diffuseColor.g ), max( diffuseColor.b, 0.004 ) ), 0.5 );
+  reflectedLight.directSpecular += vSpot * chaud * ( PI * 0.95 * saturate( dot( geometryNormal, versSpot ) ) ) * BRDF_GGX( versSpot, geometryViewDir, geometryNormal, material );
+#endif
 `;
 
 /** Tramage contre les bandes, à l'écran seulement : dans l'image encore linéaire d'un reflet, il ferait du grain dans les bruns. */
@@ -413,15 +431,16 @@ const SOLEIL = THREE.ShaderChunk.lights_fragment_begin.replace(
 /**
  * Branche une matière standard sur la lumière cuite.
  * mode : "mixte", "carte", "sommet" ou "sonde" ; salle : identifiant (atlas et boîte de reflets).
+ * vivant : matière d'un personnage, dont les ombres sont adoucies pour qu'il se lise dans toutes les salles.
  */
-export function eclairer(mat, { mode = "sonde", salle = null, teinte = false, parSommet = false, nr = false, souple = false, feuillage = false, miroir = false, zones = null } = {}) {
+export function eclairer(mat, { mode = "sonde", salle = null, teinte = false, parSommet = false, nr = false, souple = false, feuillage = false, miroir = false, vivant = false, zones = null } = {}) {
   const s = salles[salle] ?? salles.hall;
   const boite = Boolean(salle) && salle !== "ext";
   // au téléphone, le soleil s'arrête au seuil : ni lumière directe ni carte d'ombre à lire dans les salles
   const abri = SOLEIL_DEDANS || salle === "ext" ? null : salle ? "DEDANS" : "SOUS_TOIT";
-  const defs = [`L_${mode.toUpperCase()}`, abri, teinte && "TEINTE", parSommet && "PAR_SOMMET", nr && "NR", boite && "BOITE", souple && "SOUPLE", feuillage && "FEUILLAGE", miroir && "MIROIR", zones && "ZONES"].filter(Boolean);
+  const defs = [`L_${mode.toUpperCase()}`, abri, teinte && "TEINTE", parSommet && "PAR_SOMMET", nr && "NR", boite && "BOITE", souple && "SOUPLE", feuillage && "FEUILLAGE", miroir && "MIROIR", vivant && "VIVANT", zones && "ZONES"].filter(Boolean);
   const tete = defs.map((d) => `#define ${d}\n`).join("") + (abri === "DEDANS" ? "#undef USE_SHADOWMAP\n" : "");
-  mat.userData.cuite = { mode, salle };
+  mat.userData.cuite = { mode, salle, teinte, feuillage };
   if (salle) s.materiaux.add(mat);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lumiere, s.uniforms, miroir && glace, zones);
@@ -634,23 +653,46 @@ export function reglerLumiere({ ciel, jour, allumage, blanc }) {
 const plusFort = { jour: 1, lampes: 4 };
 export function etalonner(plan) { Object.assign(plusFort, plan.lumiere.maxi); }
 
+/** Couleurs portées par les sommets, dans le format que three.js sait lire seul ; `courbe` : elles sont codées comme une image. */
+function couleurs(teinte, courbe) {
+  const v = new Uint16Array(teinte.count * 3);
+  for (let i = 0; i < teinte.count; i++) for (let c = 0; c < 3; c++) v[i * 3 + c] = 65535 * (courbe ? teinte.getComponent(i, c) ** 2.2 : teinte.getComponent(i, c));
+  return new THREE.BufferAttribute(v, 3, true);
+}
+
+/** Vrai quand le musée se passe de sa lumière cuite. */
+export let simple = false;
+
 /**
- * Repli si la carte graphique refuse les shaders du musée : matières standard de three.js,
- * une ambiance chaude et une lumière du ciel. Moins beau, mais toutes les salles restent visitables.
+ * Repli si la carte graphique refuse les shaders du musée : matières standard de three.js et une seule lumière d'ambiance.
+ * Moins beau, mais toutes les salles restent visitables. Le soleil est coupé : sans les cartes cuites, rien ne l'arrête aux murs.
  */
 export function simplifier(scene) {
+  simple = true;
   const vus = new Set();
   scene.traverse((o) => {
+    if (o.isDirectionalLight) o.layers.disableAll();
     for (const m of [o.material].flat()) {
-      if (!m || vus.has(m) || !m.userData?.cuite) continue;
+      const c = m?.userData?.cuite;
+      if (m?.userData?.sansCuisson) { if (!vus.has(m)) m.userData.sansCuisson(); vus.add(m); continue; }
+      if (!c) continue;
+      const t = c.teinte && o.geometry.getAttribute("_teinte");
+      const image = Boolean(m.map) && !c.feuillage;
+      if (t && !o.geometry.getAttribute("color")) o.geometry.setAttribute("color", couleurs(t, !image));
+      if (vus.has(m)) continue;
       vus.add(m);
       m.onBeforeCompile = () => {};
       m.customProgramCacheKey = () => "simple";
       m.normalMap = m.roughnessMap = null;
-      if (o.geometry?.getAttribute("_teinte") && !m.map) m.color.set("#B9A48C");
+      if (t) {
+        m.vertexColors = true;
+        if (image) m.color.multiplyScalar(1.9921875);
+        else if (m.map) m.color.setRGB(1 / 0.0664, 1 / 0.139, 1 / 0.0474); // la texture n'apporte que les touffes
+      }
       m.metalness = Math.min(m.metalness, 0.4);
+      m.envMapIntensity *= 0.35;
       m.needsUpdate = true;
     }
   });
-  scene.add(new THREE.HemisphereLight("#FFF6E8", "#8A6A58", 2.6));
+  scene.add(new THREE.HemisphereLight("#FFF6E8", "#A58C78", 2.1));
 }

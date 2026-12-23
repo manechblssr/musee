@@ -23,10 +23,10 @@ const LIMITS = {
 const GLOBAL = { max: 120, windowMs: 10 * 60e3 }; // tous visiteurs confondus
 const PER_WORK = 12;       // visiteurs gardés par œuvre (les plus récents)
 const GUESTBOOK_MAX = 60;  // mots affichés dans le livre d'or
-const MODELS = 4;          // visiteur-1..4.glb : personnages ouverts à tous
+const MODELS = 4;          // personnages ouverts à tous ; l'interprète voyage dans la graine (assets/js/data/distribution.js)
 // Créateur du musée : reconnu par son adresse IP, gardée côté serveur seulement (variable OWNER_IPS,
 // jamais dans le code ni renvoyée au site). Il entre directement sous le nom « Manech » avec son
-// personnage exclusif (visiteur-5.glb, indice 4), que le serveur refuse à tout autre visiteur.
+// personnage exclusif (indice 4), que le serveur refuse à tout autre visiteur.
 const OWNER_NAME = "Manech";
 const OWNER_MODEL = 4;
 const OWNER_SEED = 1;

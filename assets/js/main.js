@@ -97,6 +97,7 @@ async function boot() {
     console.error(err);
     return replierEnTexte(RAISONS.webgl);
   }
+  const avis = []; // ce qui manque se dit une fois dans le Hall, jamais derrière le billet
   // un shader refusé par la carte graphique : la visite continue avec un éclairage simplifié
   let shaderRefuse = new URLSearchParams(location.search).has("simple");
   renderer.debug.onShaderError = (gl, programme, vs, fs) => {
@@ -141,6 +142,7 @@ async function boot() {
       started = true;
       hud.setRoom(currentRoom ?? "hall", { discret: true });
       tour?.invite();
+      avis.forEach((texte, i) => setTimeout(() => hud.toast(texte, 7000), 3000 + i * 7600));
     },
     onTeleport: (id) => teleportTo(id),
     onMapOpen: () => { controls.unlock(); controls.setEnabled(false); },
@@ -157,9 +159,10 @@ async function boot() {
   const dressed = dressMuseum(world, { guestbookEntries: loadGuestbook() });
   const lighting = createLighting(renderer, scene, world.plan, { quality });
   const visibilite = creerVisibilite(world.plan, world.groupes);
+  const vivants = []; // les reflets d'une salle sont capturés une fois pour toutes : les visiteurs, qui bougent, n'y figurent pas
   const daylight = createDaylight({
     renderer, scene, world, lighting, quality, visibilite,
-    hideDuringBake: () => [...lighting.effects, daylight.shafts],
+    hideDuringBake: () => [...lighting.effects, daylight.shafts, ...vivants],
   });
 
   const controls = createControls(camera, renderer.domElement, world.colliders, {
@@ -312,11 +315,12 @@ async function boot() {
   });
 
   /* Visiteurs vivants : un par commentaire ------------------------------- */
-  const visitors = await createVisitors({ scene, world, colliders: world.colliders });
+  const visitors = await createVisitors({ scene, world, colliders: world.colliders, renderer });
   entranceP.then((e) => e?.attach(visitors.figure));
   // la file d'attente sur le parvis : une personne par visiteur du site, vue pendant l'arrivée
   const queue = visitors.queue(await visitsP, coarse ? 180 : 500);
   scene.add(queue);
+  vivants.push(visitors.group, queue);
 
   /* Son et chasse aux moutons dorés --------------------------------------- */
   hud.setSound(sound.muted);
@@ -596,7 +600,7 @@ async function boot() {
         const dist = Math.hypot(dx, dz);
         if (dist > 0.25) {
           const wantYaw = Math.atan2(-dx, -dz);
-          const aimY = 1.48 * (npc.root.scale.y || 1);
+          const aimY = npc.visage;
           const wantPitch = Math.max(-0.35, Math.min(0.28, Math.atan2(aimY - world.plan.eye, dist)));
           controls.lookAt(wantYaw, wantPitch);
         }
@@ -794,8 +798,9 @@ async function boot() {
   if (shaderRefuse) {
     simplifier(scene);
     await renderer.compileAsync(scene, camera);
-    setTimeout(() => hud.toast(L("Votre carte graphique refuse l'éclairage du musée : la visite continue en version simplifiée.", "Your graphics card rejects the museum's lighting: the visit continues in a simplified version.")), 9000);
+    avis.push(L("Votre carte graphique refuse l'éclairage du musée : la visite continue en version simplifiée.", "Your graphics card rejects the museum's lighting: the visit continues in a simplified version."));
   }
+  if (!visitors.figure) avis.push(L("Les visiteurs n'ont pas pu entrer. Leurs commentaires se lisent sur chaque œuvre.", "The visitors could not come in. Their comments can be read on each work."));
   // les glaces des toilettes renvoient vraiment la pièce ; sur téléphone, elles gardent le reflet capturé de la salle
   const miroir = coarse || shaderRefuse ? null : creerMiroir({
     renderer, scene, groupe: world.groupes.wc, visibilite, visiteurs: visitors,

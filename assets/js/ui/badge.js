@@ -4,8 +4,8 @@
  * tout autre visiteur. Un commentaire porte le personnage ; un mot du livre d'or porte le nom.
  */
 import { L } from "../core/i18n.js";
+import { OWNER_MODEL } from "../data/distribution.js";
 
-export const OWNER_MODEL = 4;
 export const OWNER_NAME = "Manech";
 
 export const byCreator = (entry) => entry?.model === OWNER_MODEL || entry?.name === OWNER_NAME;

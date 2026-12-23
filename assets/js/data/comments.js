@@ -1,6 +1,6 @@
 /**
  * Commentaires des visiteurs sur les œuvres, partagés entre tous les visiteurs du musée.
- * Chaque commentaire porte son visiteur 3D : modèle (0-3, visiteur-N.glb) et graine de tenue.
+ * Chaque commentaire porte son visiteur 3D : un modèle et une graine, que data/distribution.js traduit en personnage.
  * Source : l'API publique (core/api.js) ; une copie est gardée sur l'appareil pour un affichage
  * immédiat au chargement. Si le serveur est injoignable, le commentaire est gardé sur l'appareil
  * (marqué « local ») et le musée continue de fonctionner.
@@ -13,7 +13,7 @@ import { api, apiEnabled } from "../core/api.js";
 const KEY = "musee:commentaires";
 const MINE = "musee:mes-commentaires"; // id -> jeton de suppression (ou "local")
 const MAX_PER_WORK = 12;
-const MODELS = 5; // 0-3 : personnages publics ; 4 : personnage du créateur (attribué par le serveur seulement)
+const MODELS = 5; // 0-3 : ouverts à tous ; 4 : le créateur (attribué par le serveur seulement)
 const listeners = new Set();
 
 const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? fb; } catch { return fb; } };

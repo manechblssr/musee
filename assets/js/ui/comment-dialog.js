@@ -1,14 +1,13 @@
 /**
  * Fenêtre « Commenter cette œuvre ». Le commentaire est signé du pseudo et du personnage choisis
- * à l'entrée du musée (data/moi.js) : il est publié pour tous (data/comments.js) et ce même personnage,
- * dans la même tenue, entre dans la salle et se promène devant l'œuvre.
+ * à l'entrée du musée (data/moi.js) : il est publié pour tous (data/comments.js) et ce même personnage
+ * entre dans la salle et se promène devant l'œuvre.
  */
 import { L } from "../core/i18n.js";
 import { icons } from "../core/icons.js";
 import { comments, formatDate } from "../data/comments.js";
 import { moi } from "../data/moi.js";
-import { MODEL_NAMES } from "./avatar-picker.js";
-
+import { interprete, legende, portrait } from "../data/distribution.js";
 import { escapeHTML as esc, cleanText, honeypotHTML, looksLikeLink, spamGuard } from "../core/security.js";
 import { creatorBadge } from "./badge.js";
 
@@ -43,10 +42,10 @@ export function createCommentDialog({ onClose, onPosted, onRemoved }) {
 
   const paintAs = () => {
     const me = moi.get();
-    el.querySelector("[data-as]").innerHTML = L(
-      `Publié en tant que <strong>${esc(moi.name)}</strong> · ${esc(MODEL_NAMES[me.model] ?? "")}`,
-      `Posted as <strong>${esc(moi.name)}</strong> · ${esc(MODEL_NAMES[me.model] ?? "")}`);
-    if (moi.owner) el.querySelector("[data-as]").insertAdjacentHTML("beforeend", creatorBadge({ model: me.model }));
+    const qui = interprete(me);
+    const nom = `<strong>${esc(moi.name)}</strong>${moi.owner ? creatorBadge({ model: me.model }) : ""}`;
+    el.querySelector("[data-as]").innerHTML = `<img src="${portrait(qui)}" alt="" width="44" height="44"><span>${L(`Publié en tant que ${nom}`, `Posted as ${nom}`)}${
+      moi.owner ? "" : `<br>${L(`Personnage : ${esc(legende(qui))}`, `Character: ${esc(legende(qui))}`)}`}</span>`;
   };
   const paintList = () => {
     list.innerHTML = comments

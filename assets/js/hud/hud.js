@@ -626,12 +626,12 @@ export function createHUD({ plan, onEnter, onTeleport, onMapOpen, onMapClose }) 
       el.classList.toggle("is-done", count === total);
       if (pulse) api.toast(L(`Mouton doré : ${count} / ${total}`, `Golden sheep: ${count} / ${total}`));
     },
-    toast(text) {
+    toast(text, duree = 2600) {
       const el = $(".hud-toast");
       el.textContent = text;
       el.classList.add("is-on");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("is-on"), 2600);
+      toastTimer = setTimeout(() => el.classList.remove("is-on"), duree);
     },
     fade(during) {
       const f = $(".hud-fade");

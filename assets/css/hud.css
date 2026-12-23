@@ -463,14 +463,37 @@ body:has(.tour:not([hidden]):not(.is-away)) :is(.hud-controls, .hud-hint) { opac
   opacity: 1; border-color: transparent; color: var(--c-accent);
   background: linear-gradient(90deg, #E2C9BF calc(var(--p) * 100%), #F0E4D6 0);
 }
-.entree .avatar { grid-template-columns: 7.5rem minmax(0, 1fr); gap: .8rem; justify-items: stretch; }
-.entree .avatar__preview { width: 7.5rem; height: 12.4rem; }
-.entree .avatar__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.entree .avatar__choice { grid-template-columns: 1fr; align-content: start; justify-items: center; text-align: center; padding: .4rem .3rem .5rem; gap: .35rem; }
-.entree .avatar__thumb { width: 2.75rem; height: 3.5rem; }
-.entree .avatar__name { font-size: .8125rem; line-height: 1.2; overflow-wrap: break-word; }
-.entree .avatar:not(.is-ready) .avatar__thumb { animation: thumb-wait 1.2s ease-in-out infinite alternate; }
-@keyframes thumb-wait { from { opacity: .45; } to { opacity: .9; } }
+/* Le casting : l'aperçu en pied, les six rôles, puis les trois interprètes du rôle choisi */
+.avatar { position: relative; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .5rem .7rem; }
+.avatar__hasard {
+  position: absolute; right: 0; bottom: 100%; display: inline-flex; align-items: center; gap: .4rem; min-height: var(--cible); padding: 0 .1rem; margin-bottom: -.45rem;
+  font: 600 .875rem/1 var(--font-body); color: var(--c-accent); background: none; border: 0; cursor: pointer;
+}
+.avatar__hasard svg { width: 1.2rem; height: 1.2rem; transition: transform 420ms var(--ease-out); }
+.avatar__hasard:hover { text-decoration: underline; text-underline-offset: .25em; }
+.avatar__hasard:active svg { transform: rotate(200deg) scale(.86); transition-duration: 0s; }
+.avatar__scene {
+  position: relative; min-height: 12.75rem; overflow: hidden; border-radius: 3.75rem 3.75rem 3px 3px;
+  background: radial-gradient(120% 60% at 50% 96%, #D8B9A4, #0000 70%), linear-gradient(#F3E3D2, #EBD3C0);
+}
+.avatar__pied, .avatar__preview { position: absolute; left: 0; bottom: 0; width: 100%; height: 12.75rem; }
+.avatar__pied { object-fit: contain; }
+.avatar__preview, .avatar.is-vivant .avatar__pied { opacity: 0; }
+.avatar.is-vivant .avatar__preview { opacity: 1; }
+.avatar__roles, .avatar__gens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+.avatar__gens { grid-column: 1 / -1; }
+.avatar__choix {
+  position: relative; display: grid; align-content: start; justify-items: center; gap: .15rem; padding: .2rem .15rem .35rem; border-radius: 4px; cursor: pointer;
+  text-align: center; font: 500 .8125rem/1.15 var(--font-body); color: var(--c-text); transition: background var(--dur-1);
+}
+.avatar__choix input { position: absolute; opacity: 0; pointer-events: none; }
+.avatar__choix img { width: 3.6rem; height: 3.6rem; border-radius: 50%; background: #EAD5C3; box-shadow: 0 0 0 1px var(--c-border); transition: box-shadow var(--dur-1); }
+.avatar__choix:hover { background: color-mix(in srgb, var(--c-sel) 55%, transparent); }
+.avatar__choix:has(input:checked) { background: var(--c-sel); color: var(--c-accent); font-weight: 650; }
+.avatar__choix:has(input:checked) img { box-shadow: 0 0 0 2.5px var(--c-accent); }
+.avatar__choix:has(input:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+.avatar__gens .avatar__choix { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; align-content: center; gap: .5rem; min-height: var(--cible); padding: .2rem .5rem .2rem .25rem; border-radius: 99px; text-align: left; font-size: .875rem; }
+.avatar__gens .avatar__choix img { width: 2.25rem; height: 2.25rem; }
 
 @media (max-width: 60em) {
   .start.has-entree { grid-template-columns: minmax(0, 30rem); align-content: start; gap: 28px; }
@@ -491,11 +514,17 @@ body:has(.tour:not([hidden]):not(.is-away)) :is(.hud-controls, .hud-hint) { opac
   .entree { --souche: 4.25rem; }
 }
 @media (max-width: 26.25em) {
-  .entree { padding-inline: 1.1rem; }
+  /* tout se resserre pour que les trois interprètes tiennent au-dessus de la souche */
+  .start.has-entree { gap: 20px; }
+  .start.has-entree .start__facade { width: min(100%, 17rem); }
+  .start__title { margin-top: 14px; }
+  .start__progress { margin-top: 1rem; }
+  .entree { gap: .8rem; padding: 1.25rem 1.1rem 0; }
   .entree__souche { margin-inline: -1.1rem; padding-inline: 1.1rem; }
-  .entree .avatar { grid-template-columns: 6rem minmax(0, 1fr); }
-  .entree .avatar__preview { width: 6rem; height: 8rem; }
-  .entree .avatar__choice { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .avatar { grid-template-columns: 5.6rem minmax(0, 1fr); column-gap: .45rem; }
+  .avatar__choix img { width: 3.1rem; height: 3.1rem; }
+  .avatar__gens { gap: .1rem; }
+  .avatar__gens .avatar__choix { gap: .35rem; padding-right: .25rem; font-size: .8125rem; }
 }
 
 /* --------------------------------------------------------------------------
@@ -563,7 +592,6 @@ body:has(.halo.is-on) .enseigne { opacity: 0; transition-duration: 160ms; }
   .start__facade path, .start__fenetre rect, .start__progress-fill { transition: none; }
   .start::before, .start::after { transition: opacity 300ms; }
   .start.is-gone::before, .start.is-gone::after { transform: none; opacity: 0; }
-  .entree .avatar:not(.is-ready) .avatar__thumb { animation: none; }
   .talon__fond, .talon__nom.is-neuf span, .enseigne.is-on, .hud-pop { transition: none; animation: none; }
   .hud-fade { background: var(--carton); opacity: 0; }
   .hud-fade::before, .hud-fade::after { display: none; }
