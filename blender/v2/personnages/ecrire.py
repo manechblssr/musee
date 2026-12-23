@@ -12,6 +12,7 @@ import json
 import os
 import struct
 import subprocess
+import time
 
 import numpy as np
 from PIL import Image
@@ -92,7 +93,14 @@ def image(a, chemin, qualite, taille=None):
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
     if taille:
         im = im.resize((taille, taille), Image.LANCZOS)
-    im.save(chemin, quality=qualite, method=6)
+    for essai in range(12):                                       # sous Windows, un antivirus ou un serveur local retient parfois le fichier un instant
+        try:
+            im.save(chemin, quality=qualite, method=6)
+            break
+        except OSError:
+            if essai == 11:
+                raise
+            time.sleep(0.3)
     return os.path.getsize(chemin)
 
 

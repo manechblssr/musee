@@ -405,10 +405,10 @@ function partager(g) {
 
 /** Charge les silhouettes de la foule et le registre ; les versions détaillées arrivent ensuite, à la demande. */
 export async function chargerPersonnages() {
-  const [registre, foule] = await Promise.all([
-    insister(() => fetch(`${DOSSIER}personnages.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`personnages.json : ${r.status}`))))),
-    insister(() => lecteur().loadAsync(`${DOSSIER}foule.glb`)),
-  ]);
+  // le registre est revérifié à chaque visite et date les autres fichiers : une forme gardée en cache ne reçoit pas la texture d'une autre version
+  const registre = await insister(() => fetch(`${DOSSIER}personnages.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`personnages.json : ${r.status}`)))));
+  const fichier = (nom) => `${DOSSIER}${nom}?v=${registre.version}`;
+  const foule = await insister(() => lecteur().loadAsync(fichier("foule.glb")));
   const basses = new Map();
   foule.scene.updateMatrixWorld(true);
   foule.scene.traverse((o) => o.isMesh && basses.set(o.name, geometrie(o)));
@@ -440,9 +440,9 @@ export async function chargerPersonnages() {
     k.promesse = new Promise((r) => { k.dire = r; });
     k.charger = async () => {
       const [g, couleur, relief] = await Promise.all([
-        insister(() => lecteur().loadAsync(`${DOSSIER}${nom}.glb`)),
-        image(`${DOSSIER}${nom}${LITE ? "_leger" : ""}.webp`, true),
-        LITE ? null : image(`${DOSSIER}${nom}_relief.webp`, false),
+        insister(() => lecteur().loadAsync(fichier(`${nom}.glb`))),
+        image(fichier(`${nom}${LITE ? "_leger" : ""}.webp`), true),
+        LITE ? null : image(fichier(`${nom}_relief.webp`), false),
       ]);
       let mesh = null;
       g.scene.traverse((o) => { if (o.isMesh) mesh = o; });

@@ -510,6 +510,12 @@ def rides(centre, axe, portee, ampleur, pas, sens=None, net=1.6):
     return fn
 
 
+def entoile(bord, *plis):
+    """Des plis qui s'éteignent à l'approche d'un bord (`bord(P)` : mètres qui en séparent) : un devant de veste reste droit."""
+    fn = somme(*plis)
+    return lambda P: fn(P) * doux(0.006, 0.034, bord(P)).astype(F)
+
+
 # --- maillage ---------------------------------------------------------------
 
 def evaluer(f, P, bloc=120000):

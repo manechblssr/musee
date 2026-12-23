@@ -331,6 +331,11 @@ def enregistrer(nom):
     for im in bpy.data.images:
         if im.source == "FILE":
             im.filepath = "//../../../../assets/models/personnages/" + os.path.basename(im.filepath)
+    # l'explorateur de fichiers de Blender retient le dossier personnel de la machine : il ne doit pas partir dans le dépôt
+    for espace in (e for ecran in bpy.data.screens for zone in ecran.areas for e in zone.spaces):
+        if espace.type == "FILE_BROWSER" and espace.params:
+            espace.params.directory = b"/" * 500                      # recouvre tout l'ancien texte, que Blender garde au-delà du nouveau
+            espace.params.directory = b"//"
     bpy.ops.wm.save_as_mainfile(filepath=f, compress=True, relative_remap=False, check_existing=False)
     print(f"{nom} : {os.path.getsize(f) // 1024} Ko, {len(bpy.data.actions)} animations, {len(r)} personne(s)", flush=True)
 

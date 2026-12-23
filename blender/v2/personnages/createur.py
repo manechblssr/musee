@@ -9,7 +9,7 @@ from atelier import melanger, sculpter
 from coiffure import calotte, lisiere, meche
 from fabrique import alleger
 from corps import basket, bouton, entrejambe, jambes, manche, poids_avant_bras, poids_bras, poids_jambes, poids_tronc, squelette, sur, poids_cheville
-from formes import boite, coller, coque, creux, cylindre, demi_espace, doux, ell, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
+from formes import boite, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import prise
 from tetes import carnation, paupieres_haut, poids_visage, sourcils, traits, visage
 
@@ -98,7 +98,7 @@ def corps():
     dedans = f.gonfler(loft(S[:-1] + [(0.660,) + S[-1][1:]], expo=2.3, rond=0.012), -0.012)
     ve = moins(moins(plein, dedans, k=0.003), libre(lambda P: ecart(P) * 0.85), k=0.008)
     ve = f.relief(ve, somme(creux([(0, 0.15, 1.28), (0, 0.14, 0.73)], 0.003, 0.0035), creux([(0.085, -0.15, 1.02), (0.100, -0.15, 0.90)], 0.0026, 0.0030), creux([(-0.085, -0.15, 1.02), (-0.100, -0.15, 0.90)], 0.0026, 0.0030),
-                            rides((0.17, -0.05, 0.80), (0.2, 0, 1), 0.09, 0.0062, 0.050), rides((-0.17, -0.05, 0.80), (-0.2, 0, 1), 0.09, 0.0062, 0.050), rides((0, 0.13, 0.90), (0, 0, 1), 0.10, 0.0058, 0.052), rides((0.14, -0.07, 1.17), (0.9, 0, 0.6), 0.07, 0.0052, 0.036), rides((-0.14, -0.07, 1.17), (-0.9, 0, 0.6), 0.07, 0.0052, 0.036)))
+                            entoile(ecart, rides((0.17, -0.05, 0.80), (0.2, 0, 1), 0.09, 0.0062, 0.050), rides((-0.17, -0.05, 0.80), (-0.2, 0, 1), 0.09, 0.0062, 0.050), rides((0, 0.13, 0.90), (0, 0, 1), 0.10, 0.0058, 0.052), rides((0.14, -0.07, 1.17), (0.9, 0, 0.6), 0.07, 0.0052, 0.036), rides((-0.14, -0.07, 1.17), (-0.9, 0, 0.6), 0.07, 0.0052, 0.036))))
     rab = []
     for s in (1, -1):                                                                     # poches à rabat, poche de poitrine à gauche
         p, n = sur(plein, s * 0.158, 0.855)

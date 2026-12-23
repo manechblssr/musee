@@ -84,5 +84,14 @@ tete.writeUInt32LE(0x4e4f534a, 16);
 const tb = Buffer.alloc(8);
 tb.writeUInt32LE(taille, 0);
 tb.writeUInt32LE(0x004e4942, 4);
-writeFileSync(sortie, Buffer.concat([tete, js, tb, ...morceaux]));
+// sous Windows, un antivirus ou un serveur local retient parfois le fichier un instant
+for (let essai = 1; ; essai++) {
+  try {
+    writeFileSync(sortie, Buffer.concat([tete, js, tb, ...morceaux]));
+    break;
+  } catch (e) {
+    if (essai === 12) throw e;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
 console.log(`${(b.length / 1e6).toFixed(1)} Mo → ${((28 + js.length + taille) / 1e6).toFixed(2)} Mo, ${j.meshes.length} maillages`);

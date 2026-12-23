@@ -5,7 +5,10 @@ Modelage → fichiers du site.
 
 Chaque corps et chaque tête est cuit à part puis gardé dans blender/v2/cache/personnages ; la foule et le registre sont refaits
 à partir de tout ce qui s'y trouve (`--assembler` : seulement cette dernière étape). Demande le module bpy (Blender 5), numpy, scipy, scikit-image, pillow, et node pour la compression.
+
+PERSO_GPU=1 confie l'ombre propre à la carte graphique : deux fois plus rapide, même résultat à 0,015 près.
 """
+import hashlib
 import importlib
 import json
 import os
@@ -13,12 +16,15 @@ import pickle
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 CACHE = os.path.join(ICI, "..", "cache", "personnages")
 os.makedirs(CACHE, exist_ok=True)
 os.environ.setdefault("PERSO_CACHE", os.path.join(CACHE, "modelage"))
+if os.environ.get("PERSO_GPU") == "1":
+    os.environ.setdefault("CYCLES_ONEAPI_ALL_DEVICES", "1")         # sans quoi Cycles écarte une puce Intel dont il juge le pilote ancien
 
 import numpy as np
 
@@ -84,8 +90,10 @@ def ombres(silhouette, qui):
     if qui:
         return [(dict(sourcilG=(-16, 0, 0), sourcilD=(-16, 0, 0)), 0.85)]
     P = POSTURES[silhouette]
-    bouge = lambda p: any(p.get(o) != P["debout"].get(o) for o in ("brasG", "brasD", "pan"))
-    return [(P["debout"], 1), (P["marche"], 1)] + [(p, 0.65) for n, p in P.items() if n not in ("debout", "marche", "parle2") and bouge(p)]
+    bouge = {n: {o for o in ("brasG", "brasD", "pan") if p.get(o) != P["debout"].get(o)} for n, p in P.items() if n not in ("debout", "marche")}
+    # le second geste de parole ne compte que s'il est seul à lever un bras (l'enfant)
+    bouge["parle2"] -= set().union(*(o for n, o in bouge.items() if n != "parle2"))
+    return [(P["debout"], 1), (P["marche"], 1)] + [(P[n], 0.65) for n, o in bouge.items() if o]
 
 
 def cuire(silhouette, qui, taille=1024, relief=512):
@@ -159,6 +167,12 @@ def assembler():
     ordre = {p[0]: i for i, p in enumerate(PERSONNES)}
     reg["personnes"].sort(key=lambda x: ordre[x["id"]])
     o = foule.ecrire(os.path.join(ecrire.SORTIE, "foule.glb"))
+    # une version pour tous les fichiers : le site la joint à leurs adresses, une forme gardée en cache ne reçoit pas la texture d'une autre
+    v = hashlib.sha1()
+    for n in sorted(os.listdir(ecrire.SORTIE)):
+        if n.endswith((".glb", ".webp")):
+            v.update(open(os.path.join(ecrire.SORTIE, n), "rb").read())
+    reg["version"] = v.hexdigest()[:8]
     json.dump(reg, open(os.path.join(ecrire.SORTIE, "personnages.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
     for n, t in total.items():
         print(f"{n:10s} glb {t['glb'] // 1024:4d} Ko  couleur {t['couleur'] // 1024:4d}  relief {t['relief'] // 1024:4d}  léger {t['leger'] // 1024:3d}  {t['triangles']} triangles")
@@ -173,16 +187,12 @@ if __name__ == "__main__":
         sys.exit()
     lots = [n for n in list(SILHOUETTES) + [p[0] for p in PERSONNES] if not a or n in a or next((p[2] for p in PERSONNES if p[0] == n), None) in a]
     if "--assembler" not in sys.argv:
-        en, reste, rates = [], list(lots), []
-        while en or reste:
-            while reste and len(en) < 4:
-                n = reste.pop(0)
-                en.append((n, subprocess.Popen([sys.executable, "-X", "utf8", __file__, n, "--un"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")))
-            n, p = en.pop(0)
-            out = p.communicate()[0]
-            print("\n".join(x for x in out.splitlines() if x.strip() and not x.startswith(("Info", "Fra", "Warning: Unwrap"))), flush=True)
-            if p.returncode:
-                rates.append(n)
+        def lancer(n):
+            p = subprocess.run([sys.executable, "-X", "utf8", __file__, n, "--un"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+            print("\n".join(x for x in p.stdout.splitlines() if x.strip() and not x.startswith(("Info", "Fra", "Warning: Unwrap"))), flush=True)
+            return n if p.returncode else None
+        with ThreadPoolExecutor(4) as quatre:
+            rates = [n for n in quatre.map(lancer, lots) if n]
         if rates:
             sys.exit("Lots en échec : " + ", ".join(rates))
     assembler()
