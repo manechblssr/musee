@@ -8,10 +8,12 @@ archive/
 Hunyuan3D-2/
 *.blend
 *.blend1
-# de Blender, seule la chaîne de la version 2 est versionnée : scripts, scène de départ et scène aménagée
+# de Blender, seule la chaîne de la version 2 est versionnée : scripts, scène de départ, scène aménagée et personnages
 blender/*
 !blender/v2/
 !blender/v2/*.blend
+!blender/v2/personnages/scenes/*.blend
+blender/v2/personnages/scenes/sauvegardes/
 blender/v2/cache/
 __pycache__/
 # modèle avant compression, réécrit à chaque export, et l'outil qui le compresse

@@ -1,146 +1,143 @@
 /**
- * Sélecteur de personnage : aperçu 3D qui tourne, quatre portraits dans la tenue courante,
- * « Autre tenue ». Utilisé à l'entrée du musée (ui/entrance.js).
- * L'aperçu est un petit rendu three.js séparé, dessiné seulement tant que le sélecteur est affiché ;
- * libéré (contexte WebGL rendu) par destroy() une fois dans le musée.
+ * Choix du personnage, sur le billet d'entrée (ui/entrance.js) : six rôles, trois interprètes par rôle, ou « Au hasard ».
+ * Les portraits (assets/img/visiteurs) s'affichent tout de suite ; quand les modèles arrivent, le personnage choisi prend vie sur
+ * son présentoir. Ce petit rendu ne tourne que tant que le billet est à l'écran ; destroy() rend le contexte WebGL.
  */
-import * as THREE from "three";
 import { L } from "../core/i18n.js";
+import { icons } from "../core/icons.js";
+import { coder, enPied, interprete, legende, PERSONNES, portrait, PUBLICS, ROLES } from "../data/distribution.js";
+import { creerPresentoir } from "./presentoir.js";
 
-export const MODEL_NAMES = [
-  L("Randonneur à casquette", "Hiker in a cap"),
-  L("Étudiante à queue-de-cheval", "Student with a ponytail"),
-  L("Monsieur au béret", "Gentleman in a beret"),
-  L("Doudoune et bonnet", "Puffer jacket and beanie"),
-  L("Costume bleu ardoise", "Slate-blue suit"), // personnage du créateur, jamais proposé dans le sélecteur
-];
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const calme = matchMedia("(prefers-reduced-motion: reduce)");
+const FACE = -0.42; // de trois quarts, comme sur les portraits
+const [REPOS, TOUR] = [6.2, 3.2]; // secondes de face, puis le temps d'un tour complet
 
 /**
  * @param {HTMLElement} host  conteneur (le balisage est créé dedans)
- * @param {{ model:number, seed:number, modelCount?:number, randomSeed:()=>number, onChange?:(v)=>void }} opts
+ * @param {{ model:number, seed:number, onChange?:(v:{model:number, seed:number})=>void }} opts
  */
-export function createAvatarPicker(host, { model, seed, modelCount = 4, randomSeed, onChange }) {
-  const value = { model, seed };
+export function createAvatarPicker(host, { model, seed, onChange }) {
+  const variation = (seed >>> 5) & 0x7ff;
+  let qui = Math.min(interprete({ model, seed }), PUBLICS - 1);
+  // chaque rôle se présente sous les traits d'un de ses interprètes, pas toujours le même
+  const visage = Array.from({ length: 6 }, () => Math.floor(Math.random() * 3));
+  const role = () => PERSONNES[qui].role;
+  visage[role()] = qui % 3;
+
   host.classList.add("avatar");
   host.innerHTML = `
-    <div class="avatar__stage">
+    <button class="avatar__hasard" type="button" data-hasard>${icons.de}${L("Au hasard", "Surprise me")}</button>
+    <div class="avatar__scene">
+      <img class="avatar__pied" data-pied alt="" width="200" height="340">
       <canvas class="avatar__preview" data-preview aria-hidden="true"></canvas>
-      <button class="btn btn--ghost avatar__reroll" type="button" data-reroll>${L("Autre tenue", "Another outfit")}</button>
     </div>
-    <div class="avatar__choices" role="radiogroup" aria-label="${L("Personnage", "Character")}">
-      ${Array.from({ length: modelCount }, (_, i) => `
-        <label class="avatar__choice">
-          <input type="radio" name="avatar-model" value="${i}">
-          <span class="avatar__thumb"><img alt="" data-thumb="${i}" width="72" height="96"></span>
-          <span class="avatar__name">${MODEL_NAMES[i] ?? L(`Visiteur ${i + 1}`, `Visitor ${i + 1}`)}</span>
+    <div class="avatar__roles" role="radiogroup" aria-label="${L("Personnage", "Character")}">
+      ${ROLES.slice(0, 6).map((nom, r) => `
+        <label class="avatar__choix">
+          <input type="radio" name="avatar-role" value="${r}">
+          <img alt="" data-role="${r}" width="96" height="96">
+          <span>${nom}</span>
         </label>`).join("")}
-    </div>`;
+    </div>
+    <div class="avatar__gens" role="radiogroup" aria-label="${L("Qui l'incarne", "Who plays the part")}">
+      ${[0, 1, 2].map((v) => `
+        <label class="avatar__choix">
+          <input type="radio" name="avatar-qui" value="${v}">
+          <img alt="" data-qui="${v}" width="96" height="96">
+          <span></span>
+        </label>`).join("")}
+    </div>
+    <p class="sr-only" aria-live="polite" data-dire></p>`;
+  const $ = (s) => host.querySelector(s);
+  const pied = $("[data-pied]");
+  const canvas = $("[data-preview]");
 
-  let figure = null;
-  let view = null;
-  let raf = 0;
-  let last = 0;
-  let alive = true;
+  let fabrique = null, scene = null, figure = null;
+  let raf = 0, avant = 0, t = 0, salut = 0, vivant = true;
 
-  function ensureView() {
-    if (view || !figure) return view;
-    const canvas = host.querySelector("[data-preview]");
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight("#FFF6E8", "#6B1E2E", 1.5));
-    const key = new THREE.DirectionalLight("#FFE6C2", 2.4);
-    key.position.set(1.6, 3, 2.6);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight("#C9A24B", 1.2);
-    rim.position.set(-2, 2, -2);
-    scene.add(rim);
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.08, 40), new THREE.MeshStandardMaterial({ color: "#2B1B17", roughness: 0.55, metalness: 0.1 }));
-    plinth.position.y = -0.04;
-    scene.add(plinth);
-    const camera = new THREE.PerspectiveCamera(28, 3 / 4, 0.1, 20);
-    camera.position.set(0, 1.05, 4.6);
-    camera.lookAt(0, 0.92, 0);
-    const holder = new THREE.Group();
-    holder.rotation.y = -0.45;
-    scene.add(holder);
-    view = { renderer, scene, camera, holder, current: null };
-    const w = canvas.clientWidth || 150;
-    const h = canvas.clientHeight || 200;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    return view;
+  function peindre() {
+    const r = role();
+    host.querySelectorAll("[data-role]").forEach((img) => { const s = portrait(+img.dataset.role * 3 + visage[+img.dataset.role]); if (img.getAttribute("src") !== s) img.src = s; });
+    host.querySelectorAll("[name=avatar-role]").forEach((i) => { i.checked = +i.value === r; });
+    host.querySelectorAll("[name=avatar-qui]").forEach((i) => {
+      const p = PERSONNES[r * 3 + +i.value];
+      i.checked = p.indice === qui;
+      const img = i.nextElementSibling;
+      if (img.getAttribute("src") !== portrait(p.indice)) img.src = portrait(p.indice);
+      img.nextElementSibling.textContent = p.nom;
+    });
+    pied.src = enPied(qui);
   }
-  function show(i) {
-    if (view.current) {
-      view.holder.remove(view.current);
-      view.current.userData.dispose?.();
-    }
-    view.current = figure(value.seed, i);
-    view.holder.add(view.current);
+  function choisir(indice, { dire = false } = {}) {
+    if (indice === qui) return;
+    qui = indice;
+    visage[role()] = qui % 3;
+    peindre();
+    presenter();
+    if (dire) $("[data-dire]").textContent = legende(qui);
+    onChange?.(valeur());
   }
-  const draw = () => view.renderer.render(view.scene, view.camera);
-  function paintThumbs() {
-    const saved = view.holder.rotation.y;
-    view.holder.rotation.y = -0.45;
-    for (let i = 0; i < modelCount; i++) {
-      show(i);
-      draw();
-      host.querySelector(`[data-thumb="${i}"]`).src = view.renderer.domElement.toDataURL("image/png");
-    }
-    view.holder.rotation.y = saved;
-    show(value.model);
-    draw();
+  const valeur = () => coder(qui, variation);
+
+  /* Aperçu vivant ---------------------------------------------------------- */
+  function presenter() {
+    if (!scene) return;
+    host.classList.remove("is-vivant");
+    if (figure) { scene.plateau.remove(figure.root); figure.dispose(); }
+    figure = fabrique(qui);
+    scene.plateau.add(figure.root);
+    t = 0;
+    salut = 0.5;
+    if (calme.matches) figure.promesse.then(() => vivant && image(0));
   }
-  function select(i) {
-    value.model = i;
-    host.querySelectorAll("input[name=avatar-model]").forEach((r) => (r.checked = Number(r.value) === i));
-    if (view) { show(i); draw(); }
-    onChange?.({ ...value });
+  function image(dt) {
+    t += dt;
+    const phase = t % (REPOS + TOUR) - REPOS;
+    const k = phase > 0 ? phase / TOUR : 0;
+    const tour = Math.PI * 2 * k * k * (3 - 2 * k);
+    scene.plateau.rotation.y = FACE + tour;
+    // il salue de son geste à lui, puis suit le visiteur des yeux tant qu'il lui fait face
+    const face = tour < 0.9 || tour > 5.4 ? Math.atan2(Math.sin(-FACE - tour), Math.cos(FACE + tour)) : 0;
+    figure.jouer(dt, t, { mode: "observe", vitesse: 0, tourne: 0, temps: t, parle: false, signature: t > salut && t < salut + 3.6, lacet: Math.max(-0.7, Math.min(0.7, face)), tangage: 0 });
+    scene.dessiner();
+    if (figure.pret) host.classList.add("is-vivant");
   }
-  function spin(now) {
-    if (!alive || !view) return;
-    const dt = Math.min(0.05, (now - (last || now)) / 1000);
-    last = now;
-    view.holder.rotation.y += dt * 0.7;
-    draw();
-    raf = requestAnimationFrame(spin);
+  function boucle(ms) {
+    if (!vivant || !scene) return;
+    const dt = Math.min(0.05, (ms - (avant || ms)) / 1000);
+    avant = ms;
+    image(dt);
+    raf = requestAnimationFrame(boucle);
   }
 
   host.addEventListener("change", (e) => {
-    if (e.target.name === "avatar-model") select(Number(e.target.value));
+    if (e.target.name === "avatar-role") choisir(+e.target.value * 3 + visage[+e.target.value]);
+    if (e.target.name === "avatar-qui") choisir(role() * 3 + +e.target.value);
   });
-  host.querySelector("[data-reroll]").addEventListener("click", () => {
-    value.seed = randomSeed();
-    if (view) paintThumbs();
-    onChange?.({ ...value });
-  });
-  select(value.model);
+  $("[data-hasard]").addEventListener("click", () => choisir((qui + 1 + Math.floor(Math.random() * (PUBLICS - 1))) % PUBLICS, { dire: true }));
+  peindre();
 
   return {
-    get value() { return { ...value }; },
-    /** Branche la fabrique de personnages (dès que les modèles sont chargés) et lance l'aperçu. */
+    get value() { return valeur(); },
+    /** Modèles chargés : le personnage choisi s'anime. Sans WebGL ni modèles, son portrait suffit. */
     attach(fn) {
-      figure = fn;
-      if (!ensureView()) return;
-      paintThumbs();
-      host.classList.add("is-ready");
-      cancelAnimationFrame(raf);
-      if (!reduced.matches) raf = requestAnimationFrame(spin);
+      if (!fn || scene || !vivant) return;
+      fabrique = fn;
+      try {
+        scene = creerPresentoir(canvas, { largeur: canvas.clientWidth || 120, hauteur: canvas.clientHeight || 204 });
+      } catch (err) {
+        console.warn("Aperçu du personnage indisponible, le portrait reste affiché", err);
+        return;
+      }
+      presenter();
+      if (!calme.matches) raf = requestAnimationFrame(boucle);
     },
     destroy() {
-      alive = false;
+      vivant = false;
       cancelAnimationFrame(raf);
-      if (view) {
-        view.current?.userData.dispose?.();
-        view.renderer.dispose();
-        view.renderer.forceContextLoss();
-        view = null;
-      }
+      figure?.dispose();
+      scene?.dispose();
+      figure = scene = null;
     },
   };
 }

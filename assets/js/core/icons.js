@@ -35,6 +35,7 @@ export const icons = {
   etoile: svg('<path d="M12 3.5c.7 4.6 3.4 7.6 8 8.5-4.6.9-7.3 3.9-8 8.5-.7-4.6-3.4-7.6-8-8.5 4.6-.9 7.3-3.9 8-8.5z" fill="currentColor"/>'),
   plume: svg('<path d="M4 20l1.2-4.6L16.4 4.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L8.6 18.8z"/><path d="m14.4 6.2 3.4 3.4"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  de: svg('<rect x="4" y="4" width="16" height="16" rx="3.6"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="8.6" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="15.4" cy="15.4" r="1.25"/></g>'),
   help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.6 1.3c0 1.6-2.1 2-2.1 3.2"/><circle cx="12" cy="17.2" r=".6" fill="currentColor" stroke="none"/>'),
   minus: svg('<path d="M6 12h12"/>'),
   expand: svg('<path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>'),

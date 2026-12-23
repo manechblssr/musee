@@ -1,5 +1,5 @@
 /**
- * Billet d'entrée, sur l'écran d'accueil : pseudo, personnage, tenue, visite en ligne.
+ * Billet d'entrée, sur l'écran d'accueil : pseudo, personnage, visite en ligne.
  * Se remplit pendant le chargement ; « Entrer dans le musée » lance l'arrivée (et sert de premier geste
  * pour le son et le verrouillage de la souris). Le choix est gardé (data/moi.js) et prérempli ensuite.
  */
@@ -8,7 +8,7 @@ import { checkPseudo, tidyPseudo, PSEUDO_MAX, PSEUDO_REASONS } from "../core/pse
 import { moi } from "../data/moi.js";
 import { createAvatarPicker } from "./avatar-picker.js";
 
-export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
+export function createEntrance({ onSubmit = null } = {}) {
   const start = document.querySelector("[data-start]");
   const me = moi.get();
   const form = document.createElement("form");
@@ -29,9 +29,7 @@ export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
   start.append(form);
   start.classList.add("has-entree");
 
-  const picker = createAvatarPicker(form.querySelector("[data-avatar]"), {
-    model: me.model, seed: me.seed, modelCount, randomSeed: moi.randomSeed,
-  });
+  const picker = createAvatarPicker(form.querySelector("[data-avatar]"), { model: me.model, seed: me.seed });
 
   let resolve;
   const done = new Promise((r) => (resolve = r));
@@ -71,7 +69,7 @@ export function createEntrance({ modelCount = 4, onSubmit = null } = {}) {
   });
 
   return {
-    /** Modèles chargés : l'aperçu 3D et les portraits apparaissent. */
+    /** Modèles chargés : le personnage choisi s'anime. */
     attach: (figure) => picker.attach(figure),
     /** Musée prêt : le bouton d'entrée s'active. */
     ready() {

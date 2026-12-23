@@ -1,5 +1,5 @@
 -- Base partagée du musée (Cloudflare D1, SQLite).
--- Commentaires des œuvres (chacun porte son visiteur : modèle + graine de tenue), livre d'or,
+-- Commentaires des œuvres (chacun porte son visiteur : modèle + graine), livre d'or,
 -- réponse du créateur (reply, reply_at) sous chaque message,
 -- et journal d'envois pour la limitation de fréquence (empreinte d'adresse IP salée, jamais l'IP).
 

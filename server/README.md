@@ -1,7 +1,7 @@
 # API du musée (commentaires, visiteurs, livre d'or)
 
 Cloudflare Worker + base D1 : tous les visiteurs voient les commentaires publiés, leurs visiteurs 3D
-(personnage choisi + tenue) et le livre d'or. Gratuit dans les limites du plan Workers Free.
+(personnage choisi) et le livre d'or. Gratuit dans les limites du plan Workers Free.
 
 ## Ce que fait le serveur
 
