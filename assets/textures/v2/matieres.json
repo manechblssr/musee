@@ -1,0 +1,162 @@
+{
+ "M_Concrete": {
+  "metres": 3.2,
+  "moyenne": [
+   0.0771,
+   0.0518,
+   0.0406
+  ]
+ },
+ "M_DarkWall": {
+  "metres": 2.0,
+  "moyenne": [
+   0.0583,
+   0.0324,
+   0.0224
+  ]
+ },
+ "M_Faience": {
+  "metres": 0.6,
+  "moyenne": [
+   0.8311,
+   0.7581,
+   0.6245
+  ]
+ },
+ "M_Feuillage": {
+  "metres": 0.9,
+  "moyenne": [
+   0.0664,
+   0.139,
+   0.0474
+  ]
+ },
+ "M_Gold": {
+  "metres": 0.8,
+  "moyenne": [
+   0.5581,
+   0.3354,
+   0.0618
+  ]
+ },
+ "M_Grass": {
+  "metres": 2.0,
+  "moyenne": [
+   0.0904,
+   0.1725,
+   0.0541
+  ]
+ },
+ "M_Leather": {
+  "metres": 0.3,
+  "moyenne": [
+   0.0744,
+   0.0186,
+   0.0232
+  ]
+ },
+ "M_Marble": {
+  "metres": 2.4,
+  "moyenne": [
+   0.887,
+   0.8281,
+   0.7183
+  ]
+ },
+ "M_MarbleVein": {
+  "metres": 1.8,
+  "moyenne": [
+   0.8148,
+   0.7234,
+   0.5723
+  ]
+ },
+ "M_Parquet": {
+  "metres": 1.6,
+  "moyenne": [
+   0.3356,
+   0.1331,
+   0.0392
+  ]
+ },
+ "M_Paving": {
+  "metres": 2.4,
+  "moyenne": [
+   0.6904,
+   0.5958,
+   0.4545
+  ]
+ },
+ "M_Plaster": {
+  "metres": 2.0,
+  "moyenne": [
+   0.925,
+   0.8731,
+   0.7698
+  ]
+ },
+ "M_RedWall": {
+  "metres": 0.92,
+  "moyenne": [
+   0.1473,
+   0.0123,
+   0.0274
+  ]
+ },
+ "M_ShopWall": {
+  "metres": 2.0,
+  "moyenne": [
+   0.8715,
+   0.7531,
+   0.6784
+  ]
+ },
+ "M_Stone": {
+  "metres": 2.4,
+  "moyenne": [
+   0.7883,
+   0.6978,
+   0.5499
+  ]
+ },
+ "M_TileFloor": {
+  "metres": 1.2,
+  "moyenne": [
+   0.7768,
+   0.6858,
+   0.557
+  ]
+ },
+ "M_Velvet": {
+  "metres": 0.5,
+  "moyenne": [
+   0.1464,
+   0.0126,
+   0.0272
+  ]
+ },
+ "M_WoodDark": {
+  "metres": 1.4,
+  "moyenne": [
+   0.046,
+   0.0188,
+   0.0109
+  ]
+ },
+ "M_WoodFloor": {
+  "metres": 1.8,
+  "moyenne": [
+   0.4564,
+   0.2177,
+   0.0629
+  ]
+ },
+ "M_WoodLight": {
+  "metres": 1.4,
+  "moyenne": [
+   0.4996,
+   0.2452,
+   0.064
+  ]
+ }
+}

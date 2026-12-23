@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{MuseeError, Result};
 
-/// Plan complet exporté par Blender (`assets/models/musee.json`).
+/// Plan complet exporté par Blender (`assets/models/musee-v2.json`).
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MuseumPlan {
     pub version: u32,
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn parses_live_museum_plan_and_checks_rooms() -> Result<()> {
-        let raw = include_str!("../../../assets/models/musee.json");
+        let raw = include_str!("../../../assets/models/musee-v2.json");
         let plan = MuseumPlan::from_json_str(raw)?;
         assert_eq!(plan.rooms.len(), 5);
         assert_eq!(plan.room_at(0.0, 0.0), Some("hall"));

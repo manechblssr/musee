@@ -21,11 +21,8 @@ export function applyStaticEnglish() {
   set(".start__portal", "Back to manech.fun");
   const how = document.querySelector(".start__how");
   if (how) {
-    how.textContent = "WASD / ZQSD to walk · Mouse to look · Click to examine. ";
-    const t = document.createElement("span");
-    t.className = "touch-only";
-    t.textContent = "On mobile: left thumb to walk, swipe to look.";
-    how.append(t);
+    how.querySelector(".sans-tactile").textContent = "WASD or the arrows to walk, the mouse to look, a click to examine. ";
+    how.querySelector(".touch-only").textContent = "By touch: left thumb to walk, swipe on the right to look, tap to examine.";
   }
   set("noscript .noscript", "The 3D visit needs JavaScript. The text version above remains readable.");
 }

@@ -2,6 +2,7 @@
  * Visite à la première personne.
  * - Clavier : ZQSD (AZERTY) ou WASD (QWERTY) — on lit la touche physique (event.code),
  *   donc les deux dispositions fonctionnent sans réglage ; flèches aussi. Maj : presser le pas.
+ * - Clavier seul : touches physiques Q et E (A et E en AZERTY) pour tourner, Page haut/bas pour lever ou baisser les yeux.
  * - Souris : regard en pointeur verrouillé (clic sur la scène), ou glisser sans verrouillage.
  * - Tactile : joystick à gauche, glisser à droite pour regarder, toucher pour interagir.
  * - Collisions : cercle du visiteur contre les boîtes exportées par Blender, résolues axe par axe.
@@ -14,7 +15,7 @@ const RUN = 5.6;
 const LOOK = 0.0022;
 const PITCH = 1.35;
 
-export function createControls(camera, dom, colliders, { eye, onLockChange }) {
+export function createControls(camera, dom, colliders, { eye, onLockChange, onTurnKey }) {
   const state = {
     x: 0, z: 0, yaw: 0, pitch: 0,
     vx: 0, vz: 0,
@@ -30,12 +31,19 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Clavier ---------------------------------------------------------------- */
-  const MOVE = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
+  const MOVE = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "KeyQ", "KeyE", "PageUp", "PageDown"]);
+  const TOURNE = new Set(["KeyQ", "KeyE", "PageUp", "PageDown"]);
+  let tourne = 0;
+  let leve = 0;
   addEventListener("keydown", (e) => {
-    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable], [tabindex='0']:not(canvas)")) return; // un texte à lire garde ses flèches
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (MOVE.has(e.code)) {
       keys.add(e.code);
-      if (e.code.startsWith("Arrow")) e.preventDefault();
+      if (/^(Arrow|Page)/.test(e.code)) e.preventDefault();
+      if (TOURNE.has(e.code)) onTurnKey?.();
+      // en marche, Entrée doit viser l'œuvre et non le dernier bouton utilisé
+      if (state.enabled && e.target.matches?.("button, a") && !e.target.closest(".hud-pop")) e.target.blur();
     }
   });
   addEventListener("keyup", (e) => keys.delete(e.code));
@@ -43,6 +51,7 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
 
   /* Souris ----------------------------------------------------------------- */
   // unadjustedMovement n'est pas pris en charge partout : second essai sans option, échec silencieux
+  let premier = false;
   const lock = () => {
     const ignore = () => {};
     Promise.resolve(dom.requestPointerLock?.({ unadjustedMovement: true }))
@@ -50,13 +59,17 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
   };
   document.addEventListener("pointerlockchange", () => {
     state.locked = document.pointerLockElement === dom;
+    premier = state.locked;
     onLockChange?.(state.locked);
   });
   document.addEventListener("mousemove", (e) => {
-    if (state.locked && state.enabled) {
-      look.dx += e.movementX;
-      look.dy += e.movementY;
-    }
+    if (!state.locked || !state.enabled) return;
+    // au verrouillage, Chrome sous Windows peut livrer un saut de plusieurs centaines de pixels :
+    // on écarte le premier événement et tout bond impossible à la main
+    const bond = Math.abs(e.movementX) + Math.abs(e.movementY) > 420;
+    if (premier || bond) { premier = false; return; }
+    look.dx += e.movementX;
+    look.dy += e.movementY;
   });
   // Sans verrouillage : glisser pour regarder (un clic bref reste un clic d'interaction)
   dom.addEventListener("pointerdown", (e) => {
@@ -206,6 +219,14 @@ export function createControls(camera, dom, colliders, { eye, onLockChange }) {
       pitchGoal = clamp(pitchGoal - look.dy * LOOK, -PITCH, PITCH);
     }
     look.dx = look.dy = 0;
+    // au clavier : rotation progressive, 110° par seconde une fois lancée
+    const sens = state.enabled ? (keys.has("KeyQ") ? 1 : 0) - (keys.has("KeyE") ? 1 : 0) : 0;
+    const haut = state.enabled ? (keys.has("PageUp") ? 1 : 0) - (keys.has("PageDown") ? 1 : 0) : 0;
+    tourne += (sens * 1.92 - tourne) * (1 - Math.exp(-dt * 9));
+    leve += (haut * 0.9 - leve) * (1 - Math.exp(-dt * 9));
+    if (sens || haut) { aim = null; lookHold = 1.4; }
+    yawGoal += tourne * dt;
+    pitchGoal = clamp(pitchGoal + leve * dt, -PITCH, PITCH);
     if (aim && state.enabled) {
       const dy = wrap(aim.yaw - yawGoal);
       const dp = aim.pitch - pitchGoal;

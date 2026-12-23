@@ -9,8 +9,9 @@
  */
 import * as THREE from "three";
 import { L } from "../core/i18n.js";
-import { FONT, paper } from "../core/canvas.js";
+import { FONT, INK, paper } from "../core/canvas.js";
 import { roomAt } from "./museum.js";
+import { laiton, mobile } from "./matieres.js";
 
 const GOLD = "#C9A24B";
 const INK_C = "#2B1B17";
@@ -19,24 +20,35 @@ const CREAM = "#FAF5EC";
 
 /** Destinations balisées : depuis (salle de départ), vers (salle), libellé. */
 const ROUTES = [
-  { from: "hall", to: "rouge", title: L("Projets", "Projects"), sub: L("Grande Salle Rouge", "Grand Red Gallery") },
+  { from: "hall", to: "rouge", title: L("Projets", "Projects"), sub: L("Grande Salle Rouge", "Great Red Gallery") },
   { from: "hall", to: "expo", title: L("Galerie", "Gallery"), sub: L("Dessins et peintures", "Drawings and paintings") },
   { from: "hall", to: "boutique", title: L("Contact", "Contact"), sub: L("Boutique et livre d'or", "Shop and guestbook") },
   { from: "boutique", to: "wc", title: L("Toilettes", "Restrooms"), sub: L("Salons de toilette", "Powder rooms") },
 ];
 
+/** Contour d'un chevron à 45° pointant vers -Y, élargi de `e` mètres ; `sens` -1 le retourne. */
+function contourChevron(e = 0, sens = 1) {
+  const r = e * Math.SQRT2;
+  const bord = 0.22 + e;
+  return new THREE.Shape([
+    [-bord, 0.1 + e - r], [0, -0.12 - r], [bord, 0.1 + e - r], [bord, 0.2 + e + r], [0, -0.02 + r], [-bord, 0.2 + e + r],
+  ].map(([x, y]) => new THREE.Vector2(x, y * sens)));
+}
+
+/** Laiton serti d'un joint de bronze sombre : la flèche ressort sur le marbre comme sur le parquet clair. */
 function chevronGeometry() {
-  const s = new THREE.Shape();
-  // chevron pointant vers -Y (avant) avant rotation à plat
-  s.moveTo(-0.22, 0.1);
-  s.lineTo(0, -0.12);
-  s.lineTo(0.22, 0.1);
-  s.lineTo(0.22, 0.2);
-  s.lineTo(0, -0.02);
-  s.lineTo(-0.22, 0.2);
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.008, bevelSegments: 1 });
-  g.rotateX(Math.PI / 2); // à plat, la pointe vers -Z
+  const laitonPlat = new THREE.ExtrudeGeometry(contourChevron(), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.008, bevelSegments: 1 });
+  laitonPlat.rotateX(Math.PI / 2); // à plat, la pointe vers -Z
+  const joint = new THREE.ShapeGeometry(contourChevron(0.026, -1)).toNonIndexed();
+  joint.rotateX(-Math.PI / 2);
+  const g = new THREE.BufferGeometry();
+  for (const nom of ["position", "normal", "uv"]) {
+    const [a, b] = [laitonPlat.attributes[nom], joint.attributes[nom]];
+    g.setAttribute(nom, new THREE.Float32BufferAttribute([...a.array, ...b.array], a.itemSize));
+  }
+  const teintes = new Float32Array(g.attributes.position.count * 3).fill(1);
+  for (let i = laitonPlat.attributes.position.count; i < g.attributes.position.count; i++) teintes.set([0.09, 0.06, 0.05], i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(teintes, 3));
   return g;
 }
 
@@ -58,7 +70,7 @@ function plaqueTexture(title, sub, { w = 512, h = 192, arrow = 0 } = {}) {
   x.fillStyle = INK_C;
   x.font = `700 ${Math.round(h * 0.34)}px ${FONT.display}`;
   x.fillText(title, tx, h * 0.52);
-  x.fillStyle = "#7A6A62";
+  x.fillStyle = INK.muted;
   x.font = `500 ${Math.round(h * 0.15)}px ${FONT.body}`;
   x.fillText(sub, tx, h * 0.78);
   if (arrow) {
@@ -94,15 +106,11 @@ function along(path, d) {
 }
 const lengthOf = (path) => path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
 
-export function createWayfinding({ scene, plan, nav, materials }) {
+export function createWayfinding({ scene, plan, nav }) {
   const group = new THREE.Group();
   group.name = "ORIENTATION";
-  const brass = materials.M_Gold.clone();
-  brass.aoMap = null;
-  brass.emissive = new THREE.Color(GOLD);
-  brass.emissiveIntensity = 0.12;
-  brass.polygonOffset = true;
-  brass.polygonOffsetFactor = -2;
+  const reglage = { roughness: 0.34, polygonOffset: true, polygonOffsetFactor: -2 };
+  const brass = laiton(reglage);
 
   /* Tracés au sol ----------------------------------------------------------- */
   const spawnOf = (id) => plan.rooms.find((r) => r.id === id).spawn.pos;
@@ -125,7 +133,7 @@ export function createWayfinding({ scene, plan, nav, materials }) {
     for (let d = start + 0.9; d < exit - 0.35; d += 0.85) marks.push(along(path, d));
     plaques.push({ ...r, at: along(path, start) });
   }
-  const chevrons = new THREE.InstancedMesh(chevronGeometry(), brass, Math.max(1, marks.length));
+  const chevrons = new THREE.InstancedMesh(chevronGeometry(), laiton({ ...reglage, vertexColors: true }), Math.max(1, marks.length));
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
@@ -141,7 +149,7 @@ export function createWayfinding({ scene, plan, nav, materials }) {
   // plaques de sol : se lisent en marchant vers la sortie
   for (const p of plaques) {
     if (!p.at) continue;
-    const mat = new THREE.MeshStandardMaterial({ map: plaqueTexture(p.title, p.sub), roughness: 0.5, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2 });
+    const mat = mobile({ map: plaqueTexture(p.title, p.sub), roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2 });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.43), mat);
     mesh.rotation.order = "YXZ";
     mesh.rotation.set(-Math.PI / 2, Math.atan2(-p.at.dx, -p.at.dz), 0);
@@ -170,8 +178,8 @@ export function createWayfinding({ scene, plan, nav, materials }) {
     const arm = new THREE.Group();
     arm.rotation.y = yaw;
     arm.position.y = 2.22 - i * 0.32;
-    const face = (side) => new THREE.MeshStandardMaterial({ map: plaqueTexture(r.title, r.sub, { arrow: side }), roughness: 0.55, metalness: 0.1 });
-    const wood = new THREE.MeshStandardMaterial({ color: BURGUNDY, roughness: 0.6 });
+    const face = (side) => mobile({ map: plaqueTexture(r.title, r.sub, { arrow: side }), roughness: 0.42 });
+    const wood = mobile({ color: BURGUNDY, roughness: 0.5 });
     const blade = new THREE.Mesh(bladeGeo, [wood, wood, wood, wood, face(1), face(-1)]);
     blade.position.x = 0.52;
     blade.castShadow = true;

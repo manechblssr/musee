@@ -5,6 +5,8 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { insister } from "../core/reseau.js";
+import { laiton } from "./matieres.js";
 
 // cachettes, repère three (x, sol, z) et orientation ; à portée de clic depuis un point accessible
 const SPOTS = [
@@ -24,7 +26,7 @@ const KEY = "musee:moutons";
 const read = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]").filter((n) => Number.isInteger(n))); } catch { return new Set(); } };
 const write = (set) => { try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch { /* stockage indisponible */ } };
 
-export async function createSheepHunt({ scene, materials }) {
+export async function createSheepHunt({ scene }) {
   const found = read();
   const group = new THREE.Group();
   group.name = "MOUTONS";
@@ -32,18 +34,12 @@ export async function createSheepHunt({ scene, materials }) {
   const sheep = [];
   let model;
   try {
-    model = (await new GLTFLoader().loadAsync("assets/models/mouton.glb")).scene;
+    model = (await insister(() => new GLTFLoader().loadAsync("assets/models/mouton.glb"))).scene;
   } catch (err) {
     console.warn("Moutons indisponibles", err);
     return { sheep, group, total: SPOTS.length, get count() { return found.size; }, collect() {}, update() {} };
   }
-  const mat = materials.M_Gold.clone();
-  mat.aoMap = null;
-  mat.normalMap = null;
-  mat.roughness = 0.24;
-  mat.envMapIntensity = 1.8;
-  mat.emissive = new THREE.Color("#C9A24B");
-  mat.emissiveIntensity = 0.06;
+  const mat = laiton({ roughness: 0.24, envMapIntensity: 1.7, emissive: "#C9A24B", emissiveIntensity: 0.06 });
   SPOTS.forEach((s, i) => {
     if (found.has(i)) return;
     const o = model.clone(true);

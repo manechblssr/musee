@@ -30,10 +30,10 @@ enum Command {
         #[arg(long, default_value = ".")]
         root: PathBuf,
     },
-    /// Valide la géométrie, les ouvertures et la navigabilité A* de musee.json
+    /// Valide la géométrie, les ouvertures et la navigabilité A* du plan
     ValidatePlan {
-        /// Chemin vers musee.json
-        #[arg(long, default_value = "assets/models/musee.json")]
+        /// Chemin vers le plan exporté par Blender
+        #[arg(long, default_value = "assets/models/musee-v2.json")]
         plan: PathBuf,
     },
 }
@@ -205,7 +205,7 @@ pub fn run_version(root: &Path) -> Result<()> {
     let mut module_count = 0usize;
     for path in &js_files {
         let rel = to_posix_rel(root, path)?;
-        if rel == "assets/js/main.js" {
+        if rel == "assets/js/main.js" || rel == "assets/js/secours.js" {
             continue;
         }
         let h = hash_file_10(path)?;
@@ -245,6 +245,16 @@ pub fn run_version(root: &Path) -> Result<()> {
         "<script type=\"module\" src=\"",
         &format!("assets/js/main.js?v={main_hash}"),
     );
+    // filet de sécurité hors des modules : la carte d'import ne s'y applique pas
+    let secours = root.join("assets").join("js").join("secours.js");
+    if secours.is_file() {
+        let h = hash_file_10(&secours)?;
+        html = replace_quoted_attr(
+            &html,
+            "<script defer src=\"",
+            &format!("assets/js/secours.js?v={h}"),
+        );
+    }
     html = update_css_links(&html, root)?;
     html = ensure_wasm_unsafe_eval(&html);
     html = replace_csp_hash(&html, &csp_hash)?;

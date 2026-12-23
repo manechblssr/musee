@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { LITE } from "./device.js";
+import { icons } from "./icons.js";
 
 export const FONT = {
   display: '"Playfair Display", Georgia, serif',
@@ -18,9 +19,10 @@ export const INK = {
   surface: "#FFFDF8",
   surfaceMuted: "#F3EBDD",
   text: "#2B1B17",
-  muted: "#7A6A62",
+  muted: "#66574F",
   tertiary: "#9A8A80",
   accent: "#6B1E2E",
+  accentPeint: "#6F3946", // le même bordeaux en grand aplat dans les salles : le rendu sature les tons sombres, celui-ci y redonne l'accent
   accentDark: "#A33A4F",
   gold: "#C9A24B",
   border: "#E6DACB",
@@ -68,17 +70,14 @@ export function surfaceFrame(mesh) {
     t.y = 1 - t.y;
     return t;
   };
-  const n = pos.count;
-  // trois sommets aux UV non alignés
-  let a = 0;
-  let b = 1;
-  let c = 2;
-  outer: for (b = 1; b < n; b++) {
-    for (c = b + 1; c < n; c++) {
-      const d1 = T(b).sub(T(a));
-      const d2 = T(c).sub(T(a));
-      if (Math.abs(d1.x * d2.y - d1.y * d2.x) > 0.05) break outer;
-    }
+  // trois coins de la toile : même sur une page courbe, ils donnent son plan moyen
+  let a = 0, b = 0, c = 0;
+  const m = [Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.count; i++) {
+    const { x, y } = T(i);
+    if (x + y < m[0]) { m[0] = x + y; a = i; }
+    if (x - y > m[1]) { m[1] = x - y; b = i; }
+    if (y - x > m[2]) { m[2] = y - x; c = i; }
   }
   const pa = P(a);
   const ta = T(a);
@@ -118,11 +117,23 @@ export function canvasTexture(c) {
   return t;
 }
 
+/** Peinture terminée : la toile rend sa mémoire dès que la carte graphique en a la copie (elle ne sera plus repeinte). */
+export function toileFinie(t) {
+  t.onUpdate = () => {
+    t.onUpdate = null;
+    t.image.width = t.image.height = 0;
+  };
+  t.needsUpdate = true;
+}
+
+/** Ponctuation française : jamais de « ? » ni de guillemet seul en début ou en fin de ligne. */
+const insecable = (t) => String(t).replace(/ ([?!:;»])/g, "\u00A0$1").replace(/« /g, "«\u00A0");
+
 /** Texte sur plusieurs lignes ; renvoie l'ordonnée sous le dernier trait. */
 export function wrap(ctx, text, x, y, maxW, lineH, { maxLines = 99, align = "left" } = {}) {
   const lines = [];
   let line = "";
-  for (const w of String(text).split(/\s+/)) {
+  for (const w of insecable(text).split(/[ \t\n]+/)) {
     const test = line ? `${line} ${w}` : w;
     if (ctx.measureText(test).width > maxW && line) {
       lines.push(line);
@@ -207,6 +218,27 @@ export function rule(ctx, x, y, w, color = INK.accent, lw = 2) {
   ctx.moveTo(x, y);
   ctx.lineTo(x + w, y);
   ctx.stroke();
+}
+
+/** Icône du HUD (core/icons.js) tracée au trait sur une toile, centrée en (cx, cy) : mêmes formes à l'écran et dans le décor. */
+export function icone(ctx, nom, cx, cy, taille, { couleur = INK.accent, angle = 0, trait = 1.6 } = {}) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.scale(taille / 24, taille / 24);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = ctx.fillStyle = couleur;
+  ctx.lineWidth = trait;
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [, forme, attributs] of (icons[nom] ?? "").matchAll(/<(path|circle|rect)\s([^>]*?)\/?>/g)) {
+    const v = (n) => attributs.match(new RegExp(`(?:^|\\s)${n}="([^"]*)"`))?.[1];
+    const p = new Path2D(forme === "path" ? v("d") : undefined);
+    if (forme === "circle") p.arc(+v("cx"), +v("cy"), +v("r"), 0, Math.PI * 2);
+    if (forme === "rect") p.roundRect(+v("x"), +v("y"), +v("width"), +v("height"), +(v("rx") ?? 0));
+    if (v("fill") === "currentColor") ctx.fill(p);
+    if (v("stroke") !== "none") ctx.stroke(p);
+  }
+  ctx.restore();
 }
 
 export function roundRect(ctx, x, y, w, h, r) {

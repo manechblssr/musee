@@ -12,6 +12,9 @@
  */
 import * as THREE from "three";
 import { LITE } from "../core/device.js";
+import { toileFinie } from "../core/canvas.js";
+import { chargerImage } from "../core/reseau.js";
+import { eclairer, matiereEnMetres } from "./matieres.js";
 
 const ATLAS = LITE ? 2048 : 4096; // téléphone : atlas de 2048 px (16 Mo au lieu de 64)
 const GAP = 0.34;
@@ -108,15 +111,28 @@ function pack(sizes) {
   }
 }
 
+/** Coordonnées, dans l'atlas de lumière de la salle, du point du mur situé derrière `p`. */
+function lumiereDuMur(span, p) {
+  const [u0, v0, du, dv, eu, ev] = span.lum ?? [0, 0, 0, 0, 0, 0];
+  const a = p.clone().sub(span.O).dot(span.D), z = p.y - span.O.y - span.z0;
+  return [u0 + du * a + eu * z, v0 + dv * a + ev * z];
+}
+
 /** Accumulateur de pavés orientés sur un mur (u le long, v vertical, n vers la salle). */
 function boxSink() {
-  const pos = [], nor = [], uv = [];
+  const pos = [], nor = [], uv = [], uv1 = [];
+  let span = null;
   const quad = (a, b, c, d, n) => {
     for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); }
-    for (const t of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) uv.push(t[0], t[1]);
+    // UV en mètres le long de la baguette (le fil du bois et la patine gardent leur échelle) ;
+    // second jeu d'UV : lumière cuite du mur derrière le cadre
+    const l = a.distanceTo(b), h = a.distanceTo(d), couche = l >= h;
+    for (const t of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) uv.push(couche ? t[0] * l : t[1] * h, couche ? t[1] * h : t[0] * l);
+    for (const p of [a, b, c, a, c, d]) uv1.push(...lumiereDuMur(span, p));
   };
   return {
-    box(span, u0, u1, v0, v1, n0, n1) {
+    box(mur, u0, u1, v0, v1, n0, n1) {
+      span = mur;
       const O = span.O, D = span.D, N = span.N, Y = new THREE.Vector3(0, 1, 0);
       const P = (u, v, n) => O.clone().addScaledVector(D, u).addScaledVector(Y, v).addScaledVector(N, n);
       const c = [P(u0, v0, n1), P(u1, v0, n1), P(u1, v1, n1), P(u0, v1, n1), P(u0, v0, n0), P(u1, v0, n0), P(u1, v1, n0), P(u0, v1, n0)];
@@ -134,6 +150,7 @@ function boxSink() {
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setAttribute("uv1", new THREE.Float32BufferAttribute(uv1, 2));
       return g;
     },
   };
@@ -164,7 +181,7 @@ function frame(sink, fillet, span, u, v, w, h, painting) {
 /**
  * Construit l'accrochage. Renvoie { group, mesh, works, workAt(uv) } ; l'atlas se remplit en arrière-plan.
  */
-export function buildGallery(plan, catalog, mats) {
+export function buildGallery(plan, catalog) {
   const base = plan.salon?.galerie ?? "https://galerie.manech.fun/";
   const spans = (plan.salon?.spans ?? []).map((s) => ({
     ...s,
@@ -179,7 +196,7 @@ export function buildGallery(plan, catalog, mats) {
   const placed = hang(catalog, spans);
   const cells = pack(placed.map((p) => [p.w, p.h]));
   const gold = boxSink(), wood = boxSink(), fillet = boxSink();
-  const pos = [], nor = [], uv = [];
+  const pos = [], nor = [], uv = [], uv1 = [];
   const works = [];
   placed.forEach((p, i) => {
     const { span, u, v, w, h, work } = p;
@@ -197,7 +214,7 @@ export function buildGallery(plan, catalog, mats) {
     const [ul, ur] = flip ? [U(cx + cw), U(cx)] : [U(cx), U(cx + cw)];
     const ta = [ul, V(cy + ch)], tb = [ur, V(cy + ch)], tc = [ur, V(cy)], td = [ul, V(cy)];
     const tri = flip ? [[a, ta], [c, tc], [b, tb], [a, ta], [d, td], [c, tc]] : [[a, ta], [b, tb], [c, tc], [a, ta], [c, tc], [d, td]];
-    for (const [pt, t] of tri) { pos.push(pt.x, pt.y, pt.z); nor.push(span.N.x, span.N.y, span.N.z); uv.push(t[0], t[1]); }
+    for (const [pt, t] of tri) { pos.push(pt.x, pt.y, pt.z); nor.push(span.N.x, span.N.y, span.N.z); uv.push(t[0], t[1]); uv1.push(...lumiereDuMur(span, pt)); }
     const mid = P(0, 0);
     works.push({
       ...work,
@@ -211,9 +228,9 @@ export function buildGallery(plan, catalog, mats) {
     });
   });
 
-  const plain = (m) => { const c = m.clone(); c.aoMap = null; c.needsUpdate = true; return c; };
-  const goldMat = plain(mats.M_Gold);
-  const woodMat = plain(mats.M_WoodDark);
+  const carte = (m) => eclairer(m, { mode: "carte", salle: "expo", nr: Boolean(m.normalMap) });
+  const goldMat = carte(matiereEnMetres("M_Gold", plan));
+  const woodMat = carte(matiereEnMetres("M_WoodDark", plan, { color: "#C9B7A8" }));
   for (const [sink, mat] of [[gold, goldMat], [wood, woodMat], [fillet, goldMat]]) {
     const m = new THREE.Mesh(sink.geometry(), mat);
     m.castShadow = false;
@@ -237,23 +254,22 @@ export function buildGallery(plan, catalog, mats) {
   });
   let pending = works.length;
   for (const wk of works) {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
+    chargerImage(`assets/galerie/${wk.slug}.webp`).then((img) => {
       const [x, y, w, h] = wk.cell;
       ctx.drawImage(img, x, y, w, h);
       ctx.fillStyle = wk.kind === "peinture" ? "rgba(201,162,75,0.06)" : "rgba(233,220,194,0.08)";
       ctx.fillRect(x, y, w, h);
-      if (--pending % 5 === 0 || pending === 0) tex.needsUpdate = true;
-    };
-    img.onerror = () => { if (--pending === 0) tex.needsUpdate = true; };
-    img.src = `assets/galerie/${wk.slug}.webp`;
+    }, () => { /* l'apprêt reste */ }).then(() => {
+      if (--pending === 0) toileFinie(tex);
+      else if (pending % 5 === 0) tex.needsUpdate = true;
+    });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: "#FFFFFF", emissiveMap: tex, emissiveIntensity: 0.03 }));
+  g.setAttribute("uv1", new THREE.Float32BufferAttribute(uv1, 2));
+  const mesh = new THREE.Mesh(g, eclairer(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, envMapIntensity: 0.6, emissive: "#FFFFFF", emissiveMap: tex, emissiveIntensity: 0.03 }), { mode: "carte", salle: "expo" }));
   mesh.name = "GALERIE_toiles";
   mesh.userData.baseEmissive = 0.03;
   mesh.userData.noGlow = true;

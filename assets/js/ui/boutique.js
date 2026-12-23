@@ -131,6 +131,10 @@ export function createBoutique({ onClose, onGuestbook }) {
       <div class="livre__cover" aria-hidden="true"></div>
       <div class="livre__spread">
         <div class="livre__base" data-base></div>
+        <div class="page page--right livre__garde" aria-hidden="true">
+          <svg viewBox="0 0 200 90" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M62 32 100 12l38 20M66 38h68M66 32h68v6H66zM70 38v40M78 38v40M122 38v40M130 38v40M60 78h80M54 84h92M12 78V46h54M188 78V46h-54M4 78h192M22 54h10v10H22zM42 54h10v10H42zM148 54h10v10h-10zM168 54h10v10h-10zM90 78V52h20v26M100 52v26"/><circle cx="100" cy="24" r="3.4"/></svg>
+          <p>${L("Fin du volume", "End of volume")}</p>
+        </div>
         <div class="livre__leaves" data-leaves></div>
         <div class="livre__spine" aria-hidden="true"></div>
       </div>
@@ -182,7 +186,8 @@ export function createBoutique({ onClose, onGuestbook }) {
       <p>${L("Les visiteurs laissent ici un mot. Feuilletez, puis signez à la dernière page.", "Visitors leave a note here. Leaf through, then sign on the last page.")}</p>
       <p class="page__fine">${guestbook.online
         ? L("Chaque mot signé ici est visible par tous les visiteurs du musée.", "Every note signed here can be read by all visitors to the museum.")
-        : L("Les mots restent sur cet appareil ; cochez l'envoi pour qu'ils me parviennent.", "Notes stay on this device; tick the box to send them to me.")}</p></div>`];
+        : L("Les mots restent sur cet appareil ; cochez l'envoi pour qu'ils me parviennent.", "Notes stay on this device; tick the box to send them to me.")}</p>
+      ${entries.length ? "" : `<p class="page__empty">${L("Personne n'a encore signé. La page d'en face vous attend.", "Nobody has signed yet. The facing page is waiting for you.")}</p>`}</div>`];
     let cur = "";
     const flush = () => { pages.push(cur); cur = ""; };
     entries.forEach((e, i) => {
@@ -196,7 +201,6 @@ export function createBoutique({ onClose, onGuestbook }) {
       }
     });
     if (cur) flush();
-    if (!entries.length) pages.push(`<p class="page__empty">${L("Personne n'a encore signé. La page d'en face vous attend.", "Nobody has signed yet. The facing page is waiting for you.")}</p>`);
     pages.push(writeHTML());
     if (pages.length % 2 === 0) pages.push(`<p class="page__end">${L("Fin du volume", "End of volume")}</p>`);
     measure.innerHTML = "";
@@ -228,6 +232,7 @@ export function createBoutique({ onClose, onGuestbook }) {
     const writeLeaf = leaves.findIndex((l) => l.querySelector(".ecrire"));
     const back = leaves[writeLeaf]?.querySelector(".leaf__back .ecrire");
     pos = target = Math.max(0, back ? writeLeaf + 1 : writeLeaf);
+    poserCote(back ? 0 : 1);
     render();
   }
 
@@ -246,7 +251,17 @@ export function createBoutique({ onClose, onGuestbook }) {
       leaf.querySelector(".leaf__back").inert = t < 0.5;
     });
     const k = Math.round(pos);
-    whereEl.textContent = `Pages ${2 * k + 1} et ${2 * k + 2} sur ${pages.length + (pages.length % 2)}`;
+    const total = pages.length;
+    if (etroit.matches) {
+      const page = 2 * Math.round(target) + cote;
+      whereEl.textContent = L(`Page ${page + 1} sur ${total}`, `Page ${page + 1} of ${total}`);
+      book.querySelector('[data-turn="-1"]').disabled = page <= 0;
+      book.querySelector('[data-turn="1"]').disabled = page >= total - 1;
+      return;
+    }
+    whereEl.textContent = 2 * k + 2 > total
+      ? L(`Page ${total} sur ${total}`, `Page ${total} of ${total}`)
+      : L(`Pages ${2 * k + 1} et ${2 * k + 2} sur ${total}`, `Pages ${2 * k + 1} and ${2 * k + 2} of ${total}`);
     book.querySelector('[data-turn="-1"]').disabled = k <= 0;
     book.querySelector('[data-turn="1"]').disabled = k >= n;
   }
@@ -270,6 +285,25 @@ export function createBoutique({ onClose, onGuestbook }) {
     animate();
   };
 
+  /* Téléphone tenu droit : une page à la fois, à taille lisible. Le livre garde ses deux pages ;
+     on le fait glisser de la gauche à la droite, et on ne tourne une feuille qu'une fois sur deux. */
+  const etroit = matchMedia("(max-width: 40em) and (orientation: portrait)");
+  let cote = 0; // 0 : page de gauche, 1 : page de droite
+  const poserCote = (c) => {
+    cote = c;
+    book.querySelector("[data-book]").style.setProperty("--cote", String(c));
+  };
+  function avancer(sens) {
+    const k = Math.round(target);
+    if (!etroit.matches) return turnTo(k + sens);
+    const page = 2 * k + cote + sens;
+    if (page < 0 || page > pages.length - 1) return;
+    poserCote(page % 2);
+    turnTo(Math.floor(page / 2));
+    render();
+  }
+  etroit.addEventListener("change", () => { if (current === book) build(); });
+
   /* Feuilletage continu : glisser déplace les feuilles en temps réel ; au relâcher,
      la vitesse du geste choisit la page où l'on s'arrête. */
   let drag = null;
@@ -288,6 +322,7 @@ export function createBoutique({ onClose, onGuestbook }) {
     drag.t = now;
     drag.lastX = e.clientX;
     if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true;
+    if (etroit.matches) return;
     pos = Math.max(0, Math.min(leaves.length, drag.pos - (e.clientX - drag.x) / pageW));
     target = pos;
     render();
@@ -295,7 +330,10 @@ export function createBoutique({ onClose, onGuestbook }) {
   const endDrag = (e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
     const fling = -drag.v * 0.9; // px/ms -> feuilles
-    if (!drag.moved) {
+    if (etroit.matches) {
+      const dx = (e?.clientX ?? drag.lastX) - drag.x;
+      if (Math.abs(dx) > 32) avancer(dx < 0 ? 1 : -1);
+    } else if (!drag.moved) {
       // simple clic : la moitié droite avance, la gauche recule
       const r = spread.getBoundingClientRect();
       turnTo(Math.round(pos) + (e && e.clientX > r.left + r.width / 2 ? 1 : -1));
@@ -308,7 +346,7 @@ export function createBoutique({ onClose, onGuestbook }) {
   spread.addEventListener("pointercancel", endDrag);
   book.addEventListener("click", (e) => {
     const b = e.target.closest("[data-turn]");
-    if (b) turnTo(Math.round(pos) + Number(b.dataset.turn));
+    if (b) avancer(Number(b.dataset.turn));
   });
 
   /* Créateur : répondre à un mot ou le supprimer --------------------------------- */
@@ -390,8 +428,8 @@ export function createBoutique({ onClose, onGuestbook }) {
   });
   book.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea")) return;
-    if (e.key === "ArrowRight") turnTo(Math.round(pos) + 1);
-    if (e.key === "ArrowLeft") turnTo(Math.round(pos) - 1);
+    if (e.key === "ArrowRight") avancer(1);
+    if (e.key === "ArrowLeft") avancer(-1);
   });
 
   async function sign(e) {
@@ -447,7 +485,7 @@ export function createBoutique({ onClose, onGuestbook }) {
     const el = current;
     current = null;
     el.classList.remove("is-open");
-    setTimeout(() => (el.hidden = true), 280);
+    setTimeout(() => { if (current !== el) el.hidden = true; }, 280);
     lastFocus?.focus?.({ preventScroll: true });
     onClose();
   };

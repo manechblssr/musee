@@ -1,6 +1,6 @@
 # Portfolio de Manech — le musée en trois dimensions
 
-Un musée à visiter à la première personne, modélisé dans **Blender** (par script Python) et rendu
+Un musée à visiter à la première personne, modélisé et éclairé dans **Blender** (par script Python) et rendu
 en **WebGL** avec three.js, à 60 images par seconde. Site statique : HTML, CSS et modules ES natifs,
 sans étape de build.
 
@@ -8,11 +8,11 @@ sans étape de build.
 
 | Espace | Contenu | Correspondance `schema portfolio` |
 | --- | --- | --- |
-| 1. Hall d'entrée | On y arrive par le parvis : portique ionique à fronton (« MVSÉE DE MANECH »), mascarons de lion, portes monumentales qui s'ouvrent. Verrière pyramidale et lustre, plafond à caissons, corniche à denticules, colonnes ioniques cannelées, lambris de marbre à cadres dorés, statues scannées (reine gothique en bronze, cheval cabré, bustes de marbre), palmiers en vases Médicis et oliviers en jarre, appliques, totems (orientation, « Aujourd'hui au musée »), grilles de chauffage en laiton, présentoir de guides, panneaux « Manech », « Ma démarche », « Parcours », « Guide de visite », table d'orientation (carte, téléportation) | page présentation : qui je suis, ce que j'ai fait / fais / compte faire |
-| 2. Grande Salle Rouge | Murs bordeaux moulurés, parquet en chevron vernis, verrière, plafonds à caissons, deux lustres, appliques sur pilastres cannelés, reine gothique en bronze au centre et quatre bustes de marbre sur socles variés, grilles en laiton, vitrines de table, banquettes capitonnées. Trois projets : SmartLine (cassetta) et Biblio B1 (rocaille) se font face, et Où est mon livre ? occupe tout au bout le grand tableau monumental Régence, derrière le cordon | mettre les projets |
-| 3. Salle d'exposition | Entièrement dédiée à [manech-galerie](https://galerie.manech.fun/) : les 47 œuvres (34 dessins, 13 peintures) accrochées en rangées justifiées façon Salon de l'Académie, chaque cadre au ratio exact de son image (baguettes sombres à filet d'or pour les dessins, cadres dorés sculptés pour les peintures). Survoler une œuvre affiche son titre, un clic ouvre sa page sur la galerie. Panneau, totem, sculptures, plantes | projets annexes |
-| 4. Boutique du musée | Comptoir avec pile de billets d'entrée, stylo-plume et encrier (on écrit sur un billet, puis on le composte → messagerie), cartes postales des réseaux, livre d'or (livre ouvert, feuilleté en glissant), tourniquet de cartes, fenêtres hautes, plantes, appliques | page contact : mail, GitHub, LinkedIn, Smartline, Où est mon livre |
-| 5. Toilettes | Porte étroite depuis la boutique, vestibule (buste de marbre, fougère, banquette) percé de deux baies de 1,10 m décalées, chacune suivie d'un écran en chicane : aucune vue directe sur l'intérieur ; côté Messieurs : urinoirs, cabines en acajou, vasques et miroirs encadrés ; côté Dames : cabines, grand miroir rocaille où l'on lit « Pour ma dame ♥ » dans le coin bas droit, vasques, poufs de velours, bouquet, lustre | — |
+| 1. Hall d'entrée | On y arrive par le parvis : portique ionique à fronton (« MVSÉE DE MANECH »), mascarons de lion, portes monumentales qui s'ouvrent. Verrière pyramidale et lustre, plafond à caissons, corniche à denticules soulignée d'une frise bordeaux et or, tapis d'axe vers la Salle Rouge, portières de velours, colonnes ioniques cannelées, lambris de marbre à cadres dorés, statues scannées (reine gothique en bronze, cheval cabré, bustes de marbre), palmiers en vases Médicis et oliviers en jarre, appliques, totems (orientation, « Aujourd'hui au musée »), grilles de chauffage en laiton, présentoir de guides, panneaux « Manech », « Ma démarche », « Parcours », « Guide de visite », table d'orientation (carte, téléportation) | page présentation : qui je suis, ce que j'ai fait / fais / compte faire |
+| 2. Grande Salle Rouge | Murs bordeaux moulurés, parquet en chevron vernis, verrière, plafonds à caissons, deux lustres, appliques sur pilastres cannelés, reine gothique en bronze au centre et quatre bustes de marbre sur socles variés, grilles en laiton, banquettes capitonnées. Deux vitrines de table prolongent les projets : routes à voies réversibles et boîtier de commande pour SmartLine, livre fermé, cahier ouvert et copies pour Biblio B1, avec leurs notices. Une rampe de laiton éclaire chaque tableau, un cordon garde la distance. Trois projets : SmartLine (cassetta) et Biblio B1 (rocaille) se font face, et Où est mon livre ? occupe tout au bout le grand tableau monumental Régence, derrière le cordon | mettre les projets |
+| 3. Salle d'exposition | Entièrement dédiée à [manech-galerie](https://galerie.manech.fun/) : les 47 œuvres (34 dessins, 13 peintures) accrochées en rangées justifiées façon Salon de l'Académie, chaque cadre au ratio exact de son image (baguettes sombres à filet d'or pour les dessins, cadres dorés sculptés pour les peintures). Survoler une œuvre affiche son titre, un clic ouvre sa page sur la galerie. Au centre, une table-vitrine d'atelier (carnet, crayons, godets) ; dans l'angle, un chevalet et son tabouret. Panneau, totem, sculptures, plantes | projets annexes |
+| 4. Boutique du musée | Comptoir avec pile de billets d'entrée, stylo-plume et encrier (on écrit sur un billet, puis on le composte → messagerie), cartes postales des réseaux, livre d'or (livre ouvert, feuilleté en glissant), tourniquet de cartes, guéridon de souvenirs, bac à affiches, fenêtres hautes, plantes, appliques | page contact : mail, GitHub, LinkedIn, Smartline, Où est mon livre |
+| 5. Toilettes | Porte étroite depuis la boutique, vestibule (affiche de la galerie sous sa rampe, plaque émaillée qui indique les deux côtés, buste de marbre, fougère, banquette) percé de deux baies de 1,10 m décalées, chacune suivie d'un écran en chicane : aucune vue directe sur l'intérieur ; côté Messieurs : urinoirs, cabines en acajou, vasques et miroirs encadrés ; côté Dames : cabines, grand miroir rocaille où l'on lit « Pour ma dame ♥ » dans le coin bas droit, vasques, poufs de velours, bouquet, lustre. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet | — |
 
 Palette : jetons de `palette.html` (application « Où est mon livre ? »), repris dans `assets/css/tokens.css`
 et dans les teintes des textures et matériaux.
@@ -22,49 +22,63 @@ et dans les teintes des textures et matériaux.
 ```
 index.html                 chargement, flash d'arrivée, scène, version texte accessible
 404.html, palette.html
-blender/
-  build_museum.py          construit tout le bâtiment et exporte le modèle
-  bake_ao.py               cuit l'occlusion ambiante (second jeu d'UV + cartes) et réexporte le GLB
-  pbr_web.py               convertit les textures Poly Haven en WebP, teintes ramenées au nuancier
-  build_visitor.py         modélise quatre visiteurs low poly articulés, exporte visiteur-1.glb … visiteur-4.glb
-  musee.blend              fichier Blender produit par le script
-  addon.py                 addon « MCP for Blender » (pilotage de Blender par Claude)
+blender/v2/                chaîne de fabrication du bâtiment (voir « Modifier le musée »)
+  musee_v2_depart.blend    copie de la scène d'origine : point de départ, jamais réécrite
+  musee_v2.blend           scène aménagée, prête à ouvrir dans Blender
+  plan-depart.json         salles, collisions et emplacements d'œuvres d'origine
+  construire.py            aménage, cuit la lumière, exporte
+  amenagements.py          mobilier et décors ajoutés salle par salle
+  vitrines.py, plantes.py  vitrines des projets, feuillages
+  matieres.py              textures raccordables calculées, dans les teintes du nuancier
+  geometrie.py, cuisson.py, exporter.py
+                           découpage par salle, cuisson dans Cycles, écriture des fichiers du site
+  outils/                  aides de modélisation, compression du GLB
 assets/
-  models/musee.glb         géométrie fusionnée par matériau (~182 000 triangles, 12 Mo avec le second jeu d'UV)
-  models/statues/*.glb     statues scannées Poly Haven (CC0), allégées et texturées en 512 px (1,7 Mo au total)
+  models/v2/musee.glb      bâtiment, découpé par salle et par matière (1,06 million de triangles, arbres répétés compris, compression meshopt)
+  models/v2/*.webp         atlas de lumière cuite : une image « jour » et une image « lampes » par salle
+  models/v2/lumiere.bin    grille de sondes (lumière reçue par ce qui bouge) et lumière des statues
+  models/musee-v2.json     salles, passages, ouvertures, collisions, emplacements d'œuvres
+  models/visiteur-*.glb    les cinq personnages
+  models/statues/*.glb     statues allégées et texturées
+  textures/v2/*.webp       20 matières : couleur (_c), relief et rugosité (_nr)
   galerie/*.webp           les 47 œuvres de manech-galerie (720 px, 2,5 Mo) et galerie.json (titres, techniques, dimensions)
-  models/ao/*.jpg          occlusion ambiante cuite dans Cycles, une carte par matériau (3,2 Mo)
-  textures/pbr/*.webp      jeux PBR Poly Haven : albédo recoloré dans le nuancier, normales, ARM (2,3 Mo)
-  models/musee.json        salles, collisions, projecteurs, emplacements d'œuvres
   vendor/three/            three.js 0.187 (module, GLTFLoader)
-  css/   tokens.css, base.css, hud.css, panels.css
+  vendor/meshoptimizer/    décodeur de géométrie (MIT)
+  css/   tokens.css, base.css, hud.css, panels.css, boutique.css, texte.css
   js/
     main.js                démarrage, boucle de rendu, résolution adaptative
-    core/                  textures procédurales, peinture des surfaces, ressort, icônes
-    world/                 museum.js (chargement, matériaux PBR), lighting.js (projecteurs mutualisés,
-                           faisceaux, poussière, luminaires jour/nuit), daylight.js (cycle solaire, ciel,
-                           soleil et ombres, rayons, reflets par salle), content.js (interface dans le décor),
-                           paintings.js (toiles), visitors.js (visiteurs vivants)
-    player/                controls.js (ZQSD/WASD, souris, tactile, collisions), interact.js (désignation,
+    secours.js             message et bouton « Réessayer » si les modules ne démarrent pas
+    core/                  device.js (profil d'appareil, seuils de mise en page), reseau.js (téléchargements repris
+                           une fois), focus.js (clavier dans les fenêtres), peinture des surfaces, ressort, icônes
+    world/                 museum.js (chargement), matieres.js (shaders, lumière cuite, reflets),
+                           visibilite.js (salles dessinées), miroir.js (glaces des toilettes),
+                           daylight.js (cycle solaire, ciel, ombres, exposition), lighting.js (poussière,
+                           faisceaux, allumage du soir), content.js (interface dans le décor),
+                           paintings.js (toiles), galerie.js (accrochage), visitors.js (visiteurs vivants)
+    player/                controls.js (clavier, souris, tactile, collisions), interact.js (désignation,
                            examen, exploration au curseur, zoom)
-    hud/hud.js             guide de visite : salle courante, viseur, carte, aide, joystick
-    ui/                    inspect.js (étiquettes d'examen), comment-dialog.js, dialogue.js (bulle des
-                           visiteurs), boutique.js (billet à composter, livre d'or feuilletable), map.js (plan)
-    data/                  profile.js, projects.js, side-projects.js, collection.js (accrochage), rooms.js,
-                           comments.js (commentaires des visiteurs)
+    hud/hud.js             billet d'entrée, plaque de service, plan, aide, joystick
+    ui/                    inspect.js (étiquettes d'examen), feuille.js (texte d'un panneau en grands
+                           caractères, au téléphone), halo.js (œuvre visée), entrance.js (billet à
+                           remplir), comment-dialog.js, dialogue.js (bulle des visiteurs), boutique.js
+                           (billet à composter, livre d'or feuilletable), map.js (plan), repli.js (messages
+                           quand la 3D ne peut pas s'afficher)
+    data/                  musee.js (panneaux, plaques, notices), profile.js, projects.js, collection.js
+                           (accrochage), rooms.js, comments.js (commentaires des visiteurs)
+docs/                      audit, rapport et captures de la version 2
 archive/portfolio-v1-2d.zip  ancienne version 2D du site
 ```
 
 ## Arrivée
 
-Pas de bouton d'entrée : pendant le préchargement, un portique doré se trace au fil du chargement
-(« On allume les lustres… », « On dépoussière les cadres… »). Une fois tout prêt, la caméra part du parvis,
+Pendant le chargement, la façade du musée se trace au rythme de ce qui est réellement reçu (« On allume les
+lustres… », « On dépoussière les cadres… ») et l'on remplit son billet. Une fois tout prêt, la caméra part du parvis,
 les portes monumentales s'ouvrent, elle avance sous le portique et franchit le seuil dans un flash blanc
 qui se dissipe dans le Hall d'entrée. La visite est active dès la sortie du flash, sans fenêtre à fermer ;
 le regard souris se verrouille au premier clic dans la scène. Un clic ou une touche pendant l'arrivée
 l'abrège (et ce clic verrouille déjà la souris). Avec « réduire les animations » (réglage système), l'arrivée est jouée sans balancement de caméra ni oscillation des lettres.
 
-Statues : *Gothic Statue*, *Horse Statue 01*, *Marble Bust 01* et *Lion Head* ; textures : *Large Sandstone Blocks 01*, *Plaster Grey 04*, *Painted Plaster Wall*, *Herringbone Parquet*, *Dark Wood*, *Oak Veneer 01*, *Plank Flooring 02*, *Concrete Floor 02* ; tout de [Poly Haven](https://polyhaven.com) (CC0).
+Statues : *Gothic Statue*, *Horse Statue 01*, *Marble Bust 01* et *Lion Head*, de [Poly Haven](https://polyhaven.com) (CC0). Les textures du bâtiment sont calculées par `blender/v2/matieres.py`.
 
 Chaque commentaire peut être retiré depuis sa fenêtre (bouton « Retirer ») : il est stocké sur l'appareil, et son visiteur quitte la salle.
 
@@ -74,13 +88,13 @@ Chaque commentaire peut être retiré depuis sa fenêtre (bouton « Retirer ») 
   (Georgia Bold extrudée, `blender/build_extras.py`), tombent derrière la façade sur le toit de la Grande
   Salle Rouge et rebondissent (gravité, restitution, oscillation amortie) ; puis la caméra descend vers
   les portes, qui s'ouvrent, et le flash blanc mène au Hall.
-- **Son** (`core/sound.js`, Web Audio, tout synthétisé) : réverbération propre à chaque salle, fond feutré,
-  bruits lointains spatialisés, pas selon le sol (parquet, marbre, carrelage, béton), clics, papier, portes,
-  impacts des lettres, carillon des moutons. Bouton haut-parleur dans le HUD (préférence mémorisée).
+- **Son** (`src/audio/AudioManager.js`) : trois ambiances en boucle (jardin, salles, eau), demandées seulement quand
+  elles deviennent audibles, et des bruitages synthétisés ; réverbération propre à chaque salle, bruits lointains spatialisés, pas selon le sol (parquet, marbre, carrelage, béton), clics, papier, portes,
+  impacts des lettres, carillon des moutons. Bouton haut-parleur sur la plaque de service (préférence mémorisée) ; son coupé, aucune piste n'est téléchargée.
   Les navigateurs n'autorisent le son qu'après un premier geste : l'arrivée est muette tant que l'on n'a pas cliqué.
 - **Moutons dorés** (`world/moutons.js`, modèle `assets/models/mouton.glb`) : dix moutons cachés dans les
   cinq salles ; un clic les fait tourner et disparaître dans une gerbe d'or avec un carillon placé dans
-  l'espace. Compteur discret sous l'horloge ; trouvailles mémorisées sur l'appareil.
+  l'espace. Compteur dans l'accueil du musée (bouton « Accueil ») ; trouvailles mémorisées sur l'appareil.
 
 ## Galerie tirée au sort
 
@@ -122,6 +136,9 @@ caméra pour explorer, la molette (ou `+` `-`) zoome, `←` `→` passent à l'�
 Au survol, une étiquette grandit progressivement (zoom amorti) et se rétracte doucement quand le curseur la quitte ;
 elle garde sa place pendant le zoom pour ne pas fuir le curseur, et ce sont ses voisines qui s'écartent : aucune étiquette n'en recouvre une autre ni la barre de navigation (l'étiquette du bas glisse vers une place libre). Sur un écran étroit, les étiquettes se rangent en bandeau sous l'œuvre.
 
+Un panneau se lit de la même façon. Sur un écran étroit, son texte s'ouvre en grands caractères sur une
+feuille de salle, posée dessous ou à droite quand l'appareil est couché.
+
 En fermant une fiche, le billet, le livre d'or ou la carte, le regard souris reprend aussitôt : le verrouillage
 du pointeur est demandé pendant le clic de fermeture, sans second clic sur la scène.
 
@@ -139,7 +156,7 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   (compteur de l'API, `GET/POST /visits`). Les couloirs en serpentin, entre potelets dorés et cordons bordeaux,
   partent des portes vers la droite, puis vers la gauche, à l'écart de l'axe de la caméra. 500 personnes au plus
   à l'écran (180 sur mobile). Tout est instancié et figé, pour un coût de quelques appels de dessin.
-- **Mise en ligne** : `node tools/version.mjs` avant chaque envoi. Il ajoute l'empreinte de chaque module et
+- **Mise en ligne** : `cargo run -p musee-tools -- version` avant chaque envoi. Il ajoute l'empreinte de chaque module et
   feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
   recalcule l'empreinte CSP.
 - **Version texte** : générée par `ui/texte.js` depuis les mêmes sources que le musée 3D.
@@ -168,7 +185,7 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
     nom « Manech », avec son personnage exclusif `visiteur-5.glb` (costume bleu ardoise à revers, chemise
     jaune, cravate fine, cheveux bruns ébouriffés), modélisé par `blender/build_visitor.py` sur le même rig.
   - Le serveur refuse ce personnage et le nom « Manech » à tout autre visiteur (commentaires, livre d'or,
-    visite en direct). Le badge « ✦ créateur » qui accompagne ses signatures et son étiquette en direct est
+    visite en direct). Le badge « créateur » qui accompagne ses signatures et son étiquette en direct est
     donc fiable.
   - Limite connue : toute personne derrière la même connexion internet est reconnue comme lui.
 - **Billet d'entrée** : sur l'écran d'accueil, pendant le chargement, on choisit son pseudo, son personnage et
@@ -179,8 +196,8 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   sa position environ 10 fois par seconde quand il bouge. Les autres apparaissent avec leur personnage, marchent
   tant qu'ils avancent et portent une étiquette discrète (pseudo) masquée par les murs. Ils disparaissent à la
   déconnexion. Le serveur nettoie les pseudos, borne les positions, limite le débit (au-delà de 60 messages par
-  seconde, la connexion est fermée) et accepte 40 visiteurs simultanés. La pastille « n en ligne » s'affiche dans
-  le HUD.
+  seconde, la connexion est fermée) et accepte 40 visiteurs simultanés. Le nombre de visiteurs en ligne se lit dans
+  « Accueil », et un point vert sur ce bouton signale qu'il y a quelqu'un d'autre.
 - **Choix du visiteur** : le formulaire de commentaire propose les quatre personnages (vignettes rendues dans la
   tenue courante) et un aperçu 3D qui tourne. « Autre tenue » tire une autre graine. Le visiteur qui entre dans
   la salle est exactement celui de l'aperçu (même modèle, même tenue, même carrure).
@@ -201,56 +218,78 @@ pour `Europe/Paris`, c'est Paris.
 - **Soleil** : sa position réelle (hauteur, azimut) donne l'angle et la teinte de la lumière. Il n'entre que par les
   vraies ouvertures (verrières, fenêtres hautes) et projette des ombres douces : on voit au sol et sur les murs les
   taches de soleil découpées par les montants.
-- **Rayons volumétriques** : prismes lumineux extrudés depuis chaque ouverture le long des rayons du soleil, plus
-  forts quand le soleil est rasant (aube, crépuscule).
+- **Rayons** : sous chaque ouverture ensoleillée, une pile de nappes très transparentes aux bords fondus, plus
+  visibles quand le soleil est rasant (aube, crépuscule).
 - **Ciel** : dégradé, disque solaire et étoiles la nuit, vus à travers les verrières et les fenêtres.
-- **Luminaires** : appliques, lustres et suspensions s'allument progressivement au crépuscule, chacun à son rythme,
-  et les projecteurs se renforcent la nuit.
-- **Reflets** : une carte d'environnement est capturée dans chaque salle, à chaque phase. Le parquet, le marbre,
-  les vitres et les dorures reflètent la salle où l'on se trouve.
-- **Aperçu** : la puce horaire en haut à droite (ou le totem « Aujourd'hui au musée ») fait défiler aube, jour,
+- **Luminaires** : appliques, lustres et suspensions s'allument progressivement au crépuscule, et la part des lampes
+  dans la lumière des salles monte à mesure que le jour baisse.
+- **Œil** : l'exposition et la balance des blancs s'adaptent en passant d'une salle à l'autre, en une seconde environ.
+- **Reflets** : une carte d'environnement est capturée dans chaque salle quand la lumière change, puis rattachée aux
+  murs de cette salle. Le parquet, le marbre, les vitres et les dorures reflètent la salle où l'on se trouve. Les glaces
+  des toilettes calculent un vrai reflet sur ordinateur ; ailleurs, elles gardent la carte de la salle.
+- **Aperçu** : la ligne de l'heure dans « Accueil » (ou le totem « Aujourd'hui au musée ») fait défiler aube, jour,
   crépuscule, nuit, puis revient à l'heure réelle. Dans l'adresse, `?heure=18:30` fixe une heure.
 
 ## Commandes de visite
 
 - `Z Q S D` (AZERTY) ou `W A S D` (QWERTY), flèches : marcher · `Maj` : presser le pas
 - Souris : regarder (clic dans la scène pour verrouiller le pointeur ; sans verrouillage, glisser)
-- Clic : examiner une œuvre, ouvrir une œuvre de la galerie sur manech-galerie, lire un panneau, ouvrir une carte postale, le comptoir ou le livre d'or
+- Clic : examiner une œuvre, ouvrir une œuvre de la galerie sur manech-galerie, lire un panneau ou une notice, ouvrir une carte postale, le comptoir ou le livre d'or
 - Clic sur une enseigne au-dessus d'une porte, ou sur une salle de la table d'orientation : s'y rendre
-- `M` : carte du musée · `1` à `5` : aller à une salle · `Échap` : libérer la souris, revenir, fermer
-- Examen d'une œuvre : `←` `→` pour passer à la suivante de la salle
+- Sans souris : `A` et `E` (touches `Q` et `E` d'un clavier QWERTY) tournent la tête, `Page haut` et `Page bas` lèvent et baissent les yeux, `Entrée` ou `F` agit sur ce que l'on a devant soi ou marche jusqu'au point visé
+- `M` : plan du musée · `G` : liste des salles et visite guidée · `1` à `5` : aller à une salle · `Échap` : libérer la souris, revenir, fermer
+- Examen d'une œuvre : `←` `→` pour passer à la suivante de la salle, `+` `-` pour zoomer
 - Tactile : pouce gauche pour marcher (joystick), glisser à droite pour regarder, toucher pour interagir
+- Les deux dalles peintes à l'entrée du Hall rappellent ces gestes, au clavier ou au doigt selon l'appareil
+- Taille du texte : l'interface suit celle réglée dans le navigateur, jusqu'à 200 %, et se range autrement quand la place manque
 
 ## Modifier le musée
 
 - **Contenu** (textes, projets, contacts) : `assets/js/data/`. Les cartels, panneaux et cartes se repeignent seuls.
 - **Exposer un projet sur un emplacement réservé** : dans `data/collection.js`, remplacer une entrée `reserved(…)`
   par le projet ; pour un tableau propre, ajouter un peintre dans `world/paintings.js`.
-- **Bâtiment** (salles, portes, mobilier, emplacements) : `blender/build_museum.py`, puis dans Blender
-  (addon MCP connecté ou *Text Editor → Run Script*) :
+- **Bâtiment** (mobilier, décors, matières, lumière) : les scripts de `blender/v2/`. Ils tournent sans ouvrir
+  Blender, avec le module officiel `bpy` (Python 3.13, `pip install bpy==5.3.1 numpy scipy pillow`) :
 
-  ```python
-  exec(open(r"C:/DEV_IA/mon portfolio/blender/build_museum.py", encoding="utf-8").read())
+  ```powershell
+  python -I blender/v2/matieres.py             # textures, seulement si l'on change une matière
+  python -I blender/v2/construire.py scene     # aménage la scène et enregistre musee_v2.blend
+  python -I blender/v2/construire.py cuire     # cuit la lumière : environ une heure sur un PC portable branché
+  python -I blender/v2/construire.py exporter  # écrit le GLB, les atlas et le plan du site
+  npm i --no-save --ignore-scripts meshoptimizer@1.3.0
+  node blender/v2/outils/comprimer.mjs assets/models/v2/musee.brut.glb assets/models/v2/musee.glb
+  cargo run -p musee-tools -- validate-plan
   ```
 
-  Le script vide la scène, reconstruit le musée et réécrit `musee.glb` et `musee.json`.
-  Pour l'occlusion ambiante, lancer ensuite `blender/bake_ao.py` en trois temps (voir son en-tête :
-  `prepare()`, `bake(n)` jusqu'à « reste 0 », `finish()`), environ 15 minutes sur GPU Intel Arc.
+  `cuire --qualite=0.2 --salles=expo` donne un essai rapide sur une salle. La scène de départ
+  (`musee_v2_depart.blend`) n'est jamais réécrite : chaque passage repart d'elle.
 
 ## Performance
 
-- Géométrie fusionnée par matériau : 45 à 90 appels de rendu selon la salle, environ 182 000 triangles plus 65 000 pour les statues scannées (dont 120 toiles du Salon dans un seul atlas de texture, donc un seul appel de rendu).
-- Nombre fixe de projecteurs (10 spots, 5 ponctuelles) réattribués à la salle visitée : le coût
-  d'éclairage ne dépend pas de la taille du musée et aucun shader n'est recompilé en cours de visite.
-- Ombres recalculées seulement quand la salle change ou que le soleil a bougé ; shaders compilés avant l'ouverture des portes.
-- Reflets capturés une fois par salle et par phase du jour, pas à chaque image.
-- Matériaux PBR : grès appareillé, enduits, parquet en chevron, bois sombre et clair, plancher et béton viennent de jeux photographiques Poly Haven (albédo recoloré dans le nuancier, normales, rugosité) ; le marbre, le damas et les carreaux gardent leurs motifs peints, avec un relief calculé au chargement. L'or, le bronze et le métal portent une patine et des micro-rayures, le verre de fines rayures.
-- Éclairage : occlusion ambiante précalculée dans Cycles (coins, pieds de murs, caissons, cannelures, ombres de contact derrière les cadres) sur un second jeu d'UV ; elle n'atténue que l'ambiance et les reflets, le soleil et les projecteurs restent dynamiques pour le cycle du jour. Ombres douces (PCF), rayons de soleil volumétriques, tone mapping ACES Filmic.
-- Poids total au premier chargement : environ 22 Mo (bâtiment 11,5 Mo, occlusion 3 Mo, textures 3 Mo, galerie 2,5 Mo, statues 1,7 Mo, titre 1 Mo).
-- Textes peints (panneaux, cartels, enseignes, totems, carte) : chaque ligne trop longue pour l'espace entre son ancrage et la marge intérieure est rendue plus petite, et une surface dont le texte déborde en bas est repeinte avec des polices réduites jusqu'à ce qu'elle tienne (`fitPaint`, `core/canvas.js`).
-- Poussière : environ 1 300 grains dans le Hall et la Grande Salle Rouge ; un grain s'allume quand il est dans un rayon de soleil tombé d'une verrière.
-- Mesuré : 120 images par seconde dans chaque salle et pendant l'arrivée, en 1280×760 sur un GPU intégré (Intel Arc 140V).
-- Résolution adaptative : la densité de pixels baisse si l'image passe sous ~52 fps et remonte au-dessus de ~75 fps.
+- **Lumière cuite** : les rebonds sont calculés une fois dans Cycles, en deux couches (jour et lampes) que le site
+  mélange selon l'heure. Il ne reste qu'une lumière en direct, le soleil, avec ses ombres.
+- **Salles** : une salle n'est dessinée que si l'une de ses portes ou fenêtres est à l'écran (`world/visibilite.js`).
+- **Matières** : 20 textures répétées et une teinte par sommet remplacent les textures propres à chaque objet.
+- **Géométrie** : coordonnées quantifiées et compression meshopt ; le bâtiment pèse 12 Mo.
+- **Reflets** : capturés salle par salle quand la lumière change, jamais à chaque image. Les glaces des toilettes sont
+  redessinées à chaque image, sur ordinateur seulement et sur leur seule partie visible ; elles reprennent le reflet
+  de la salle si la carte graphique peine.
+- **Ombres** : recalculées seulement quand le soleil a bougé ; shaders compilés avant l'ouverture des portes.
+- **Résolution** : densité de pixels plafonnée à 1,75 (1,5 sur téléphone). Elle baisse si l'image passe sous 52 images
+  par seconde et remonte quand elle se tient au-dessus de 58.
+- **Téléphone** : pas de textures de relief, atlas de lumière réduits. Le soleil et ses ombres s'arrêtent au seuil :
+  dans les salles, la matière ne les calcule plus et la lumière cuite suffit.
+- **Mémoire** : les images et les toiles peintes sont libérées dès que la carte graphique les a reçues.
+- **Repli** : sans WebGL, si le bâtiment ne se charge pas ou si la carte graphique abandonne, un message l'explique et la
+  version texte prend le relais. Si un shader est refusé, la visite continue avec un éclairage simplifié (`?simple`
+  permet de le voir).
+- **Mesures** (Intel Arc 140V, 1440×810 à densité 1,75) : 114 à 207 images par seconde
+  selon le point de vue, fréquence débridée (54 à 81 dans la version précédente), 25 à 169 appels de dessin,
+  portes ouvertes en 5,6 s et 37 Mo quand le site est servi en local. Le détail est dans
+  [le rapport de la version 2](docs/rapport-musee-v2.md).
+- **Textes peints** (panneaux, cartels, enseignes, totems, carte) : chaque ligne trop longue pour l'espace entre son
+  ancrage et la marge intérieure est rendue plus petite, et une surface dont le texte déborde en bas est repeinte avec
+  des polices réduites jusqu'à ce qu'elle tienne (`fitPaint`, `core/canvas.js`).
 
 ## Architecture Rust (Workspace Cargo, édition 2024)
 
@@ -278,7 +317,7 @@ cargo test --workspace
 cargo build -p musee-web --target wasm32-unknown-unknown --release
 wasm-bindgen target/wasm32-unknown-unknown/release/musee_web.wasm --target web --out-dir pkg --no-typescript
 
-# Outils CLI (validation de musee.json et calcul des empreintes/CSP)
+# Outils CLI (validation de musee-v2.json et calcul des empreintes/CSP)
 cargo run -p musee-tools -- validate-plan
 cargo run -p musee-tools -- version
 ```
@@ -291,9 +330,10 @@ Lancer le serveur natif Rust (API + WebSocket LiveRoom + site statique sur le po
 cargo run -p musee-server -- --port 5175 --static-dir .
 ```
 
-puis ouvrir `http://127.0.0.1:5175`. Ajouter `?debug` à l'adresse expose `window.__musee` pour le diagnostic.
+puis ouvrir `http://127.0.0.1:5175`. Ajouter `?debug` à l'adresse expose `window.__musee` pour le diagnostic,
+`?heure=18:30` fixe l'heure.
 
 ## Mettre en ligne
 
 Tout hébergement statique convient (GitHub Pages, Netlify, Cloudflare Pages, Vercel) : publier le dossier
-tel quel (le dossier `blender/` et `archive/` peuvent être exclus).
+tel quel (les dossiers `blender/`, `docs/` et `archive/` peuvent être exclus).

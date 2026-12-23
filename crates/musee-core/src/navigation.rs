@@ -299,7 +299,7 @@ mod tests {
 
     #[test]
     fn finds_paths_across_real_museum_plan() -> Result<()> {
-        let plan = MuseumPlan::from_json_str(include_str!("../../../assets/models/musee.json"))?;
+        let plan = MuseumPlan::from_json_str(include_str!("../../../assets/models/musee-v2.json"))?;
         let grid = NavGrid::from_plan(&plan);
 
         // Hall -> Grande Salle Rouge (passage Nord)

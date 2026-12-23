@@ -5,14 +5,17 @@
  * - le ciel vu par les verrières et fenêtres hautes (dégradé, disque solaire, étoiles) ;
  * - la lumière du soleil (angle, teinte, intensité) et ses ombres portées dans les salles :
  *   elle n'entre que par les vraies ouvertures du bâtiment ;
- * - les rayons volumétriques (god rays) qui descendent des verrières ;
- * - l'ambiance (ciel hémisphérique, exposition) et le signal « nuit » qui allume les luminaires ;
- * - des reflets propres à chaque salle (env map capturée dans la salle, à chaque phase).
+ * - les rayons doux qui descendent des verrières ;
+ * - le mélange de la lumière cuite (jour teinté par le ciel, lampes selon l'allumage) et l'exposition,
+ *   qui s'adapte à la salle comme l'œil d'un visiteur ;
+ * - des reflets propres à chaque salle, capturés un par un pour ne jamais bloquer l'image.
  * Palette : uniquement des teintes du nuancier, éclaircies ou assombries.
  */
 import * as THREE from "three";
 import { L } from "../core/i18n.js";
 import { getWasm } from "../core/wasm.js";
+import { SOLEIL_DEDANS } from "../core/device.js";
+import { SALLES, lumiere, blancDe, reglerLumiere, salles } from "./matieres.js";
 
 const RAD = Math.PI / 180;
 const smooth = (a, b, x) => {
@@ -135,11 +138,11 @@ export function skyState(date, place) {
 
 /* ------------------------------------------------------------------------ */
 
-export function createDaylight({ renderer, scene, world, lighting, quality, hideDuringBake }) {
+export function createDaylight({ renderer, scene, world, lighting, quality, visibilite, hideDuringBake }) {
   const place = guessPlace();
   const sunDir = new THREE.Vector3(0, 1, 0);
 
-  /* Ciel des verrières et fenêtres ---------------------------------------- */
+  /* Ciel : un dôme, vu par les verrières, les fenêtres et depuis le parvis --- */
   const skyUniforms = {
     uZenith: { value: new THREE.Color() },
     uHorizon: { value: new THREE.Color() },
@@ -150,57 +153,69 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
     uBright: { value: 1 },
     uTime: { value: 0 },
   };
-  const skyMat = new THREE.ShaderMaterial({
+  const ciel = new THREE.Mesh(new THREE.SphereGeometry(170, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyUniforms,
-    side: THREE.DoubleSide,
+    side: THREE.BackSide,
+    depthWrite: false,
     vertexShader: /* glsl */ `
-      varying vec3 vWorld;
+      varying vec3 vDir;
       void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorld = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
+        vDir = position;
+        gl_Position = projectionMatrix * viewMatrix * vec4( position + cameraPosition, 1.0 );
+        gl_Position.z = gl_Position.w * 0.999999; // derrière tout, jusqu'aux dernières collines
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uZenith, uHorizon, uSunDir, uSunColor;
       uniform float uSunAmount, uStars, uBright, uTime;
-      varying vec3 vWorld;
-      float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+      varying vec3 vDir;
+      float hash( vec3 p ) { return fract( sin( dot( p, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); }
+      // tirage sans sinus : l'arrondi du GPU y créait des cassures d'une case de nuage à l'autre
+      float h2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      float bruit( vec2 p ) {
+        vec2 i = floor( p ), f = fract( p );
+        f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y );
+      }
       void main() {
-        vec3 dir = normalize(vWorld - cameraPosition);
-        float t = clamp(dir.y * 1.15 + 0.08, 0.0, 1.0);
-        vec3 col = mix(uHorizon, uZenith, pow(t, 0.65));
-        float s = max(dot(dir, normalize(uSunDir)), 0.0);
-        col += uSunColor * uSunAmount * (pow(s, 900.0) * 6.0 + pow(s, 24.0) * 0.45 + pow(s, 4.0) * 0.12);
-        vec3 cell = floor(dir * 260.0);
-        float h = hash(cell);
-        col += vec3(1.0, 0.95, 0.88) * step(0.9972, h) * uStars * (0.55 + 0.45 * sin(uTime * 1.7 + h * 60.0));
-        gl_FragColor = vec4(col * uBright, 1.0);
+        vec3 dir = normalize( vDir );
+        float t = clamp( dir.y * 1.15 + 0.08, 0.0, 1.0 );
+        vec3 col = mix( uHorizon, uZenith, pow( t, 0.65 ) );
+        float s = max( dot( dir, normalize( uSunDir ) ), 0.0 );
+        // voile de nuages : deux échelles, étirées par le vent, éclaircies du côté du soleil
+        if ( dir.y > 0.02 ) {
+          vec2 q = dir.xz / ( dir.y + 0.22 ) * 1.5 + uTime * vec2( 0.004, 0.0015 );
+          float n = bruit( q * vec2( 1.0, 2.1 ) ) * 0.6 + bruit( q * vec2( 2.3, 4.7 ) + 7.0 ) * 0.28 + bruit( q * vec2( 5.1, 9.7 ) ) * 0.12;
+          float nuage = smoothstep( 0.46, 0.78, n ) * smoothstep( 0.02, 0.22, dir.y );
+          vec3 clair = mix( uHorizon, uSunColor, 0.35 + 0.4 * pow( s, 3.0 ) ) * 1.12;
+          col = mix( col, clair, nuage * 0.55 * ( 1.0 - uStars * 0.85 ) );
+          col *= 1.0 - 0.10 * smoothstep( 0.6, 0.9, n ) * ( 1.0 - uStars );
+        }
+        col += uSunColor * uSunAmount * ( pow( s, 900.0 ) * 6.0 + pow( s, 24.0 ) * 0.45 + pow( s, 4.0 ) * 0.12 );
+        vec3 cell = floor( dir * 260.0 );
+        float h = hash( cell );
+        col += vec3( 1.0, 0.95, 0.88 ) * step( 0.9972, h ) * uStars * ( 0.55 + 0.45 * sin( uTime * 1.7 + h * 60.0 ) );
+        gl_FragColor = vec4( col * uBright, 1.0 );
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  });
-  world.root.traverse((o) => {
-    if (o.isMesh && (o.name === "STATIC_M_Sky" || o.name === "STATIC_M_Window")) {
-      o.material = skyMat;
-      o.castShadow = false;
-      o.receiveShadow = false;
-    }
-  });
+  }));
+  ciel.name = "CIEL";
+  ciel.frustumCulled = false;
+  ciel.renderOrder = 2; // après les murs : ses nuages ne se calculent que là où l'on voit le ciel
+  scene.add(ciel);
 
   /* Soleil (ou lune) et ses ombres ---------------------------------------- */
   const sun = new THREE.DirectionalLight("#FFF4E2", 0);
-  const center = new THREE.Vector3(0, 0, -13);
+  const center = new THREE.Vector3(-1, 0, -8);
   sun.target.position.copy(center);
-  if (quality.shadows) {
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(quality.sunShadow, quality.sunShadow);
-    const cam = sun.shadow.camera;
-    cam.left = -42; cam.right = 42; cam.top = 42; cam.bottom = -42;
-    cam.near = 1; cam.far = 160;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.05;
-    sun.shadow.radius = 3; // pénombre douce (échantillonnage PCF en disque)
-  }
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(quality.sunShadow, quality.sunShadow);
+  const cam = sun.shadow.camera;
+  cam.left = -44; cam.right = 44; cam.top = 44; cam.bottom = -44;
+  cam.near = 1; cam.far = 170;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.12; // assez pour les parois des puits de lumière, que le soleil rase
+  sun.shadow.radius = 3; // pénombre douce (échantillonnage PCF en disque)
   scene.add(sun, sun.target);
 
   /* Rayons de soleil volumétriques ---------------------------------------- */
@@ -211,32 +226,35 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
     side: THREE.DoubleSide,
     uniforms: { uColor: { value: new THREE.Color() }, uStrength: { value: 0 }, uTime: { value: 0 } },
     vertexShader: /* glsl */ `
-      attribute vec2 aShaft; varying vec2 vShaft; varying vec3 vWorld;
+      attribute vec3 aShaft; varying vec3 vShaft; varying vec3 vWorld;
       void main() {
         vShaft = aShaft;
-        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4( position, 1.0 );
         vWorld = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor; uniform float uStrength, uTime;
-      varying vec2 vShaft; varying vec3 vWorld;
+      varying vec3 vShaft; varying vec3 vWorld;
       void main() {
-        float along = vShaft.x;              // 0 à l'ouverture, 1 au sol
-        float edge = sin(3.14159 * vShaft.y); // fondu sur les arêtes du prisme
-        float fall = pow(1.0 - along, 1.25) * (0.35 + 0.65 * smoothstep(0.0, 0.08, along));
-        float near = smoothstep(0.4, 3.0, distance(cameraPosition, vWorld));
-        float dust = 0.82 + 0.18 * sin(vWorld.x * 1.7 + vWorld.z * 1.3 + uTime * 0.35) * sin(vWorld.y * 2.3 - uTime * 0.21);
-        gl_FragColor = vec4(uColor * uStrength * pow(edge, 0.6) * fall * near * dust, 1.0);
+        // x : 0 à l'ouverture, 1 au sol ; y, z : position dans la section (les bords s'effacent)
+        vec2 b = smoothstep( vec2( 0.0 ), vec2( 0.34 ), vShaft.yz ) * smoothstep( vec2( 0.0 ), vec2( 0.34 ), 1.0 - vShaft.yz );
+        float chute = pow( 1.0 - vShaft.x, 1.1 ) * ( 0.3 + 0.7 * smoothstep( 0.0, 0.12, vShaft.x ) );
+        float pres = smoothstep( 0.8, 4.0, distance( cameraPosition, vWorld ) );
+        float souffle = 0.88 + 0.12 * sin( vWorld.x * 1.1 + vWorld.z * 0.8 + uTime * 0.25 ) * sin( vWorld.y * 1.4 - uTime * 0.16 );
+        gl_FragColor = vec4( uColor * uStrength * b.x * b.y * chute * pres * souffle, 1.0 );
       }`,
   });
   const shafts = new THREE.Mesh(new THREE.BufferGeometry(), shaftMat);
   shafts.frustumCulled = false;
   shafts.renderOrder = 3;
+  shafts.name = "RAYONS";
   scene.add(shafts);
-  const openings = world.plan.openings.map((o) => ({ ...o, pts: o.poly.map((p) => new THREE.Vector3(...p)), inward: new THREE.Vector3(...o.inward) }));
+  const openings = world.plan.openings.filter((o) => o.poly.length === 4).map((o) => ({ ...o, pts: o.poly.map((p) => new THREE.Vector3(...p)), inward: new THREE.Vector3(...o.inward) }));
 
-  /** Prisme de lumière : chaque ouverture extrudée le long des rayons jusqu'au sol. */
+  /** Chaque ouverture devient une pile de nappes très transparentes, extrudées le long des rayons :
+   *  l'œil lit un volume, jamais une vitre aux arêtes nettes. */
+  const NAPPES = 7;
   function buildShafts(dir) {
     const pos = [];
     const att = [];
@@ -244,21 +262,38 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
     if (dir.y > 0.04) {
       for (const o of openings) {
         if (ray.dot(o.inward) < 0.05) continue; // le soleil est de l'autre côté
-        const len = (p) => Math.min(p.y / -ray.y, o.kind === "fenetre" ? 11 : 16);
-        const n = o.pts.length;
-        for (let i = 0; i < n; i++) {
-          const a = o.pts[i];
-          const b = o.pts[(i + 1) % n];
-          const qa = a.clone().addScaledVector(ray, len(a));
-          const qb = b.clone().addScaledVector(ray, len(b));
-          pos.push(...a.toArray(), ...b.toArray(), ...qb.toArray(), ...a.toArray(), ...qb.toArray(), ...qa.toArray());
-          att.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
+        const [A, B, C, D] = o.pts;
+        const at = (u, v) => A.clone().lerp(B, u).lerp(D.clone().lerp(C, u), v);
+        const len = (p) => Math.min(p.y / -ray.y, o.kind === "fenetre" ? 8 : 13);
+        const nappe = (p, q, sp, sq) => {
+          const pp = p.clone().addScaledVector(ray, len(p)), qq = q.clone().addScaledVector(ray, len(q));
+          pos.push(...p.toArray(), ...q.toArray(), ...qq.toArray(), ...p.toArray(), ...qq.toArray(), ...pp.toArray());
+          att.push(0, ...sp, 0, ...sq, 1, ...sq, 0, ...sp, 1, ...sq, 1, ...sp);
+        };
+        for (let i = 0; i < NAPPES; i++) {
+          const k = (i + 0.5) / NAPPES;
+          nappe(at(0, k), at(1, k), [0, k], [1, k]);
+          nappe(at(k, 0), at(k, 1), [k, 0], [k, 1]);
         }
       }
     }
+    // les nappes interpolent entre deux bords : on resserre la grille pour que le fondu reste lisse
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("aShaft", new THREE.Float32BufferAttribute(att, 2));
+    const P = [], T = [];
+    const COUPES = 6;
+    for (let q = 0; q < pos.length / 18; q++) {
+      const v = (i) => new THREE.Vector3().fromArray(pos, q * 18 + i * 3), a = (i) => new THREE.Vector3().fromArray(att, q * 18 + i * 3);
+      const [p0, p1, p2, p3] = [v(0), v(1), v(2), v(5)], [a0, a1, a2, a3] = [a(0), a(1), a(2), a(5)];
+      const bil = (w, x, y, z, s, t) => w.clone().lerp(x, s).lerp(z.clone().lerp(y, s), t);
+      for (let i = 0; i < COUPES; i++) {
+        for (const [s, t] of [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]) {
+          P.push(...bil(p0, p1, p2, p3, s / COUPES, t).toArray());
+          T.push(...bil(a0, a1, a2, a3, s / COUPES, t).toArray());
+        }
+      }
+    }
+    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute("aShaft", new THREE.Float32BufferAttribute(T, 3));
     shafts.geometry.dispose();
     shafts.geometry = g;
   }
@@ -266,23 +301,41 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
   /* Reflets : une env map capturée dans chaque salle ----------------------- */
   const pmrem = new THREE.PMREMGenerator(renderer);
   const probes = new Map();
-  const probeAt = (room) => {
-    const r = world.plan.rooms.find((x) => x.id === room);
-    return new THREE.Vector3((r.min[0] + r.max[0]) / 2, Math.min(2.2, r.height * 0.4), (r.min[1] + r.max[1]) / 2);
+  const probeAt = (room) => (room === "ext" ? new THREE.Vector3(0, 2.4, 17) : salles[room].uniforms.uBoiteCentre.value.clone());
+  const poserReflet = (room, rt) => {
+    probes.get(room)?.dispose();
+    probes.set(room, rt);
+    for (const m of salles[room].materiaux) m.envMap = rt.texture;
+    if (room === currentRoom || (room === "ext" && !currentRoom)) scene.environment = rt.texture;
   };
-  function bake(room, phase) {
-    const key = `${room}|${phase}`;
-    if (probes.has(key)) return probes.get(key);
+  // avant la première capture : un dégradé neutre, pour que chaque matière soit compilée une seule fois
+  {
+    const s = new THREE.Scene();
+    s.background = new THREE.Color("#8A7B66");
+    const rt = pmrem.fromScene(s, 0, 0.1, 10, { size: 64 });
+    for (const id of SALLES) for (const m of salles[id].materiaux) m.envMap = rt.texture;
+    scene.environment = rt.texture;
+  }
+  const file = [];
+  let attente = 0;
+  function capturer(room) {
     const hidden = hideDuringBake().filter((o) => o.visible);
     hidden.forEach((o) => (o.visible = false));
-    const restore = lighting.snapshot();
-    lighting.assign(room, probeAt(room), { instant: true, force: true });
-    const rt = pmrem.fromScene(scene, 0.03, 0.1, 60, { size: 128, position: probeAt(room) });
-    lighting.restore(restore);
+    const ombres = renderer.shadowMap.needsUpdate;
+    if (ombres) visibilite.toutVoir(true); else visibilite.autour(room);
+    // le soleil de la scène dépend de l'endroit d'où l'on regarde ; celui des reflets, de la salle capturée
+    const soleil = sun.intensity;
+    sun.intensity = soleil * (room === "ext" ? REGLAGE.pleinAir : 1) / THREE.MathUtils.lerp(1, REGLAGE.pleinAir, grandAir);
+    const rt = pmrem.fromScene(scene, 0, 0.1, 180, { size: quality.reflets, position: probeAt(room) });
+    sun.intensity = soleil;
+    if (ombres) visibilite.toutVoir(false);
     hidden.forEach((o) => (o.visible = true));
-    for (const [k, v] of probes) if (k.startsWith(`${room}|`)) { v.dispose(); probes.delete(k); }
-    probes.set(key, rt);
-    return rt;
+    poserReflet(room, rt);
+  }
+  /** Remet toutes les salles en file, la salle visitée d'abord. */
+  function rafraichirReflets() {
+    file.length = 0;
+    file.push(...SALLES.filter((id) => id === currentRoom), ...SALLES.filter((id) => id !== currentRoom));
   }
 
   /* Pilotage du temps : heure réelle ou aperçu ----------------------------- */
@@ -299,8 +352,11 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
   let state = skyState(new Date(override ?? Date.now()), place);
   let lastSunDir = new THREE.Vector3(0, -1, 0);
   let lastShaftBuild = -1;
-  let envPhase = null;
   let currentRoom = null;
+  let dehors = false;
+  let grandAir = 0;
+  let refletsPour = null;
+  let adaptation = 1;
   const listeners = new Set();
 
   /** Heure d'aperçu d'une phase : l'occurrence la plus proche de maintenant (hier, aujourd'hui ou demain),
@@ -339,10 +395,12 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
     const sunUp = smooth(-1, 6, state.deg);
     sun.color.copy(night ? new THREE.Color("#E9DDCF") : state.sunColor);
     sun.intensity = night ? 0.12 : 3.4 * sunUp * (0.45 + 0.55 * smooth(2, 35, state.deg));
+    grandAir += ((dehors ? 1 : 0) - grandAir) * (force ? 1 : 1 - Math.exp(-dt * 1.6));
+    sun.intensity *= THREE.MathUtils.lerp(1, REGLAGE.pleinAir, grandAir); // au-dehors, le soleil l'emporte sur le ciel : les ombres se dessinent
     sun.position.copy(center).addScaledVector(lightDir, 80);
     if (force || lightDir.angleTo(lastSunDir) > 0.004) {
       lastSunDir.copy(lightDir);
-      renderer.shadowMap.needsUpdate = true;
+      if (SOLEIL_DEDANS || dehors || force) renderer.shadowMap.needsUpdate = true;
     }
 
     skyUniforms.uZenith.value.copy(state.zenith);
@@ -350,53 +408,84 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
     skyUniforms.uSunColor.value.copy(state.sunColor);
     skyUniforms.uSunAmount.value = sunUp;
     skyUniforms.uStars.value = 1 - smooth(-12, -4, state.deg);
-    skyUniforms.uBright.value = 0.55 + 1.05 * state.dayK;
+    skyUniforms.uBright.value = 0.5 + 0.75 * state.dayK;
 
-    // rayons : forts au soleil rasant, discrets à midi, absents la nuit
+    // rayons : présents au soleil rasant, discrets à midi, absents la nuit
     shaftMat.uniforms.uColor.value.copy(state.sunColor);
-    shaftMat.uniforms.uStrength.value = sunUp * (0.26 + 0.3 * state.lowK);
+    shaftMat.uniforms.uStrength.value = sunUp * (0.030 + 0.034 * state.lowK);
     const t = performance.now();
     if (force || (t - lastShaftBuild > 2000 && sunDir.angleTo(shafts.userData.dir ?? new THREE.Vector3()) > 0.003)) {
       buildShafts(sunDir);
       shafts.userData.dir = sunDir.clone();
       lastShaftBuild = t;
     }
-
-    // ambiance générale
-    const hemi = lighting.hemi;
-    // ambiance plus basse : les projecteurs et le soleil sculptent davantage les volumes
-    hemi.intensity = 0.12 + 0.32 * state.dayK;
-    hemi.color.copy(new THREE.Color("#3E2628").lerp(state.zenith, 0.6).lerp(new THREE.Color("#FFF6E8"), state.dayK * 0.6));
-    scene.environmentIntensity = 0.2 + 0.26 * state.dayK;
     lighting.setSun?.(sunDir, sunUp * (0.45 + 0.55 * state.lowK), state.sunColor);
-    renderer.toneMappingExposure = 1.12 - 0.1 * state.dayK;
     lighting.setNight(1 - state.dayK);
+
+    // lumière cuite : le jour prend la couleur du ciel, les lampes montent quand il baisse
+    teinte.copy(state.zenith).lerp(state.horizon, 0.45 + 0.35 * state.twilight);
+    teinte.multiplyScalar(1 / Math.max(teinte.r, teinte.g, teinte.b, 0.001));
+    teinte.lerp(blanc, 0.35 * state.dayK);
+    const jour = REGLAGE.jour * (0.02 + 0.98 * state.dayK);
+    const allumage = REGLAGE.lampes * (0.62 + 0.38 * lighting.allumage);
+    // la balance des blancs suit la salle, au rythme de l'œil
+    blancDe(dehors ? "ext" : currentRoom ?? "ext", teinte, jour, allumage, blancVise);
+    blancVu.lerp(blancVise, force ? 1 : 1 - Math.exp(-dt * 1.4));
+    reglerLumiere({ ciel: teinte, jour, allumage, blanc: blancVu });
+
+    // l'œil s'adapte à la salle : une salle sombre s'éclaircit un peu, sans jamais égaler le Hall
+    const niveau = salles[currentRoom ?? "ext"].uniforms.uNiveau.value;
+    const vise = currentRoom && !dehors
+      ? THREE.MathUtils.clamp((REGLAGE.cible / niveau) ** REGLAGE.souplesse, 0.5, 2.6)
+      : THREE.MathUtils.lerp(REGLAGE.nuitDehors, REGLAGE.jourDehors, state.dayK); // au-dehors, le soleil commande
+    adaptation = force ? vise : adaptation + (vise - adaptation) * (1 - Math.exp(-dt * 1.6));
+    renderer.toneMappingExposure = REGLAGE.exposition * adaptation;
 
     if (state.phase !== prevPhase || force) {
       day = solarDay(date, place);
       listeners.forEach((fn) => fn(api.info()));
     }
-    if (currentRoom && (envPhase !== state.phase || force)) {
-      envPhase = state.phase;
-      probes.forEach((v) => v.dispose());
-      probes.clear();
-      scene.environment = bake(currentRoom, state.phase).texture;
+    // reflets : une salle à la fois, quand la lumière a sensiblement changé
+    const cle = `${Math.round(lumiere.uJour.value.x * 6)}|${Math.round(lumiere.uJour.value.z * 6)}|${Math.round(lighting.allumage * 5)}`;
+    if (cle !== refletsPour) { refletsPour = cle; rafraichirReflets(); }
+    if (file.length && !force && (attente -= dt) <= 0) {
+      attente = 0.35;
+      capturer(file.shift());
     }
   }
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const teinte = new THREE.Color();
+  const blanc = new THREE.Color("#FFF8EC");
+  const blancVise = new THREE.Color(1, 1, 1);
+  const blancVu = new THREE.Color(1, 1, 1);
 
   const api = {
     sun,
     shafts,
+    ciel,
+    reglage: REGLAGE,
     get state() { return state; },
     update(dt, time) {
       skyUniforms.uTime.value = time;
       shaftMat.uniforms.uTime.value = time;
       apply(dt);
+      if (calme) return;
+      // un nuage passe de temps en temps devant le soleil : les verrières baissent d'un ton, puis reviennent
+      const n = 0.5 + 0.5 * Math.sin(time * 0.085) * Math.sin(time * 0.031 + 1.7) + 0.12 * Math.sin(time * 0.23);
+      const nuage = THREE.MathUtils.smoothstep(n, 0.55, 0.95) * state.dayK;
+      lumiere.uJour.value.multiplyScalar(1 - 0.13 * nuage);
+      sun.intensity *= 1 - 0.45 * nuage;
+      shaftMat.uniforms.uStrength.value *= 1 - 0.7 * nuage;
     },
-    /** Reflets de la salle visitée (capturés une fois par salle et par phase). */
+    /** Au-dehors, l'œil se règle sur le soleil ; la dernière salle visitée garde le reste (reflets, plan). */
+    setDehors(oui) { dehors = oui; },
+    /** Salle visitée : ses reflets servent aussi aux objets mobiles. */
     setRoom(room) {
       currentRoom = room;
-      scene.environment = bake(room, state.phase).texture;
+      const rt = probes.get(room);
+      if (rt) scene.environment = rt.texture;
+      const i = file.indexOf(room);
+      if (i > 0) file.unshift(file.splice(i, 1)[0]);
     },
     /** Aperçu d'une phase (aube, jour, crepuscule, nuit) ; null revient à l'heure réelle. */
     preview(phase) {
@@ -415,10 +504,21 @@ export function createDaylight({ renderer, scene, world, lighting, quality, hide
       return { phase: state.phase, label: PHASES[state.phase].label, time: shown, rise: day.rise, set: day.set, preview: target !== null };
     },
     onChange(fn) { listeners.add(fn); },
-    start(room) {
+    /** Ouverture : tout est capturé avant la première image. `parvis` : la visite s'ouvre par le plan d'arrivée,
+     *  l'œil est déjà réglé sur l'extérieur. */
+    start(room, { parvis = false } = {}) {
+      currentRoom = room;
       apply(0.016, true);
-      api.setRoom(room);
+      lighting.poser();
+      apply(0.016, true);
+      capturer(room);
+      capturer("ext");
+      if (parvis) { dehors = true; apply(0.016, true); }
+      rafraichirReflets();
     },
   };
   return api;
 }
+
+/** Dosage général, réglé à l'œil dans le site aux mêmes points de vue que l'audit. `pleinAir` : au-dehors, le soleil l'emporte sur le ciel. */
+const REGLAGE = { pleinAir: 1.8, jour: 3.2, lampes: 1, cible: 0.5, souplesse: 0.55, exposition: 1.15, jourDehors: 0.56, nuitDehors: 1.5 };

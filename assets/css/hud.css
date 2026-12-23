@@ -1,28 +1,36 @@
 /* ==========================================================================
-   HUD Éditorial / Galerie d'art — Règle des 90 % d'écran libre.
-   Aligné strictement sur tokens.css & palette.html :
-   - Surfaces papier albâtre (#FFFDF8 / rgba(255,253,248,.92))
-   - Bordures fines 1px (#E6DACB), encre #2B1B17, secondaire #6E5E56
-   - Accent signature bordeaux (#6B1E2E), filet or (#C9A24B) en touche fine
-   - Aucune ombre lourde, aucun glassmorphism sombre opaque
+   Interface de visite : le billet d'entrée et la signalétique du musée.
+   - Carton et émail bordeaux (#6B1E2E), impression crème, filet laiton : ce que l'on garde en main
+     et ce qui est vissé au mur (billet, plaque, plan) ;
+   - Cartel crème, texte encre : ce que l'on lit (étiquettes, listes, aide).
+   Teintes de tokens.css et quelques nuances intermédiaires. Cibles tactiles : 44 px au moins.
    ========================================================================== */
 
+/* rayon des poinçons : animé, donc déclaré */
+@property --p1 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --p2 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --p3 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --p4 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --p5 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
 :root {
-  --ui-bg: rgba(255, 253, 248, .92);
-  --ui-bg-solid: var(--c-surface);
-  --ui-bg-soft: var(--c-cream);
-  --ui-bg-hover: var(--c-sel);
+  --carton: var(--c-accent);
+  --carton-fonce: color-mix(in srgb, var(--c-accent) 72%, var(--c-text));
+  --impression: var(--c-cream);
+  --impression-2: color-mix(in srgb, var(--c-cream) 80%, var(--c-accent));
+  --filet: color-mix(in srgb, var(--c-gold) 62%, transparent);
+  --ombre-pose: 0 1px 2px rgba(30, 21, 18, .34), 0 8px 22px -10px rgba(30, 21, 18, .6);
+  /* surfaces de lecture */
+  --ui-bg: var(--c-surface);
   --ui-border: var(--c-border);
   --ui-border-strong: #D5C5B1;
   --ui-ink: var(--c-text);
   --ui-muted: #66574F;
-  --ui-accent: var(--c-accent);
   --ui-on-accent: var(--c-on-accent);
-  --ui-gold: var(--c-gold);
-  --ui-shadow: 0 2px 10px -4px rgba(43, 27, 23, .16), 0 0 0 1px rgba(43, 27, 23, .04);
-  --ui-r: 8px;
-  --ui-gap: clamp(12px, 1.8vw, 20px);
-  --ui-h: 40px;
+  --ui-shadow: var(--ombre-pose);
+  --ui-r: 3px;
+  --ui-gap: clamp(12px, 1.8vw, 22px);
+  --cible: 2.75rem;             /* 44 px, grandit avec la taille du texte */
 }
 
 .hud {
@@ -32,569 +40,532 @@
 }
 .hud.is-live { opacity: 1; }
 .hud > * { pointer-events: auto; }
-.hud-cross, .hud-hint, .hud-controls, .hud-fade, .hud-stick, .hud-toast { pointer-events: none !important; }
+.hud > .hud-cross, .hud > .hud-hint, .hud > .hud-controls, .hud > .hud-fade, .hud > .hud-stick, .hud > .hud-toast, .hud > .enseigne { pointer-events: none; }
 
-/* Surface éditoriale partagée --------------------------------------------- */
-.ui-surface, .hud-tl, .hud-tr, .hud-pop, .hud-mini, .hud-mini-toggle, .tour, .plaque-btn {
-  color: var(--ui-ink);
-  background: var(--ui-bg);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-r);
-  box-shadow: var(--ui-shadow);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+/* Focus clavier : double trait laiton et encre, lisible sur le bordeaux, le crème et la scène */
+.hud :focus-visible, .modal :focus-visible, .tour :focus-visible, .inspect :focus-visible, .speech :focus-visible, .start :focus-visible {
+  outline: 2px solid var(--c-gold); outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--c-text), 0 0 0 5px var(--c-text);
+  border-radius: 2px; z-index: 2;
+}
+/* sur papier crème, un seul trait bordeaux suffit et ne noircit pas le champ */
+.modal .modal__card :focus-visible, .entree :focus-visible, .speech :focus-visible, .billet__body :focus-visible, .livre :focus-visible {
+  outline: 2px solid var(--c-accent); outline-offset: 2px; box-shadow: none;
 }
 
 /* --------------------------------------------------------------------------
-   1. HAUT-GAUCHE : Retour portfolio + Badge salle courante
+   1. LE BILLET : souche perforée, salle courante, un trou par salle visitée
    -------------------------------------------------------------------------- */
-.hud-tl {
+.talon {
+  --souche: 2.75rem;
+  --trou-x: calc(var(--souche) + 3.95rem);
+  --trou-y: calc(100% - .92rem);
+  --trou-pas: 1.15rem;
   position: absolute;
   left: max(var(--ui-gap), env(safe-area-inset-left));
   top: max(var(--ui-gap), env(safe-area-inset-top));
-  display: inline-flex; align-items: stretch; height: var(--ui-h);
-  max-width: calc(100vw - 220px);
-  overflow: hidden;
+  display: grid; grid-template-columns: var(--souche) minmax(0, 1fr);
+  height: 4.25rem; width: max-content; min-width: 17rem; max-width: min(24rem, calc(100vw - 27rem));
+  color: var(--impression);
+  filter: drop-shadow(0 1px 1px rgba(30, 21, 18, .4)) drop-shadow(0 6px 12px rgba(30, 21, 18, .3));
   transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
 }
-.hud-back {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 0 12px; color: var(--ui-muted); text-decoration: none;
-  font: 500 0.8125rem/1 var(--font-body); white-space: nowrap;
-  border-right: 1px solid var(--ui-border);
-  transition: color var(--dur-1), background var(--dur-1);
+/* carton découpé pour de vrai : pointillé de la souche, encoches des bords, poinçons */
+.talon__fond {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(var(--filet), var(--filet)) 0 5px / 100% 1px no-repeat,
+    linear-gradient(var(--filet), var(--filet)) 0 calc(100% - 5px) / 100% 1px no-repeat,
+    linear-gradient(100deg, var(--carton), color-mix(in srgb, var(--carton) 90%, var(--c-text)));
+  --rond: #0000 calc(100% - .5px), #000;
+  -webkit-mask:
+    radial-gradient(circle 1.7px at var(--souche) 50%, var(--rond)) 0 1px / 100% 7px,
+    radial-gradient(circle 5px at 100% 50%, var(--rond)),
+    radial-gradient(circle var(--p1) at calc(var(--trou-x) + 0 * var(--trou-pas)) var(--trou-y), var(--rond)),
+    radial-gradient(circle var(--p2) at calc(var(--trou-x) + 1 * var(--trou-pas)) var(--trou-y), var(--rond)),
+    radial-gradient(circle var(--p3) at calc(var(--trou-x) + 2 * var(--trou-pas)) var(--trou-y), var(--rond)),
+    radial-gradient(circle var(--p4) at calc(var(--trou-x) + 3 * var(--trou-pas)) var(--trou-y), var(--rond)),
+    radial-gradient(circle var(--p5) at calc(var(--trou-x) + 4 * var(--trou-pas)) var(--trou-y), var(--rond));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transition: --p1 220ms var(--ease-out) 260ms, --p2 220ms var(--ease-out) 260ms, --p3 220ms var(--ease-out) 260ms, --p4 220ms var(--ease-out) 260ms, --p5 220ms var(--ease-out) 260ms;
 }
-.hud-back svg { width: 15px; height: 15px; flex: none; }
-.hud-back .hud-logo { width: 28px; height: auto; }
-.hud-back:hover, .hud-back:focus-visible { color: var(--ui-accent); background: var(--ui-bg-hover); outline: none; }
-
-.hud-room {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 0 12px; border: 0; background: transparent; cursor: pointer;
-  color: var(--ui-ink); text-align: left; min-width: 0;
-  transition: background var(--dur-1), color var(--dur-1);
+.talon__souche {
+  position: relative; display: grid; place-items: center; min-width: var(--cible);
+  color: var(--impression); text-decoration: none; transition: background var(--dur-1);
 }
-.hud-room:hover, .hud-room:focus-visible { background: var(--ui-bg-hover); outline: none; }
-.hud-room__num {
-  font: 700 0.72rem/1 var(--font-mono); color: var(--ui-accent);
-  letter-spacing: .04em; flex: none;
+.talon__souche svg { width: 1.15rem; height: 1.15rem; }
+.talon__souche:hover, .talon__salle:hover { background: rgba(255, 253, 248, .09); }
+.talon__salle {
+  position: relative; display: grid; grid-template-columns: 2.45rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: start;
+  padding: .62rem .95rem 0 .72rem; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; min-width: 0;
+  transition: background var(--dur-1);
 }
-.hud-room__name {
-  font: 700 0.9375rem/1.15 var(--font-display); color: var(--ui-ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.talon__num {
+  font: 700 2.55rem/1.02 var(--font-display); font-variant-numeric: lining-nums; color: var(--impression);
+  text-align: center; border-right: 1px solid var(--filet); height: 2.9rem; padding-right: .72rem;
 }
-.hud-room__chev { width: 14px; height: 14px; color: var(--ui-muted); flex: none; transition: transform var(--dur-1); }
-.hud-room[aria-expanded="true"] .hud-room__chev { transform: rotate(180deg); color: var(--ui-accent); }
-.hud-room.is-flash .hud-room__name { animation: room-fade 520ms var(--ease-out); }
-@keyframes room-fade {
-  0% { opacity: .25; transform: translateY(3px); }
-  100% { opacity: 1; transform: translateY(0); }
+.talon__nom { font: 700 1.03rem/1.3 var(--font-display); white-space: nowrap; overflow: hidden; }
+.talon__nom span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.talon__nom.is-neuf span { animation: imprimer 420ms var(--ease-out); }
+@keyframes imprimer { from { transform: translateY(110%); } }
+.talon__chev { width: 1rem; height: 1rem; margin-top: .2rem; transition: transform var(--dur-1); }
+.talon__chev svg { width: 100%; height: 100%; display: block; }
+.talon__salle[aria-expanded="true"] .talon__chev { transform: rotate(180deg); }
+/* cercles imprimés, sous chaque poinçon */
+.talon__trous i {
+  position: absolute; bottom: calc(.92rem - .36rem); width: .72rem; height: .72rem; border-radius: 50%;
+  left: calc(var(--trou-x) - var(--souche) - .36rem + var(--k) * var(--trou-pas));
+  box-shadow: inset 0 0 0 1px rgba(250, 245, 236, .62);
 }
+.talon__trous i:nth-child(1) { --k: 0; } .talon__trous i:nth-child(2) { --k: 1; } .talon__trous i:nth-child(3) { --k: 2; }
+.talon__trous i:nth-child(4) { --k: 3; } .talon__trous i:nth-child(5) { --k: 4; }
+.talon__trous i.is-fait { box-shadow: none; }
+.talon__trous i.is-ici { box-shadow: 0 0 0 1.5px var(--c-gold); }
 
 /* --------------------------------------------------------------------------
-   2. HAUT-DROITE : Barre d'outils compacte unifiée
+   2. LA PLAQUE DE SERVICE : émail bordeaux, filet laiton
    -------------------------------------------------------------------------- */
-.hud-tr {
+.plaque {
   position: absolute;
   right: max(var(--ui-gap), env(safe-area-inset-right));
   top: max(var(--ui-gap), env(safe-area-inset-top));
-  display: inline-flex; align-items: stretch; height: var(--ui-h);
-  overflow: hidden;
+  display: inline-flex; padding: 5px;
+  color: var(--impression); background: var(--carton); border-radius: var(--ui-r);
+  box-shadow: inset 0 0 0 1px var(--carton-fonce), inset 0 0 0 4px var(--carton), inset 0 0 0 5px var(--filet), var(--ombre-pose);
   transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
 }
-.hud-tool {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-width: var(--ui-h); padding: 0 12px; border: 0; background: transparent;
-  color: var(--ui-ink); font: 500 0.8125rem/1 var(--font-body); cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--dur-1), background var(--dur-1);
-}
-.hud-tool + .hud-tool { border-left: 1px solid var(--ui-border); }
-.hud-tool svg { width: 16px; height: 16px; flex: none; }
-.hud-tool:hover, .hud-tool:focus-visible { color: var(--ui-accent); background: var(--ui-bg-hover); outline: none; }
-.hud-tool[aria-expanded="true"], .hud-tool[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-bg-hover); }
-.hud-tool--icon { padding: 0; width: var(--ui-h); }
-.hud-tool--lang {
-  padding: 0 11px; min-width: var(--ui-h);
-  font: 700 0.75rem/1 var(--font-mono); letter-spacing: .04em;
-  color: var(--ui-accent);
-}
-.hud-tool kbd {
-  font: 700 0.65rem/1 var(--font-mono); color: var(--ui-muted);
-  border: 1px solid var(--ui-border-strong); border-radius: 4px;
-  padding: 2px 5px; opacity: .9; background: var(--c-cream);
-}
-.hud-tool__dot {
-  position: absolute; top: 8px; right: 8px; width: 6px; height: 6px;
-  border-radius: 50%; background: var(--c-rayon);
-}
-.hud-tool__dot[hidden] { display: none; }
-
-/* Popovers sobres ancrés sous la barre (Menu Infos/Livre d'or, Salles, Aide) */
-.hud-pop {
-  position: absolute;
-  top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + var(--ui-h) + 8px);
-  width: min(320px, calc(100vw - 24px));
-  max-height: calc(100svh - var(--ui-h) - 48px);
-  overflow: auto;
-  padding: 14px;
-  background: var(--ui-bg-solid);
-  box-shadow: 0 14px 36px -16px rgba(43, 27, 23, .28), 0 0 0 1px rgba(43, 27, 23, .04);
-}
-.hud-pop--left { left: max(var(--ui-gap), env(safe-area-inset-left)); }
-.hud-pop--right { right: max(var(--ui-gap), env(safe-area-inset-right)); }
-
-.hud-pop__head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-bottom: 10px; margin-bottom: 8px;
-  border-bottom: 1px solid var(--ui-border);
-}
-.hud-pop__title { font: 700 1rem/1.2 var(--font-display); color: var(--ui-ink); }
-.hud-pop__kicker { font: 400 0.72rem/1 var(--font-mono); color: var(--ui-muted); }
-
-.hud-pop__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.hud-pop__item {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
-  width: 100%; min-height: 40px; padding: 7px 10px;
-  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--ui-ink); text-align: left; text-decoration: none;
-  font: 500 0.84rem/1.25 var(--font-body);
+.plaque__outil {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-width: var(--cible); height: var(--cible); padding: 0 .8rem; border: 0; background: none; color: inherit; cursor: pointer;
+  font: 600 .875rem/1 var(--font-body); white-space: nowrap;
   transition: background var(--dur-1), color var(--dur-1);
 }
-.hud-pop__item svg { width: 16px; height: 16px; color: var(--ui-muted); flex: none; }
-.hud-pop__item:hover, .hud-pop__item:focus-visible { background: var(--ui-bg-hover); color: var(--ui-accent); outline: none; }
-.hud-pop__item:hover svg, .hud-pop__item:focus-visible svg { color: var(--ui-accent); }
-.hud-pop__item.is-current { background: var(--ui-bg-hover); }
-.hud-pop__item.is-current b { color: var(--ui-accent); }
-.hud-pop__item b { font: 600 0.875rem/1.2 var(--font-display); display: block; }
-.hud-pop__item small { display: block; font: 400 0.75rem/1.3 var(--font-body); color: var(--ui-muted); }
-.hud-pop__item .mono-num { font: 700 0.72rem/1 var(--font-mono); color: var(--ui-accent); width: 20px; }
-.hud-pop__item kbd {
-  font: 700 0.68rem/1 var(--font-mono); color: var(--ui-muted);
-  border: 1px solid var(--ui-border-strong); border-radius: 4px; padding: 2px 6px; opacity: 1;
-}
+.plaque__outil svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.plaque__outil:hover { background: rgba(255, 253, 248, .12); }
+.plaque__outil:active { background: rgba(30, 21, 18, .28); }
+.plaque__outil[aria-expanded="true"] { background: var(--impression); color: var(--c-accent); }
+.plaque__langue { font: 600 .8125rem/1 var(--font-body); letter-spacing: .04em; }
+.plaque__point { position: absolute; top: .55rem; right: .5rem; width: 7px; height: 7px; border-radius: 50%; background: var(--c-dark-rayon); }
 
-.hud-pop__section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border); display: grid; gap: 2px; }
-.hud-pop__meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border);
-  font-size: 0.75rem; color: var(--ui-muted);
+/* Feuillets qui se déplient sous le billet et sous la plaque */
+.hud-pop {
+  position: absolute; z-index: 2;
+  top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + 4.25rem + 8px);
+  width: min(23rem, calc(100vw - 24px));
+  max-height: calc(100svh - 4.25rem - 48px); overflow: auto; overscroll-behavior: contain;
+  color: var(--ui-ink); background: var(--c-surface);
+  border-radius: var(--ui-r); box-shadow: var(--ombre-pose), 0 18px 44px -18px rgba(30, 21, 18, .55);
+  animation: deplier 220ms var(--ease-out);
 }
-.hud-pill-stat {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 9px; border-radius: 999px;
-  background: var(--c-cream); border: 1px solid var(--ui-border);
-  color: var(--ui-ink); font: 600 0.72rem/1.2 var(--font-mono);
+@keyframes deplier { from { opacity: 0; transform: translateY(-8px); } }
+.hud-pop--left { left: max(var(--ui-gap), env(safe-area-inset-left)); }
+.hud-pop--right { right: max(var(--ui-gap), env(safe-area-inset-right)); top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + var(--cible) + 18px); }
+.hud-pop__head {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 2.9rem; padding: .3rem .5rem .3rem 1rem; color: var(--impression); background: var(--carton);
 }
-.hud-pill-stat svg { width: 14px; height: 14px; color: var(--ui-accent); }
-.hud-pill-stat i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-rayon); display: inline-block; }
-.hud-pill-stat.is-done { background: var(--badge-ok-bg); color: var(--badge-ok-fg); border-color: transparent; }
+.hud-pop__title { font: 700 1.05rem/1.2 var(--font-display); }
+.hud-pop__kicker { font: 500 .8125rem/1.2 var(--font-body); color: var(--impression-2); padding-right: .5rem; }
+.hud-pop__fermer { display: grid; place-items: center; width: var(--cible); height: var(--cible); margin: -.3rem -.25rem -.3rem 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.hud-pop__fermer svg { width: 1.1rem; height: 1.1rem; }
+.hud-pop__fermer:hover { background: rgba(255, 253, 248, .12); }
+.hud-pop__list { list-style: none; margin: 0; padding: .4rem; display: grid; }
+.hud-pop__section { padding: .4rem; border-top: 1px solid var(--ui-border); display: grid; }
+.hud-pop__item {
+  display: grid; grid-template-columns: 1.75rem 1fr auto; align-items: center; gap: .7rem;
+  width: 100%; min-height: 3.1rem; padding: .45rem .7rem; border: 0; background: none; cursor: pointer;
+  color: var(--ui-ink); text-align: left; text-decoration: none; font: 500 .9rem/1.3 var(--font-body); border-radius: 2px;
+  transition: background var(--dur-1);
+}
+.hud-pop__item > svg, .hud-pop__item > span > svg { width: 1.25rem; height: 1.25rem; color: var(--c-accent); display: block; }
+.hud-pop__item:hover { background: var(--c-sel); }
+.hud-pop__item b { display: block; font: 700 .97rem/1.25 var(--font-display); }
+.hud-pop__item small { display: block; font: 400 .8125rem/1.35 var(--font-body); color: var(--ui-muted); }
+.hud-pop__num { font: 700 1.5rem/1 var(--font-display); font-variant-numeric: lining-nums; color: var(--c-accent); text-align: center; }
+/* la salle où l'on se trouve : dite en toutes lettres, sans fond, pour ne pas la confondre avec le focus */
+.hud-pop__item em { white-space: nowrap; font: 500 .78rem/1 var(--font-body); color: var(--c-accent); margin-left: .5rem; padding-left: .55rem; border-left: 1px solid var(--c-gold); }
+.hud-pop__vue { color: var(--badge-ok-fg); }
+.hud-pop__vue svg { color: inherit; }
+.hud-pop__val { font: 500 .875rem/1 var(--font-body); color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.hud-pop__meta { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: .7rem 1.1rem .85rem; border-top: 1px solid var(--ui-border); }
+.hud-pill-stat { display: inline-flex; align-items: center; gap: .35rem; font: 500 .8125rem/1.3 var(--font-body); color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.hud-pill-stat svg { width: 1.05rem; height: 1.05rem; color: var(--c-accent); }
+.hud-pill-stat i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-rayon); }
+.hud-pill-stat.is-done { color: var(--badge-ok-fg); font-weight: 600; }
+.compact-only { display: none; }
 
-.hud-help dl { margin: 0; display: grid; gap: 0; }
-.hud-help dl > div {
-  display: grid; grid-template-columns: 7.4rem 1fr; gap: 10px; align-items: baseline;
-  padding: 7px 0; border-top: 1px solid var(--ui-border); font-size: 0.8125rem;
+.hud-help dl { margin: 0; padding: .5rem 1rem .9rem; }
+.hud-help dl > div { display: grid; grid-template-columns: 6.9rem 1fr; gap: .9rem; align-items: baseline; padding: .6rem 0; border-top: 1px solid var(--ui-border); }
+.hud-help dl > div:first-child { border-top: 0; }
+.hud-help dt { font: 600 .875rem/1.4 var(--font-body); }
+.hud-help dd { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--ui-muted); }
+.hud-help kbd, .hud-controls kbd {
+  display: inline-block; min-width: 1.55rem; padding: .28rem .4rem; margin-right: 2px; text-align: center; opacity: 1;
+  font: 600 .78rem/1 var(--font-body); border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 3px;
 }
-.hud-help dl > div:first-child { border-top: 0; padding-top: 2px; }
-.hud-help dt { font-weight: 600; color: var(--ui-ink); font-family: var(--font-mono); font-size: 0.74rem; }
-.hud-help dd { margin: 0; color: var(--ui-muted); line-height: 1.4; }
 .hud-help .touch-only { display: none; }
 @media (pointer: coarse) { .hud-help .touch-only { display: grid; } }
 
 /* --------------------------------------------------------------------------
-   3. CENTRE : Réticule minimaliste & Pilule contextuelle de survol
+   3. LE REGARD : point central, cadre de visée, cartel de l'objet visé
    -------------------------------------------------------------------------- */
 .hud-cross {
-  position: absolute; left: 50%; top: 50%;
-  width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
-  border-radius: 50%;
-  background: var(--c-surface);
-  box-shadow: 0 0 0 1px rgba(43, 27, 23, .55);
-  opacity: 0;
-  transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out),
-              background var(--dur-1), border-color var(--dur-1), width var(--dur-1), height var(--dur-1), margin var(--dur-1);
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+  background: var(--c-surface); box-shadow: 0 0 0 1.5px rgba(30, 21, 18, .6);
+  opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out), background var(--dur-1);
 }
-.hud.is-locked .hud-cross { opacity: .45; }
-.hud.is-locked.is-aiming .hud-cross {
-  opacity: 1;
-  width: 18px; height: 18px; margin: -9px 0 0 -9px;
-  background: rgba(255, 253, 248, .18);
-  border: 1.5px solid var(--ui-accent);
-  box-shadow: 0 0 0 1px rgba(255, 253, 248, .85);
-}
+.hud.is-locked .hud-cross { opacity: .75; }
+.hud.is-locked.is-aiming .hud-cross { opacity: 1; background: var(--c-gold); transform: scale(1.7); }
 
-/* Halo / Pilule contextuelle au survol d'un élément interactif */
-.halo {
-  position: fixed; inset: 0; z-index: 9; pointer-events: none;
-  opacity: 0; transition: opacity var(--dur-1) var(--ease-out);
-}
+.halo { position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0; transition: opacity var(--dur-1) var(--ease-out); }
 .halo.is-on { opacity: 1; }
-.halo__frame { display: none; }
+/* quatre équerres de laiton aux coins de ce que l'on vise */
+.halo__frame { position: absolute; left: 0; top: 0; --l: 18px; --e: 2px;
+  background:
+    linear-gradient(var(--c-gold) 0 0) 0 0 / var(--l) var(--e), linear-gradient(var(--c-gold) 0 0) 0 0 / var(--e) var(--l),
+    linear-gradient(var(--c-gold) 0 0) 100% 0 / var(--l) var(--e), linear-gradient(var(--c-gold) 0 0) 100% 0 / var(--e) var(--l),
+    linear-gradient(var(--c-gold) 0 0) 0 100% / var(--l) var(--e), linear-gradient(var(--c-gold) 0 0) 0 100% / var(--e) var(--l),
+    linear-gradient(var(--c-gold) 0 0) 100% 100% / var(--l) var(--e), linear-gradient(var(--c-gold) 0 0) 100% 100% / var(--e) var(--l);
+  background-repeat: no-repeat; filter: drop-shadow(0 0 1.5px rgba(30, 21, 18, .85));
+}
+.halo.is-sans-cadre .halo__frame { opacity: 0; }
+/* cartel : carton crème posé sous l'œuvre, jamais dessus */
 .halo__tag {
-  position: absolute; left: 0; top: 0; margin: 0; max-width: min(320px, 84vw);
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, .95);
-  border: 1px solid var(--ui-border-strong);
-  box-shadow: 0 6px 20px -8px rgba(43, 27, 23, .32);
-  color: var(--ui-ink);
-  transition: transform 80ms linear;
+  position: absolute; left: 0; top: 0; margin: 0; max-width: min(24rem, 88vw); display: grid; gap: .12rem; padding: .55rem .9rem .6rem;
+  color: var(--ui-ink); background: var(--c-surface); border-radius: 2px; box-shadow: var(--ombre-pose);
 }
-.halo__dot {
-  width: 6px; height: 6px; border-radius: 50%; flex: none;
-  background: var(--ui-accent);
-}
-.halo__text { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.halo__name {
-  font: 600 0.8125rem/1.25 var(--font-body); color: var(--ui-ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24ch;
-}
-.halo__verb {
-  font: 500 0.75rem/1.25 var(--font-body); color: var(--ui-accent); white-space: nowrap;
-}
-.halo__verb::before { content: "· "; color: var(--ui-border-strong); }
-.halo__name:empty + .halo__verb::before { content: ""; }
+.halo__name { font: 700 1rem/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.halo__name:empty { display: none; }
+.halo__verb { display: inline-flex; align-items: center; gap: .4rem; font: 600 .8125rem/1.3 var(--font-body); color: var(--c-accent); }
+.halo__verb svg { width: .95rem; height: .95rem; }
 
-/* Indication ponctuelle (ex. mode lecture de panneau ou reprise pointeur) */
+/* Consignes et messages : bandeau encre, lisible sur toutes les salles */
+.hud-hint, .hud-controls, .hud-toast {
+  position: absolute; left: 50%; color: var(--c-cream); background: color-mix(in srgb, var(--c-text) 90%, transparent);
+  border-radius: var(--ui-r); max-width: calc(100vw - 24px);
+}
 .hud-hint {
-  position: absolute; left: 50%;
-  bottom: calc(max(var(--ui-gap), env(safe-area-inset-bottom)) + 44px);
-  transform: translate(-50%, 6px);
-  padding: 6px 14px; border-radius: 999px; white-space: nowrap;
-  max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
-  background: rgba(255, 253, 248, .94);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-shadow);
-  color: var(--ui-ink); font: 500 0.8125rem/1.3 var(--font-body);
+  bottom: calc(max(var(--ui-gap), env(safe-area-inset-bottom)) + 3.6rem); transform: translate(-50%, 6px);
+  padding: .6rem 1rem; font: 500 .9rem/1.35 var(--font-body);
   opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
 }
 .hud-hint.is-on { opacity: 1; transform: translate(-50%, 0); }
-
-/* --------------------------------------------------------------------------
-   4. BAS-GAUCHE : Mini-carte architecturale discrète (masquable)
-   -------------------------------------------------------------------------- */
-.hud-bl {
-  position: absolute;
-  left: max(var(--ui-gap), env(safe-area-inset-left));
-  bottom: max(var(--ui-gap), env(safe-area-inset-bottom));
-  display: flex; align-items: flex-end; gap: 8px;
-  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
-}
-.hud-mini {
-  position: relative; width: 168px; padding: 6px;
-  background: var(--ui-bg);
-  display: grid; gap: 4px;
-}
-.hud-mini__head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 2px;
-}
-.hud-mini__label {
-  font: 600 0.65rem/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ui-muted);
-}
-.hud-mini__btns { display: inline-flex; gap: 2px; }
-.hud-mini__btn {
-  display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
-  border: 0; border-radius: 4px; background: transparent; color: var(--ui-muted); cursor: pointer;
-  transition: color var(--dur-1), background var(--dur-1);
-}
-.hud-mini__btn svg { width: 13px; height: 13px; }
-.hud-mini__btn:hover, .hud-mini__btn:focus-visible { color: var(--ui-accent); background: var(--ui-bg-hover); outline: none; }
-.hud-mini__canvas {
-  display: block; width: 100%; height: 112px; border-radius: 4px;
-  background: var(--c-cream); border: 1px solid var(--ui-border);
-  cursor: pointer;
-}
-.hud-mini-toggle {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 36px; padding: 0 11px; cursor: pointer;
-  font: 500 0.78rem/1 var(--font-body); color: var(--ui-muted);
-  transition: color var(--dur-1), border-color var(--dur-1), background var(--dur-1);
-}
-.hud-mini-toggle svg { width: 15px; height: 15px; }
-.hud-mini-toggle:hover, .hud-mini-toggle:focus-visible { color: var(--ui-accent); border-color: var(--ui-accent); background: var(--ui-bg-solid); outline: none; }
-
-/* --------------------------------------------------------------------------
-   5. BAS-CENTRE : Aide clavier/tactile ultra-discrète (s'efface à la marche)
-   -------------------------------------------------------------------------- */
+.hud.is-inspecting > .hud-hint { bottom: max(var(--ui-gap), env(safe-area-inset-bottom)); }
 .hud-controls {
-  position: absolute; left: 50%;
-  bottom: max(var(--ui-gap), env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 12px;
-  padding: 6px 14px; border-radius: 999px;
-  background: rgba(255, 253, 248, .88);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-shadow);
-  color: var(--ui-muted); font: 400 0.75rem/1.2 var(--font-body);
-  white-space: nowrap;
-  opacity: 1; transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+  --recul: -50%; bottom: max(var(--ui-gap), env(safe-area-inset-bottom)); transform: translateX(var(--recul));
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem 1.6rem; padding: .6rem 1.1rem; width: max-content;
+  font: 500 .875rem/1.4 var(--font-body); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
 }
-.hud-controls b { font: 700 0.68rem/1 var(--font-mono); color: var(--ui-ink); margin-right: 4px; }
-.hud-controls .sep { color: var(--ui-border-strong); }
-.hud-controls.is-faded { opacity: 0; transform: translate(-50%, 8px); }
+.hud-controls span { display: inline-flex; align-items: center; gap: .35rem; }
+.hud-controls kbd { border-color: color-mix(in srgb, var(--c-cream) 60%, transparent); margin-right: 0; }
+.hud-controls svg { width: 1.15rem; height: 1.15rem; color: var(--c-gold); }
+.hud-controls.is-faded { opacity: 0; transform: translate(var(--recul), 8px); }
+.hud:has(.hud-pop:not([hidden])) .hud-controls { opacity: 0; } /* un menu ouvert passe avant la consigne */
 .hud-controls--touch { display: none; }
-@media (pointer: coarse) {
-  .hud-controls--desk { display: none; }
-  .hud-controls--touch { display: inline-flex; }
-}
-
-/* Masquage propre pendant l'examen d'une œuvre */
-.hud.is-inspecting .hud-tl,
-.hud.is-inspecting .hud-tr,
-.hud.is-inspecting .hud-bl,
-.hud.is-inspecting .hud-cross,
-.hud.is-inspecting .hud-controls,
-.hud.is-inspecting .hud-pop {
-  opacity: 0; pointer-events: none;
-}
-
-/* Joystick virtuel épuré (tactile uniquement, apparaît sous le pouce) */
-.hud-stick {
-  position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 253, 248, .75);
-  background: rgba(43, 27, 23, .16);
-  box-shadow: inset 0 0 0 1px rgba(43, 27, 23, .2);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  opacity: 0; transition: opacity 140ms var(--ease-out);
-}
-.hud-stick.is-on { opacity: 1; }
-.hud-stick span {
-  position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px;
-  border-radius: 50%;
-  background: rgba(255, 253, 248, .92);
-  border: 1.5px solid var(--ui-accent);
-  box-shadow: 0 3px 10px rgba(43, 27, 23, .22);
-}
-
-/* Fondu de téléportation & Toast éditorial */
-.hud-fade {
-  position: absolute; inset: 0; background: var(--c-cream);
-  opacity: 0; transition: opacity 240ms var(--ease-inout);
-}
-.hud-fade.is-on { opacity: 1; }
-
+@media (pointer: coarse) { .hud-controls--desk { display: none; } .hud-controls--touch { display: inline-flex; } }
 .hud-toast {
-  position: absolute; left: 50%;
-  top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + var(--ui-h) + 12px);
-  transform: translate(-50%, -8px);
-  padding: 8px 16px; border-radius: 6px;
-  background: var(--ui-bg-solid); color: var(--ui-ink);
-  border: 1px solid var(--ui-border); border-left: 3px solid var(--ui-accent);
-  box-shadow: 0 8px 24px -12px rgba(43, 27, 23, .28);
-  font: 500 0.8125rem/1.35 var(--font-body);
-  max-width: min(460px, calc(100vw - 32px)); text-align: center;
-  opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
+  top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + 4.25rem + 12px); transform: translate(-50%, -8px);
+  padding: .7rem 1.1rem; font: 500 .9rem/1.4 var(--font-body); width: max-content; max-width: min(30rem, calc(100vw - 32px)); text-align: center;
+  border-left: 3px solid var(--c-gold); opacity: 0; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out); z-index: 4;
 }
 .hud-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
-/* Boutons secondaires réutilisés par livre d'or / modales */
-.plaque-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 40px; min-width: 40px; padding: 0 14px; cursor: pointer;
-  font: 500 0.84rem/1 var(--font-body);
-  transition: border-color var(--dur-1), color var(--dur-1), background var(--dur-1);
+/* Enseigne : lettres peintes, le temps de franchir le seuil */
+/* L'enseigne : la même plaque émaillée que celles vissées au-dessus des portes. Posée haut, sous le
+   bandeau, elle ne couvre jamais l'œuvre visée ni son cartel, et se lit sur le marbre comme sur le damas. */
+.enseigne {
+  position: absolute; left: 50%; top: max(5.4rem, 13vh); translate: -50% 0; margin: 0; width: max-content; max-width: calc(100vw - 2rem);
+  display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 1rem; padding: .7rem 1.35rem .75rem 1.1rem; text-align: left;
+  color: var(--impression); background: var(--carton); border-radius: var(--ui-r);
+  box-shadow: inset 0 0 0 1px var(--carton-fonce), inset 0 0 0 4px var(--carton), inset 0 0 0 5px rgba(201, 162, 75, .7), var(--ombre-pose);
+  opacity: 0; transition: opacity 520ms var(--ease-out), translate 260ms var(--ease-out);
 }
-.plaque-btn svg { width: 16px; height: 16px; }
-.plaque-btn:hover, .plaque-btn:focus-visible { border-color: var(--ui-accent); color: var(--ui-accent); background: var(--ui-bg-solid); outline: none; }
+.enseigne span { grid-row: 1 / span 2; font: 700 clamp(2.4rem, 1.8rem + 1.6vw, 3.3rem)/1 var(--font-display); color: #E3C27A; }
+.enseigne b { font: 700 clamp(1.25rem, 1rem + 1vw, 1.8rem)/1.1 var(--font-display); }
+.enseigne small { font: 400 .9375rem/1.35 var(--font-body); color: var(--impression-2); }
+.enseigne.is-on { opacity: 1; transition-duration: 260ms; animation: seuil 620ms var(--ease-out); }
+.hud:has(.hud-toast.is-on) .enseigne { translate: -50% 3.75rem; } /* un message affiché au même moment garde sa place : elle se pose plus bas */
+@keyframes seuil { from { transform: translateY(-14px); } }
 
 /* --------------------------------------------------------------------------
-   6. VISITE GUIDÉE (bandeau éditorial sobre, bas-droite pour éviter la mini-carte)
+   4. LE PETIT PLAN
+   -------------------------------------------------------------------------- */
+.hud-bl {
+  position: absolute; left: max(var(--ui-gap), env(safe-area-inset-left)); bottom: max(var(--ui-gap), env(safe-area-inset-bottom));
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.hud-mini { width: 13.5rem; color: var(--impression); background: var(--carton); border-radius: var(--ui-r); box-shadow: inset 0 0 0 1px var(--carton-fonce), var(--ombre-pose); }
+.hud-mini__head { display: flex; align-items: center; justify-content: space-between; padding-left: .75rem; }
+.hud-mini__label { font: 700 .95rem/1 var(--font-display); }
+.hud-mini__btns { display: inline-flex; }
+.hud-mini__btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; background: none; color: inherit; cursor: pointer; transition: background var(--dur-1); }
+.hud-mini__btn svg { width: 1.05rem; height: 1.05rem; }
+.hud-mini__btn:hover { background: rgba(255, 253, 248, .12); }
+.hud-mini__canvas { display: block; width: 100%; height: 9rem; cursor: pointer; }
+.hud-mini-toggle {
+  display: inline-flex; align-items: center; gap: .5rem; height: var(--cible); padding: 0 .9rem; border: 0; cursor: pointer;
+  color: var(--impression); background: var(--carton); border-radius: var(--ui-r); box-shadow: inset 0 0 0 1px var(--carton-fonce), var(--ombre-pose); font: 600 .875rem/1 var(--font-body);
+}
+.hud-mini-toggle svg { width: 1.15rem; height: 1.15rem; }
+@media (pointer: coarse) { .hud-mini__btn { width: var(--cible); height: var(--cible); } }
+
+/* Pendant l'examen d'une œuvre, tout s'efface */
+.hud.is-inspecting :is(.talon, .plaque, .hud-bl, .hud-cross, .hud-controls, .hud-pop, .enseigne) { opacity: 0; pointer-events: none; visibility: hidden; }
+
+/* Manette tactile : apparaît sous le pouce */
+.hud-stick {
+  position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+  border: 1.5px solid rgba(250, 245, 236, .8); background: rgba(43, 27, 23, .3); opacity: 0; transition: opacity 140ms var(--ease-out);
+}
+.hud-stick.is-on { opacity: 1; }
+.hud-stick span { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--carton); box-shadow: inset 0 0 0 2px var(--carton), inset 0 0 0 3px var(--c-gold), 0 3px 10px rgba(30, 21, 18, .4); }
+
+/* Passage d'une salle à l'autre : deux vantaux bordeaux se referment puis s'ouvrent */
+.hud-fade { position: absolute; inset: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear 420ms; z-index: 6; }
+.hud-fade::before, .hud-fade::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 50.2%; background: linear-gradient(var(--carton), var(--carton-fonce));
+  transition: transform 400ms var(--ease-inout);
+}
+.hud-fade::before { left: 0; transform: translateX(-101%); box-shadow: inset -2px 0 0 var(--c-gold); }
+.hud-fade::after { right: 0; transform: translateX(101%); box-shadow: inset 2px 0 0 var(--c-gold); }
+.hud-fade.is-on { visibility: visible; transition-delay: 0s; }
+.hud-fade.is-on::before, .hud-fade.is-on::after { transform: none; transition-duration: 300ms; }
+
+/* Boutons des panneaux et de la barre d'examen */
+.plaque-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--cible); min-width: var(--cible); padding: 0 1rem; cursor: pointer;
+  border: 0; border-radius: var(--ui-r); color: var(--impression); background: var(--carton); box-shadow: inset 0 0 0 1px var(--carton-fonce), var(--ombre-pose);
+  font: 600 .9rem/1 var(--font-body); transition: background var(--dur-1);
+}
+.plaque-btn svg { width: 1.15rem; height: 1.15rem; }
+.plaque-btn:hover { background: color-mix(in srgb, var(--carton) 86%, var(--c-cream)); }
+
+/* --------------------------------------------------------------------------
+   5. VISITE GUIDÉE : un feuillet avec sa souche, numéro de l'arrêt en grand
    -------------------------------------------------------------------------- */
 .tour {
-  position: fixed; z-index: 12;
-  right: max(var(--ui-gap), env(safe-area-inset-right));
-  bottom: max(var(--ui-gap), env(safe-area-inset-bottom));
-  width: min(420px, calc(100vw - 24px));
-  padding: 16px 18px 14px;
-  background: var(--ui-bg-solid);
-  border-top: 3px solid var(--ui-accent);
+  position: fixed; z-index: 12; left: 50%; bottom: max(var(--ui-gap), env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(43rem, calc(100vw - 31rem)); display: grid; grid-template-columns: 4.6rem minmax(0, 1fr);
+  color: var(--ui-ink); background: var(--c-surface); border-radius: var(--ui-r); box-shadow: var(--ombre-pose), 0 18px 44px -18px rgba(30, 21, 18, .55);
   transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
 }
 .tour[hidden] { display: none; }
-.tour.is-away { opacity: 0; pointer-events: none; transform: translateY(10px); }
-.tour__step { margin: 0 0 4px; font: 600 0.7rem/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ui-accent); }
-.tour__title { margin: 0 28px 6px 0; font: 700 1.15rem/1.2 var(--font-display); color: var(--ui-ink); }
-.tour__text { margin: 0 0 14px; font: 400 0.84rem/1.55 var(--font-body); color: var(--ui-muted); max-width: 60ch; }
-.tour__row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.tour__btn {
-  min-height: 36px; padding: 0 13px; border-radius: 6px; cursor: pointer;
-  font: 600 0.8125rem/1 var(--font-body); color: var(--ui-ink);
-  background: var(--c-surface); border: 1px solid var(--ui-border);
-  transition: border-color var(--dur-1), color var(--dur-1), background var(--dur-1);
-}
-.tour__btn:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-accent); background: var(--ui-bg-hover); }
-.tour__btn--main { margin-right: auto; background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
-.tour__btn--main:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-accent) 85%, #000); color: var(--ui-on-accent); }
-.tour__btn:disabled { opacity: .45; cursor: default; }
-.tour__btn[hidden] { display: none; }
-.tour__close {
-  position: absolute; right: 10px; top: 10px; width: 30px; height: 30px;
-  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--ui-muted); font: 400 1.25rem/1 var(--font-body);
-  display: grid; place-items: center;
-}
-.tour__close:hover { color: var(--ui-accent); background: var(--ui-bg-hover); }
-.tour[data-mode="invite"] .tour__btn--main { margin-right: 0; }
-.tour[data-mode="invite"] .tour__row { justify-content: flex-start; }
-body:has(.tour:not([hidden]):not(.is-away)) .hud-controls,
-body:has(.tour:not([hidden]):not(.is-away)) .hud-hint { opacity: 0; }
+.tour.is-away { opacity: 0; pointer-events: none; visibility: hidden; transform: translate(-50%, 10px); }
+.tour__souche { display: grid; place-content: center; justify-items: center; gap: .1rem; color: var(--impression); background: var(--carton); border-right: 2px dotted var(--c-surface); border-radius: var(--ui-r) 0 0 var(--ui-r); }
+.tour__souche b { font: 700 2.4rem/1 var(--font-display); font-variant-numeric: lining-nums; }
+.tour__souche small { font: 500 .8125rem/1.2 var(--font-body); color: var(--impression-2); }
+.tour__souche svg { width: 1.9rem; height: 1.9rem; }
+.tour__corps { padding: .85rem 1rem .8rem 1.1rem; display: grid; gap: .25rem; }
+.tour__title { margin: 0 2.6rem 0 0; font: 700 1.1rem/1.25 var(--font-display); }
+.tour__text { margin: 0; font: 400 .9rem/1.5 var(--font-body); color: var(--ui-muted); max-width: 64ch; }
+.tour__etat { font: 500 .8125rem/1.3 var(--font-body); color: var(--c-accent); margin: 0; }
+.tour__etat:empty { display: none; }
+.tour__row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; }
+.tour__btn { min-height: var(--cible); padding: 0 1rem; border-radius: var(--ui-r); cursor: pointer; font: 600 .9rem/1 var(--font-body); color: var(--c-accent); background: none; border: 1px solid var(--ui-border-strong); transition: border-color var(--dur-1), background var(--dur-1); }
+.tour__btn:hover:not(:disabled) { border-color: var(--c-accent); background: var(--c-sel); }
+.tour__btn--main { background: var(--c-accent); border-color: var(--c-accent); color: var(--ui-on-accent); }
+.tour__btn--main:hover:not(:disabled) { background: var(--carton-fonce); }
+.tour__btn:disabled { opacity: .5; cursor: default; }
+.tour__close { position: absolute; right: 2px; top: 2px; width: var(--cible); height: var(--cible); border: 0; background: none; cursor: pointer; color: var(--ui-muted); display: grid; place-items: center; }
+.tour__close svg { width: 1.1rem; height: 1.1rem; }
+.tour__close:hover { color: var(--c-accent); }
+.tour[data-mode="invite"] { width: min(37rem, calc(100vw - 31rem)); }
+body:has(.tour:not([hidden]):not(.is-away)) :is(.hud-controls, .hud-hint) { opacity: 0; }
 
 /* --------------------------------------------------------------------------
-   7. ÉCRAN DE CHARGEMENT & BILLET D'ENTRÉE (papier crème #FAF5EC du site)
+   6. ACCUEIL : les deux vantaux de la porte, la façade qui se dessine, le billet à remplir
    -------------------------------------------------------------------------- */
 .start {
-  position: fixed; inset: 0; z-index: 30;
-  display: grid; place-items: center;
-  padding: clamp(20px, 4vw, 48px);
-  color: var(--c-text); text-align: center;
-  background: var(--c-cream);
-  transition: opacity 650ms var(--ease-inout), visibility 0s linear 650ms;
+  --p: 0;
+  position: fixed; inset: 0; z-index: 30; isolation: isolate; overflow: hidden auto;
+  display: grid; align-content: center; justify-content: center; grid-template-columns: minmax(0, 34rem);
+  padding: clamp(20px, 4vw, 56px);
+  color: var(--impression);
+  transition: visibility 0s linear 1000ms;
 }
-.start.is-gone { opacity: 0; visibility: hidden; transition-duration: 950ms, 0s; transition-delay: 0s, 950ms; }
-.start__inner { display: grid; justify-items: center; gap: 14px; max-width: 500px; width: 100%; }
-.start__kicker {
-  font: 600 0.72rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--c-accent);
+.start::before, .start::after {
+  content: ""; position: fixed; z-index: -1; top: 0; bottom: 0; width: 50.05%;
+  background: var(--carton);
+  transition: transform 900ms cubic-bezier(.6, .02, .2, 1) 120ms;
 }
-.start__title {
-  font: 700 clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem)/1.05 var(--font-display);
-  letter-spacing: -.015em; color: var(--c-text);
-}
-.start__role {
-  font: italic 400 clamp(0.95rem, 0.88rem + 0.35vw, 1.125rem)/1.4 var(--font-display);
-  color: var(--ui-muted); margin-top: -6px;
-}
+.start::before { left: 0; border-right: 1px solid color-mix(in srgb, var(--c-text) 45%, var(--carton)); }
+.start::after { right: 0; }
+.start > * { transition: opacity 240ms var(--ease-out); }
+.start.is-gone { visibility: hidden; pointer-events: none; }
+.start.is-gone > * { opacity: 0; }
+.start.is-gone::before { transform: translateX(-100%); }
+.start.is-gone::after { transform: translateX(100%); }
 
-/* Barre de progression fine 2px */
-.start__progress { width: min(320px, 100%); display: grid; gap: 8px; margin-top: 6px; }
-.start__progress-track {
-  width: 100%; height: 2px; background: var(--c-border); border-radius: 999px; overflow: hidden;
-}
-.start__progress-fill {
-  display: block; height: 100%; width: 0%; background: var(--c-accent);
-  transition: width 360ms var(--ease-out);
-}
-.start__progress-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.start__status { font: 400 0.8125rem/1.3 var(--font-body); color: var(--ui-muted); text-align: left; }
-.start__pct { font: 700 0.75rem/1 var(--font-mono); color: var(--c-accent); flex: none; }
-.start.is-error .start__status { color: var(--c-indisp); }
-.start.is-error .start__progress-fill { background: var(--c-indisp); }
+.start__inner { display: grid; justify-items: start; gap: 0; width: 100%; min-width: 0; }
+.start__title { font: 700 clamp(2.5rem, 1.5rem + 4vw, 4.5rem)/1 var(--font-display); letter-spacing: -.02em; margin-top: clamp(20px, 3vh, 36px); }
+.start__role { font: italic 400 clamp(1.0625rem, .95rem + .5vw, 1.375rem)/1.35 var(--font-display); color: var(--impression-2); margin-top: .35rem; }
+.start__how { font-size: .9375rem; line-height: 1.55; max-width: 46ch; margin-top: 1.4rem; color: var(--impression-2); }
+.start__links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: .6rem; }
+.start__text { display: inline-flex; align-items: center; min-height: var(--cible); font-size: .9375rem; color: var(--impression); text-decoration: underline; text-decoration-color: var(--filet); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.start__text:hover { text-decoration-color: currentColor; }
 
-.start__how { font-size: 0.8125rem; color: var(--ui-muted); max-width: 44ch; line-height: 1.5; margin-top: 4px; }
-.start__links { display: inline-flex; align-items: center; gap: 10px; margin-top: 4px; }
-.start__text { font-size: 0.8125rem; color: var(--c-accent); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 1px; }
-.start__text:hover { border-bottom-color: var(--c-accent); }
-.start__sep { color: var(--c-border); }
-
-/* Portique architectural tracé au trait fin */
-.start__temple { width: min(200px, 52vw); height: auto; overflow: visible; --p: 0; margin-bottom: 4px; }
-.start__lines path {
-  stroke: var(--c-accent); stroke-width: 1.25; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p));
-  transition: stroke-dashoffset 520ms var(--ease-out);
+/* La façade du musée : chaque trait attend son tour (--d) dans l'avancement réel (--p) */
+.start__facade { width: 100%; height: auto; overflow: visible; }
+.start__facade path {
+  fill: none; stroke: var(--impression); stroke-width: 1.15; stroke-dasharray: 1;
+  stroke-dashoffset: clamp(0, 1 - (var(--p) - var(--d)) * 3.4, 1);
+  transition: stroke-dashoffset 420ms var(--ease-out);
 }
-.start__lines path:nth-child(4) { stroke-dashoffset: calc(1 - min(1, var(--p) * 1.6)); }
-.start__lines path:nth-child(5) { stroke: var(--c-gold); stroke-width: 1.2; opacity: .9; }
-.start__cols rect {
-  fill: rgba(107, 30, 46, .06); stroke: var(--c-accent); stroke-width: 1;
-  transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--p));
-  transition: transform 520ms var(--ease-out);
-}
-.start__oculus { fill: var(--c-gold); opacity: calc(var(--p) * var(--p)); transition: opacity 500ms; }
-.start.is-ready .start__temple { transform: translateY(-3px); transition: transform 800ms var(--ease-out); }
+.start__facade .est-laiton { stroke: var(--c-gold); }
+.start__fenetre rect { fill: var(--c-gold); opacity: clamp(0, (var(--p) - var(--d) - .22) * 9, .82); transition: opacity 500ms; }
 
-/* Fondu crème d'entrée dans le Hall */
+.start__progress { width: 100%; margin-top: 1.4rem; }
+.start__progress-track { height: 2px; background: color-mix(in srgb, var(--impression) 22%, transparent); }
+.start__progress-fill { display: block; height: 100%; width: 0; background: var(--c-gold); transition: width 360ms var(--ease-out); }
+.start__progress-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: .55rem; }
+.start__status { font-size: .9375rem; line-height: 1.35; }
+.start__panne { max-width: 46ch; margin: 1.4rem 0 1rem; font-size: 1rem; line-height: 1.5; }
+.start__pct { font: 600 .9375rem/1 var(--font-body); font-variant-numeric: tabular-nums; flex: none; }
+
+/* Lueur d'entrée dans le Hall */
 .flash {
   position: fixed; inset: 0; z-index: 29; pointer-events: none; opacity: 0;
   background: radial-gradient(75% 75% at 50% 45%, #FFFDF8, #FAF5EC 75%, #F3EBDD);
 }
 
-/* Billet d'entrée (sur écran d'accueil) */
-.start.has-entree {
-  overflow-y: auto;
-  grid-template-columns: minmax(0, 460px) minmax(0, 420px);
-  gap: clamp(24px, 4vw, 56px);
-  justify-content: center; align-content: center;
-}
+/* Le billet : corps à remplir, perforation, souche qui porte le bouton d'entrée */
+.start.has-entree { grid-template-columns: minmax(0, 34rem) minmax(0, 26rem); gap: clamp(28px, 5vw, 80px); align-items: center; }
 .entree {
-  display: grid; gap: 14px; padding: 26px 26px 22px; text-align: left;
-  color: var(--c-text); background: var(--c-surface);
-  border: 1px solid var(--c-border); border-top: 3px solid var(--c-accent);
-  border-radius: var(--ui-r);
-  box-shadow: 0 12px 32px -18px rgba(43, 27, 23, .16);
-  transition: opacity 420ms, transform 420ms var(--ease-out);
+  --souche: 5.75rem;
+  display: grid; gap: 1rem; padding: 1.6rem 1.6rem 0; text-align: left;
+  color: var(--c-text); background: var(--c-cream-el);
+  --m: radial-gradient(circle 11px at 0 calc(100% - var(--souche)), #0000 10.5px, #000 11px) left / 51% 100% no-repeat,
+       radial-gradient(circle 11px at 100% calc(100% - var(--souche)), #0000 10.5px, #000 11px) right / 51% 100% no-repeat;
+  -webkit-mask: var(--m); mask: var(--m);
+  transition: opacity 260ms, transform 420ms var(--ease-out);
 }
-.entree.is-sent { opacity: 0; transform: translateY(8px); pointer-events: none; }
-.entree__kicker { margin: 0; font: 600 0.72rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c-accent); }
-.entree .field { display: grid; gap: 5px; }
-.entree .field label, .entree__avatar legend { font: 600 0.8125rem var(--font-body); color: var(--c-text); }
+.entree.is-sent { opacity: 0; transform: translateY(14px) rotate(-1.2deg); pointer-events: none; }
+.entree__titre { margin: 0; font: 700 1.625rem/1.1 var(--font-display); color: var(--c-accent); }
+.entree .field { display: grid; gap: .3rem; }
+.entree .field label, .entree__avatar legend { padding: 0; font: 600 .9375rem var(--font-body); }
 .entree input[name=pseudo] {
-  min-height: 42px; padding: 0 12px; font: 500 0.9375rem var(--font-body);
-  border: 1px solid var(--c-border); border-radius: 6px;
-  background: var(--c-cream-el); color: var(--c-text);
+  min-height: var(--cible); padding: 0 .15rem; font: 400 1.25rem var(--font-display); color: var(--c-text);
+  background: none; border: 0; border-bottom: 1.5px solid var(--c-text); border-radius: 0;
 }
-.entree input[name=pseudo]:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-color: transparent; }
-.entree .field__error { margin: 0; min-height: 1em; font-size: 0.75rem; color: var(--c-indisp); }
-.entree__avatar { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
-.entree__online { display: flex; gap: 10px; align-items: flex-start; font-size: 0.8125rem; line-height: 1.45; color: var(--ui-muted); cursor: pointer; }
-.entree__online input { margin-top: 2px; width: 17px; height: 17px; accent-color: var(--c-accent); flex: none; }
-.entree__go { justify-content: center; width: 100%; min-height: 44px; }
-.entree .avatar { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; }
-.entree .avatar__preview { width: 120px; height: 160px; }
+.entree input[name=pseudo]::placeholder { color: var(--ui-muted); opacity: 1; font-style: italic; }
+.entree input[name=pseudo]:focus-visible { outline: none; border-bottom: 3px solid var(--c-accent); background: #F6EADB; }
+.entree .field__error { margin: 0; font-size: .875rem; color: #8F3F35; }
+.entree .field__error:empty { display: none; }
+.entree__avatar { margin: 0; padding: 0; border: 0; display: grid; gap: .5rem; }
+.entree__online { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: start; min-height: var(--cible); font-size: .875rem; line-height: 1.45; color: var(--ui-muted); cursor: pointer; }
+.entree__online input { margin: .1rem 0 0; width: 1.25rem; height: 1.25rem; accent-color: var(--c-accent); }
+.entree__souche { display: grid; align-items: center; height: var(--souche); margin: 0 -1.6rem; padding: 0 1.6rem; border-top: 2px dotted var(--ui-border-strong); }
+.entree__go { justify-content: center; width: 100%; min-height: 3.25rem; font-size: 1.0625rem; }
+/* tant que le musée charge, le bouton se remplit */
+.entree__go:disabled {
+  opacity: 1; border-color: transparent; color: var(--c-accent);
+  background: linear-gradient(90deg, #E2C9BF calc(var(--p) * 100%), #F0E4D6 0);
+}
+.entree .avatar { grid-template-columns: 7.5rem minmax(0, 1fr); gap: .8rem; justify-items: stretch; }
+.entree .avatar__preview { width: 7.5rem; height: 12.4rem; }
 .entree .avatar__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.entree .avatar__choice { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 6px; gap: 4px; }
-.entree .avatar__thumb { width: 44px; height: 58px; }
-.entree .avatar__name { font-size: 0.7rem; }
+.entree .avatar__choice { grid-template-columns: 1fr; align-content: start; justify-items: center; text-align: center; padding: .4rem .3rem .5rem; gap: .35rem; }
+.entree .avatar__thumb { width: 2.75rem; height: 3.5rem; }
+.entree .avatar__name { font-size: .8125rem; line-height: 1.2; overflow-wrap: break-word; }
 .entree .avatar:not(.is-ready) .avatar__thumb { animation: thumb-wait 1.2s ease-in-out infinite alternate; }
 @keyframes thumb-wait { from { opacity: .45; } to { opacity: .9; } }
 
-/* --------------------------------------------------------------------------
-   8. RESPONSIVE MOBILE & TABLETTE (zéro encombrement, zéro chevauchement)
-   -------------------------------------------------------------------------- */
-@media (max-width: 980px) {
-  .start.has-entree { grid-template-columns: minmax(0, 480px); align-content: start; padding-top: 24px; }
-  .start.has-entree .start__temple { width: min(124px, 34vw); }
-  .start.has-entree .start__title { font-size: clamp(2rem, 7.5vw, 2.75rem); }
+@media (max-width: 60em) {
+  .start.has-entree { grid-template-columns: minmax(0, 30rem); align-content: start; gap: 28px; }
+  .start.has-entree .start__facade { width: min(100%, 22rem); }
   .start.has-entree .start__how { display: none; }
+  .start.has-entree .start__links { margin-top: .2rem; }
+  .start__title { margin-top: 18px; }
+  /* le bouton d'entrée reste sous le pouce : la souche colle au bas de l'écran tant que le billet défile */
+  .start.has-entree { --bas: clamp(20px, 4vw, 56px); padding-bottom: calc(var(--bas) + env(safe-area-inset-bottom)); scroll-padding-bottom: 8rem; }
+  .entree__souche { position: sticky; z-index: 3; bottom: calc(-1 * var(--bas)); background: var(--c-cream-el); }
+}
+/* téléphone couché, fenêtre basse : la façade reste à gauche, le billet défile à droite */
+@media (min-width: 37.5em) and (max-width: 60em) and (max-height: 32.5em), (min-width: 45em) and (max-width: 60em) and (max-height: 42em) {
+  .start.has-entree { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: start; }
+  .start.has-entree .start__inner { position: sticky; top: 0; }
+  .start.has-entree .start__facade { width: min(100%, 15rem); }
+  .start__title { font-size: clamp(1.75rem, 4.3vw, 2.5rem); }
+  .entree { --souche: 4.25rem; }
+}
+@media (max-width: 26.25em) {
+  .entree { padding-inline: 1.1rem; }
+  .entree__souche { margin-inline: -1.1rem; padding-inline: 1.1rem; }
+  .entree .avatar { grid-template-columns: 6rem minmax(0, 1fr); }
+  .entree .avatar__preview { width: 6rem; height: 8rem; }
+  .entree .avatar__choice { grid-template-columns: 1fr; justify-items: center; text-align: center; }
 }
 
-@media (max-width: 768px) {
-  :root { --ui-gap: 10px; --ui-h: 40px; }
-  .hud-back span { display: none; }
-  .hud-back { padding: 0 10px; }
-  .hud-room { padding: 0 10px; gap: 6px; }
-  .hud-room__name { font-size: 0.875rem; }
-  .hud-tool span:not(.sr-only), .hud-tool kbd { display: none; }
-  .hud-tool { padding: 0; width: var(--ui-h); }
-  .hud-tl { max-width: calc(100vw - 224px); }
-  /* Sur mobile, la carte reste accessible en un clic dans la barre haute : bas d'écran 100 % libre pour les pouces */
+/* --------------------------------------------------------------------------
+   7. TABLETTES, TÉLÉPHONES, PETITES HAUTEURS
+   -------------------------------------------------------------------------- */
+@media (max-width: 67.5em) {
+  .tour, .tour[data-mode="invite"] { left: auto; right: max(var(--ui-gap), env(safe-area-inset-right)); transform: none; width: min(34rem, calc(100vw - 15.5rem - 3 * var(--ui-gap))); }
+  .tour.is-away { transform: translateY(10px); }
+}
+/* entre deux : le mini-plan occupe la gauche, la bande d'aide se range à droite */
+@media (min-width: 53.76em) and (max-width: 67.5em) {
+  .hud-controls { left: auto; right: max(var(--ui-gap), env(safe-area-inset-right)); max-width: calc(100vw - 13.5rem - 3 * var(--ui-gap)); --recul: 0%; }
+}
+@media (max-width: 53.75em) {
+  .talon { max-width: calc(100vw - 8.6rem); min-width: 0; }
+  .plaque__outil--large { display: none; }
+  .plaque__outil { padding: 0; }
+  .plaque__outil span { display: none; }
+  .compact-only { display: grid; }
+  /* le bas de l'écran reste aux pouces ; le plan s'ouvre depuis la plaque */
   .hud-bl { display: none; }
-  .hud-controls { font-size: 0.72rem; padding: 6px 12px; gap: 8px; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
-  .hud-controls--desk span:nth-last-child(-n+2) { display: none; }
-  .tour { left: max(var(--ui-gap), env(safe-area-inset-left)); right: max(var(--ui-gap), env(safe-area-inset-right)); width: auto; }
+  .tour, .tour[data-mode="invite"] { left: max(var(--ui-gap), env(safe-area-inset-left)); right: max(var(--ui-gap), env(safe-area-inset-right)); width: auto; }
+}
+@media (max-width: 32.5em) {
+  :root { --ui-gap: 10px; }
+  /* jamais plus étroit que ses cinq poinçons et son chevron, même pour « Hall d'entrée » */
+  .talon { --trou-x: calc(var(--souche) + 3.1rem); min-width: 13rem; }
+  .talon__salle { grid-template-columns: 1.95rem minmax(0, 1fr) auto; column-gap: .6rem; padding-inline: .35rem .55rem; }
+  .talon__num { font-size: 2.1rem; padding-right: .5rem; }
+  .talon__nom { font-size: .95rem; }
+  .talon__salle { grid-template-columns: 1.95rem minmax(0, 1fr); }
+  .talon__chev { position: absolute; right: .7rem; bottom: .62rem; margin: 0; }
+  .tour { grid-template-columns: 3.4rem minmax(0, 1fr); }
+  .tour__souche b { font-size: 1.8rem; }
+  .tour__text { font-size: .875rem; }
+  .tour[data-mode="invite"] .tour__text { display: none; }
+}
+@media (max-width: 21.875em) {
+  .talon { --trou-pas: .95rem; min-width: 11.7rem; max-width: calc(100vw - 7.6rem); }
+}
+/* texte très agrandi sur un petit écran : le billet garde la sortie, le numéro et le chevron ; le nom reste dans le menu */
+@media (max-width: 18.9em) {
+  .talon { min-width: 0; max-width: none; }
+  .talon__salle { grid-template-columns: auto auto; padding-inline: .5rem; }
+  .talon__nom, .talon__trous { display: none; }
+  .talon__fond { -webkit-mask: none; mask: none; }
+  .talon__chev { position: static; }
+}
+/* téléphone couché : tout s'aplatit */
+@media (max-height: 28.75em) {
+  .tour__text { display: none; }
+  .tour { width: auto; right: max(var(--ui-gap), env(safe-area-inset-right)); left: auto; }
+  .hud-bl { display: none; }
 }
 
-@media (max-width: 520px) {
-  .hud-room__num { display: none; }
-  .hud-tl { max-width: calc(100vw - 178px); }
-  .start.has-entree { gap: 14px; padding: 16px 14px 20px; }
-  .start.has-entree .start__temple { display: none; }
-  .start.has-entree .start__inner { gap: 8px; }
-  .start.has-entree .start__title { font-size: 1.85rem; }
-  .entree { padding: 18px 16px 16px; gap: 10px; }
-  .entree .avatar { grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }
-  .entree .avatar__preview { width: 96px; height: 126px; }
-  .entree .avatar__choices { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-  .entree .avatar__choice { padding: 4px 2px; }
-  .entree .avatar__thumb { width: 34px; height: 44px; }
-  .entree .avatar__name { font-size: 0.625rem; line-height: 1.15; }
+/* au doigt, les raccourcis clavier n'apprennent rien : l'aide ne garde que les gestes */
+@media (hover: none) and (pointer: coarse) and (max-width: 53.75em) {
+  .sans-tactile, .hud-help dl > div:not(.touch-only) { display: none; }
 }
+.hud:has(.hud-pop:not([hidden])) .enseigne { opacity: 0; transition-duration: 120ms; }
+/* rien ne se pose sur l'œuvre que l'on regarde : la plaque s'efface dès qu'une œuvre est visée */
+body:has(.halo.is-on) .enseigne { opacity: 0; transition-duration: 160ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .start__lines path, .start__cols rect, .start__progress-fill { transition: none; }
+  .start__facade path, .start__fenetre rect, .start__progress-fill { transition: none; }
+  .start::before, .start::after { transition: opacity 300ms; }
+  .start.is-gone::before, .start.is-gone::after { transform: none; opacity: 0; }
   .entree .avatar:not(.is-ready) .avatar__thumb { animation: none; }
-  .hud-room.is-flash .hud-room__name { animation: none; }
+  .talon__fond, .talon__nom.is-neuf span, .enseigne.is-on, .hud-pop { transition: none; animation: none; }
+  .hud-fade { background: var(--carton); opacity: 0; }
+  .hud-fade::before, .hud-fade::after { display: none; }
+  .hud-fade.is-on { opacity: 1; }
 }
