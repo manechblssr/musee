@@ -251,7 +251,7 @@ uniform highp sampler2D uOs;
   attribute vec4 _fait;
   attribute vec3 aPeau;
   varying vec3 vPeau;
-  varying vec3 vFait;
+  varying vec4 vFait;
 #endif
 vec4 ligneOs( int k ) {
   int r = int( aRang + 0.5 );
@@ -277,7 +277,7 @@ transformed = vec3( dot( os0, vec4( transformed, 1.0 ) ), dot( os1, vec4( transf
 #endif
 #ifdef PRES
   vPeau = aPeau;
-  vFait = _fait.xyz;
+  vFait = _fait;
 #endif
 `;
 
@@ -297,6 +297,38 @@ function lireRelief(sh) {
     .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n  roughnessFactor *= texture2D( roughnessMap, vRoughnessMapUv ).b;\n#endif")
     .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("mapN.xy *= normalScale;", "mapN.z = sqrt( max( 0.0, 1.0 - dot( mapN.xy, mapN.xy ) ) );\n  mapN.xy *= normalScale;"));
 }
+
+/**
+ * La verrière dans les yeux. Aucun point blanc n'est peint sur l'iris : on dessine ici le vitrage tel que la cornée le renvoie, quatre
+ * travées entre leurs fers, penché vers le nord du musée pour tout le monde. Il ne suit donc ni la tête ni le regard, il glisse sur
+ * l'œil quand on tourne autour, et il baisse avec le jour. `vFait.w` dit où il se pose, juste sous la paupière de chacun.
+ */
+const REFLET = /* glsl */ `
+#include <lights_fragment_end>
+float grainOeil = length( fwidth( geometryNormal ) );
+if ( vFait.w > 0.03 ) {
+  vec3 vue = inverseTransformDirection( geometryViewDir, viewMatrix );
+  vec2 face = normalize( vue.xz + 1e-4 );
+  vec2 cap = normalize( face + vec2( - face.y, face.x ) * ( 0.10 + 0.26 * dot( vec2( - face.y, face.x ), vec2( 0.32, 0.95 ) ) ) );
+  float pente = vFait.w * 1.0472;
+  vec3 centre = reflect( - vue, vec3( cap.x * cos( pente ), sin( pente ), cap.y * cos( pente ) ) );
+  vec3 rayon = reflect( - vue, inverseTransformDirection( geometryNormal, viewMatrix ) );
+  vec3 cote = normalize( vec3( - centre.z, 0.0, centre.x ) );
+  float loin = dot( rayon, centre );
+  vec2 q = vec2( dot( rayon, cote ), dot( rayon, cross( centre, cote ) ) ) / max( loin, 0.05 );
+  q /= vec2( 0.35 - 0.26 * q.y, 0.20 );
+  float flou = grainOeil * 5.0;
+  vec2 coin = max( abs( q ) - 0.72, 0.0 );
+  float vitre = smoothstep( flou, - flou, length( coin ) - 0.28 ) * step( 0.05, loin );
+  float fer = abs( fract( q.x * 2.0 ) - 0.5 );
+  vitre *= mix( smoothstep( 0.05 - flou, 0.05 + flou, 0.5 - fer ), 0.85, smoothstep( 0.12, 0.30, flou ) );
+  vec3 ciel = LUMIERE_OEIL;
+  vitre *= 0.84;
+  reflectedLight.directDiffuse *= 1.0 - vitre;
+  reflectedLight.indirectDiffuse *= 1.0 - vitre;
+  reflectedLight.directSpecular += ciel * vitre;
+}
+`;
 
 /** Ajoute à une matière le pli des os et, de près, la couleur de peau de la personne. */
 function habiller(mat, os, { pres, sondes, souffle = null }) {
@@ -318,9 +350,10 @@ function habiller(mat, os, { pres, sondes, souffle = null }) {
       .replace("#include <begin_vertex>", SOMMET_POSITION);
     if (pres) {
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vPeau;\nvarying vec3 vFait;")
+        .replace("#include <common>", "#include <common>\nvarying vec3 vPeau;\nvarying vec4 vFait;")
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vPeau, vFait.x );")
-        .replace("#include <normal_fragment_begin>", `metalnessFactor = vFait.y;\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`);
+        .replace("#include <normal_fragment_begin>", `metalnessFactor = vFait.y;\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`)
+        .replace("#include <lights_fragment_end>", REFLET.replace("LUMIERE_OEIL", sondes ? "vSpot * 1.15 + 0.10" : "vec3( 0.95 )"));
     }
   };
   mat.customProgramCacheKey = () => `personnage|${cle}|${pres ? "pres" : "foule"}|${mat.roughnessMap ? "nr" : ""}|${souffle ? "souffle" : ""}`;

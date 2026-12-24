@@ -543,7 +543,9 @@ def deplier(lots, marge):
             u[m] = plat[m]
         ranger(l)
     for _ in range(3):
-        mal = replis(u, L) & ~libre[piece]
+        # un triangle pincé jusqu'à ne plus couvrir de pixel lirait le relief de son voisin : il est redéplié comme un repli
+        pince = np.abs(signe(u)) < 0.15 * a3 * np.array([x[2] for x in lots])[piece] ** 2
+        mal = (replis(u, L) | pince) & ~libre[piece]
         if not mal.any():
             break
         lab, ax, _ = cartes(V, T[mal], 40)
@@ -571,7 +573,7 @@ def azimutale(o, v):
     """Carte d'un œil centrée sur la pupille : l'iris reste d'un seul tenant, le blanc se resserre vers l'arrière."""
     d = (v - o["c"]) @ o["R"]
     th = np.arccos(np.clip(-d[:, 1] / np.linalg.norm(d, axis=1), -1, 1))
-    r = np.where(th < 0.7, th, 0.7 + (th - 0.7) * 0.55) * o["r"]
+    r = np.interp(th, [0, 0.55, 0.75, 3.2], [0, 0.72, 0.86, 2.0]) * o["r"]                     # l'iris prend un tiers de pixels en plus
     h = np.hypot(d[:, 0], d[:, 2]) + 1e-12
     return np.stack([d[:, 0] / h * r, d[:, 2] / h * r], 1)
 
@@ -816,6 +818,9 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         M = matrices(j, a)
         o = occlusion([(pose_de(pieces[i].v, pieces[i].os, j, M), pieces[i].t) for i in porte], [(pose_de(v, os_, j, M), t) for v, t, os_ in autres])
         ombre.update((i, np.maximum(ombre[i], x * part)) for i, x in zip(porte, o))
+    for i, p in enumerate(pieces):                                                       # une paupière se mesure ouverte, à moitié rentrée : fermée, elle sortirait rouge sombre
+        if p.nom.startswith("paupiere"):
+            ombre[i] = np.maximum(ombre[i], 0.74)
     ao = np.zeros(len(q))
     coul, nd, rug = np.zeros((len(q), 3)), np.zeros((len(q), 3)), np.zeros(len(q))
     for i, (p, (kd, dn)) in enumerate(zip(pieces, denses)):
@@ -837,7 +842,7 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         x = P[m] + n * np.einsum("ij,ij->i", s - P[m], n)[:, None]
         base = np.tile(p.base, (len(x), 1)) if getattr(p, "base", None) is not None else p.couleur[k[:, 0]]
         if p.oeil:
-            from anatomie import teinte_oeil
+            from regard import teinte_oeil
             o = P[m] - p.oeil["c"]
             coul[m] = teinte_oeil(p.oeil, o / np.linalg.norm(o, axis=1, keepdims=True))
         elif p.peindre:
@@ -873,10 +878,25 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
     mn /= np.linalg.norm(mn, axis=1, keepdims=True) + 1e-12
     mn[:, 2] = np.maximum(mn[:, 2], 0.25)
     mn /= np.linalg.norm(mn, axis=1, keepdims=True)
-    R = np.zeros((N, N, 3))
-    R[ok] = np.stack([mn[:, 0] * 0.5 + 0.5, mn[:, 1] * 0.5 + 0.5, rug], 1)
-    R, okr = reduire(R, ok, N // (taille_nr or taille))
-    R = combler(R, okr)
+
+    def carte():
+        R = np.zeros((N, N, 3))
+        R[ok] = np.stack([mn[:, 0] * 0.5 + 0.5, mn[:, 1] * 0.5 + 0.5, rug], 1)
+        return combler(*reduire(R, ok, N // (taille_nr or taille)))
+
+    # la carte réduite est relue comme le fera le site : un triangle où elle s'éloigne plus de la sculpture que la surface lisse perd son relief
+    R = carte()
+    y, x = np.nonzero(ok)
+    ici = (np.stack([y, x]) + 0.5) * len(R) / N - 0.5
+    for _ in range(2):
+        m = np.stack([ndi.map_coordinates(R[..., c], ici, order=1, mode="nearest") for c in (0, 1)], 1) * 2 - 1
+        lu = np.einsum("ijk,ik->ij", M, np.column_stack([m, np.sqrt(np.maximum(0, 1 - (m * m).sum(1)))]))
+        lu /= np.linalg.norm(lu, axis=1, keepdims=True) + 1e-12
+        avec, sans = (np.bincount(q, 1 - np.clip((k * nd).sum(1), -1, 1), len(T)) for k in (lu, Nl))
+        garde = np.clip(2.5 * (1 - np.sqrt(avec / (sans + 1e-9))), 0, 1)[q]
+        mn = mn * garde[:, None] + np.array([0, 0, 1.0]) * (1 - garde[:, None])
+        mn /= np.linalg.norm(mn, axis=1, keepdims=True)
+        R = carte()
     # sommets uniques (position, normale, uv, pièce)
     oss, wts, fait = [], [], []
     for (v, _, _, _), p in zip(lots, pieces):
@@ -894,7 +914,7 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         W4[W4 < 1e-3] = 0
         oss.append(O4)
         wts.append(W4 / W4.sum(1, keepdims=True))
-        fait.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0, FINITIONS[p.finition][0]], (len(v), 1)))
+        fait.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0, FINITIONS[p.finition][0], p.oeil["reflet"] if p.oeil else 0.0], (len(v), 1)))
     return dict(V=V, T=T, Nc=Nc, uv=uv, os=np.concatenate(oss), poids=np.concatenate(wts), fait=np.concatenate(fait), piece=piece, couleur=srgb(C), nr=R, ok=okc,
                 noms=[p.nom for p in pieces], ilots=nb, texels=(P, Nl, srgb(np.clip(clair, 0, 1)), piece[q], rug), lots=lots, denses=denses)
 
@@ -914,7 +934,7 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
     selon la surface des pièces, avec une prime aux petites pour qu'elles gardent une forme ; `fixes` : part imposée à certaines pièces.
     """
     fixes = fixes or {}
-    from anatomie import globe, teinte_oeil
+    from regard import globe, teinte_oeil
     P, Nl, C, qp, rug = l["texels"]
     V, N, K, R, O, W, F_, T, dec = [], [], [], [], [], [], [], [], 0
     moins_que = dict(chaussures=300)                                                      # en dessous, une basket s'effondre
@@ -927,8 +947,8 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
         m = qp == i
         if p.oeil:
             o = p.oeil
-            ri = 27.5 * o["t_iris"] / 0.47
-            v, t = globe([ri * 0.50, ri * 0.56, ri * 0.97, ri * 1.04, 66, 100], 8, o["r"], o["R"])
+            ri, q = o["ri"], o["pupille"]
+            v, t = globe([ri * (q - 0.04), ri * (q + 0.05), ri * (1 - o["anneau"]), ri * 1.03, 66, 100], 8, o["r"], o["R"])
             c = srgb(teinte_oeil(o, v / o["r"]) * 0.92)
             n = v / o["r"]
             v = v + o["c"]
