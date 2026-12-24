@@ -5,7 +5,7 @@ import formes as f
 import leger
 from anatomie import main, peindre_main
 from atelier import melanger, sculpter
-from coiffure import bouclettes, calotte, degrade, lisiere, meche, meche_sur
+from coiffure import bouclettes, branches, calotte, degrade, lisiere, meche, meche_sur, touffe, verres
 from corps import basket, bouton, cotes_tour, entrejambe, jambes, manche, poids_bras, poids_jambes, poids_poignet, poids_tronc, squelette, sur, poids_cheville
 from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import B2S, euler, matrices, prise, ramener
@@ -19,13 +19,13 @@ GABARIT = dict(
     volumes=[((0.082, -0.086, 1.500), (0.042, 0.038, 0.040)), ((0, -0.112, 1.345), (0.044, 0.026, 0.030)), ((0.058, -0.100, 1.655), (0.050, 0.026, 0.020))],
     oeil=(0.061, -0.086, 1.592, 0.050),
     oreille=((0.152, 0.045, 1.515), 0.066),
-    cou=([(0, 0.120, 1.12), (0, 0.082, 1.27), (0, 0.044, 1.42)], [0.066, 0.062, 0.072]),
+    cou=([(0, 0.080, 1.12), (0, 0.064, 1.27), (0, 0.042, 1.42)], [0.066, 0.062, 0.072]),
     joue=(0.088, -0.106, 1.486), rj=(0.036, 0.05, 0.032),
 )
 
 
 def chaume(couleur, force, haut, sauf=None, oreille=None):
-    """Barbe de trois jours : ombre peinte, semée de points courts."""
+    """Barbe de trois jours : ombre peinte, semée de points courts. Le semis ne dépend que de l'endroit : le même à toutes les finesses de maillage."""
     def fn(v, n, c):
         x, y, z = v.T
         phi = np.abs(np.degrees(np.arctan2(x, -(y - 0.02))))
@@ -36,7 +36,7 @@ def chaume(couleur, force, haut, sauf=None, oreille=None):
         if oreille is not None:
             (_, oy, oz), r = oreille
             m = m * doux(0.80, 1.00, np.hypot((y - oy) / (0.72 * r), (z - oz) / r))
-        q = np.random.default_rng(4).random(len(v)) * 2 - 1
+        q = np.modf(np.abs(np.sin(np.floor(v / 0.0011) @ np.array([127.1, 311.7, 74.7])) * 43758.5453))[0] * 2 - 1
         return melanger(c, couleur, m * force * (0.82 + 0.26 * q))
     return fn
 
@@ -70,35 +70,37 @@ def tete_julien():
     P += yeux(g, iris="#7C4B29", t_iris=0.37, vers=(0, -1), blanc="#EFE3D8")
     P += paupieres_haut(g, peau, sss)
     # deux diagonales qui s'affaissent vers les tempes, la droite plus bas
-    P += [sourcils(rep["lisse"], [(0.020, 1.700), (0.048, 1.690), (0.080, 1.670), (0.112, 1.640)], [0.0095, 0.0130, 0.0120, 0.0070], "#44301F", avance=0.003, sillons=(8, 0.0022))[0],
-          sourcils(rep["lisse"], [(0.024, 1.688), (0.050, 1.674), (0.082, 1.654), (0.116, 1.622)], [0.0105, 0.0135, 0.0120, 0.0070], "#44301F", avance=0.003, sillons=(8, 0.0022))[1]]
-    vol = ell((0, 0.030, 1.672), (0.156, 0.182, 0.158))
+    P += sourcils(rep["lisse"], [(0.020, 1.700), (0.048, 1.690), (0.080, 1.670), (0.112, 1.640)], [0.0095, 0.0130, 0.0120, 0.0070], "#44301F", avance=0.003, sillons=(8, 0.0022),
+                  D=([(0.024, 1.688), (0.050, 1.674), (0.082, 1.654), (0.116, 1.622)], [0.0105, 0.0135, 0.0120, 0.0070]))
+    vol = union(ell((0, 0.030, 1.672), (0.156, 0.182, 0.158)), ell((-0.006, 0.000, 1.768), (0.128, 0.142, 0.072)), k=0.040)
     M = [calotte(vol, lisiere((0, 0.02, 0), [(0, 1.772), (30, 1.762), (48, 1.730), (58, 1.680), (68, 1.610), (80, 1.570), (94, 1.545), (108, 1.500), (135, 1.440), (180, 1.425)]))]
     h = np.random.default_rng(3)
-    # épis en bataille, coiffés à la main vers sa droite
-    for a in np.linspace(-56, 56, 6):
-        r = np.radians(a + h.uniform(-5, 5))
+    # devant, il a passé la main dedans : des touffes couchées vers sa droite, dont les plus courtes retombent sur le front
+    for i, (a, L, leve, w) in enumerate(((-62, 0.086, 0.30, 0.026), (-40, 0.112, 0.52, 0.030), (-18, 0.128, 0.72, 0.031), (4, 0.120, 0.60, 0.030), (24, 0.124, 0.78, 0.030), (44, 0.104, 0.55, 0.028), (62, 0.088, 0.34, 0.025))):
+        r = np.radians(a)
         d = np.array([np.sin(r), -np.cos(r)])
-        b = np.array([d[0] * 0.146, 0.028 + d[1] * 0.170, 1.782])
-        e = unite((d[0] - 0.55, d[1] * 0.9, 0.62))
-        L = 0.115 + 0.035 * h.uniform(0, 1)
-        M.append(meche([b - e * 0.020, b + e * L * 0.35 + [0, 0, 0.012], b + e * L * 0.75 + [0, 0, 0.020], b + e * L * 1.1 + [0, 0, 0.004]], [0.022, 0.034, 0.024, 0.003], epais=0.55, haut=(d[0] * 0.6, d[1] * 0.6, 1), sillons=(6, 0.0036)))
+        b = np.array([d[0] * 0.128, 0.022 + d[1] * 0.140, 1.806 - 0.030 * abs(a) / 62])
+        e = unite((d[0] * 0.75 - 0.50, d[1] * 0.80, leve))
+        M += touffe([b - e * 0.030 - [0, 0, 0.012], b + e * L * 0.35 + [0, 0, 0.010], b + e * L * 0.75 + [-0.006, 0, 0.012], b + e * L * 1.05 + [-0.020, 0, -0.006]], w * 1.25, nb=3, graine=i, ouvre=0.40, epais=0.66, face=unite((d[0] * 0.5, d[1] * 0.7, 0.75)))
+    for x, dx, z, w in ((-0.108, -0.010, 1.716, 0.0150), (-0.080, -0.016, 1.738, 0.0200), (-0.046, -0.022, 1.722, 0.0225), (-0.008, -0.020, 1.748, 0.0200), (0.028, -0.024, 1.730, 0.0230), (0.064, -0.014, 1.744, 0.0190), (0.096, -0.010, 1.720, 0.0165)):
+        M.append(meche_sur(vol, [(x * 0.86, -0.100, 1.815), (x, -0.140, 1.785), (x + dx, -0.160, z)], [w * 0.8, w, w * 0.26], h=0.0025, epais=0.46, sillons=(5, 0.0022)))
     # sommet, tempes et nuque : trois rangs couchés sur le crâne, pointes retroussées
     for n, a0, rang in ((7, 100, 0), (12, 68, 1), (11, 76, 2)):
         for k, a in enumerate(np.linspace(a0, 360 - a0, n)):
             r = np.radians(a + h.uniform(-5, 5))
             d = np.array([np.sin(r), -np.cos(r)])
             zc = np.interp(min(a, 360 - a), [76, 95, 112, 140, 180], [1.600, 1.590, 1.530, 1.462, 1.445])
-            prof = (((0.020, 1.836), (0.112, 1.806), (0.152, 1.752), (0.198, 1.740)), ((0.122, 1.784), (0.160, 1.722), (0.170, 1.654), (0.216, 1.632)), ((0.160, 1.690), (0.168, (1.720 + zc) / 2), (0.166, zc + 0.032), (0.200, zc)))[rang]
-            j_ = 0.014 * (k % 2)
-            M.append(meche([(d[0] * u, 0.030 + d[1] * u * 1.14, z + (j_ if i > 1 else 0)) for i, (u, z) in enumerate(prof)], [0.020, 0.036, 0.034, 0.003], epais=0.48, haut=(d[0], d[1], 0.4), sillons=(6, 0.0036)))
+            prof = (((0.020, 1.836), (0.112, 1.806), (0.150, 1.752), (0.172, 1.722)), ((0.122, 1.784), (0.158, 1.722), (0.168, 1.654), (0.183, 1.620)), ((0.160, 1.690), (0.167, (1.720 + zc) / 2), (0.165, zc + 0.032), (0.176, zc - 0.004)))[rang]
+            j_, w = 0.014 * (k % 2) + h.uniform(-0.006, 0.006), h.uniform(0.80, 1.14)
+            M.append(meche([(d[0] * u - d[1] * 0.008 * i * (-1) ** k, 0.030 + d[1] * u * 1.14 + d[0] * 0.008 * i * (-1) ** k, z + (j_ if i > 1 else 0)) for i, (u, z) in enumerate(prof)], [0.018 * w, 0.034 * w, 0.030 * w, 0.004], epais=0.48, haut=(d[0], d[1], 0.4), sillons=(6, 0.0028)))
     for i, (x, y, dx, dy, L) in enumerate(((-0.075, -0.075, -0.75, -0.45, 0.150), (-0.020, -0.095, -0.50, -0.55, 0.150), (0.045, -0.085, -0.15, -0.55, 0.135), (0.090, -0.040, 0.45, -0.30, 0.130), (-0.095, 0.005, -0.85, 0.05, 0.150), (-0.030, -0.020, -0.45, -0.10, 0.165), (0.040, 0.000, 0.10, 0.00, 0.150), (0.095, 0.045, 0.70, 0.25, 0.130), (-0.070, 0.080, -0.55, 0.50, 0.140), (0.010, 0.085, 0.10, 0.60, 0.145), (0.070, 0.115, 0.45, 0.75, 0.125))):
         b = np.array([x, y, 1.822 - 1.2 * (x * x + (y - 0.02) ** 2)])
         e = unite((dx, dy, 0.80))
-        M.append(meche([b - e * 0.015, b + e * L * 0.35, b + e * L * 0.70 + [dx * 0.022, dy * 0.022, 0.006], b + e * L + [dx * 0.050, dy * 0.050, -0.014]], [0.028, 0.040, 0.028, 0.003], epais=0.58, haut=(0.2, -1, 0.4), sillons=(6, 0.0040)))
+        L *= 0.80
+        M += touffe([b - e * 0.028, b + e * L * 0.35, b + e * L * 0.70 + [dx * 0.030, dy * 0.030, 0.002], b + e * L + [dx * 0.062, dy * 0.062, -0.022]], 0.038, nb=3, graine=20 + i, ouvre=0.42, epais=0.66, face=unite((0.2 + dx * 0.4, -0.7 + dy * 0.4, 0.6)))
     for s in (1, -1):
         M.append(meche([(s * 0.142, -0.050, 1.660), (s * 0.151, -0.040, 1.590), (s * 0.150, -0.034, 1.535)], [0.020, 0.017, 0.003], haut=(s, -0.5, 0)))
-    P.append(sculpter("cheveux", union(*M, k=0.006), 0.0026, chev, "cheveux", budget=3000, tete=True, peindre=lambda v, n, c: melanger(c, "#8A6446", doux(0.25, 0.9, n[:, 2]) * 0.45)))
+    P.append(sculpter("cheveux", union(*M, k=0.0055), 0.0024, chev, "cheveux", budget=3000, tete=True, peindre=lambda v, n, c: melanger(c, "#8A6446", doux(0.25, 0.9, n[:, 2]) * 0.38)))
     return P, g
 
 
@@ -129,16 +131,18 @@ def tete_david():
     P += yeux(g, iris="#765130", t_iris=0.484, lueur=0.30, blanc="#EADFCE")
     P += paupieres_haut(g, peau, sss)
     P += sourcils(rep["lisse"], [(0.036, 1.689), (0.064, 1.689), (0.096, 1.683), (0.128, 1.665)], [0.0090, 0.0140, 0.0150, 0.0095], chev, avance=0.002)
-    coupe = calotte(rep["lisse"], lisiere((0, 0.02, 0), [(0, 1.750), (38, 1.744), (51, 1.732), (60, 1.712), (80, 1.690), (120, 1.665), (180, 1.650)]), 0.0085, k=0.006)
-    haut = calotte(ell((0, 0.022, 1.715), (0.146, 0.166, 0.118)), lisiere((0, 0.02, 0), [(0, 1.754), (180, 1.735)]), k=0.02)
-    P.append(sculpter("cheveux", f.relief(union(coupe, haut, k=0.02), bouclettes(0.0070, 0.0009)), 0.0024, chev, "laine", budget=1100, tete=True))
+    # rasé de près : à la lisière la coupe ne dépasse la peau que de deux millimètres, puis elle prend du corps vers le sommet
+    bord = lisiere((0, 0.02, 0), [(0, 1.750), (38, 1.744), (51, 1.732), (60, 1.712), (80, 1.690), (120, 1.665), (180, 1.650)])
+    coupe = calotte(libre(lambda P: rep["lisse"](P) - (0.0020 + 0.0060 * doux(0.0, 0.100, P[:, 2] - bord(P))).astype(f.F), (0, 0.02, 1.70), 0.22), bord, k=0.0015)
+    coupe = union(coupe, calotte(ell((0, 0.030, 1.700), (0.133, 0.156, 0.132)), lisiere((0, 0.02, 0), [(0, 1.770), (180, 1.735)]), k=0.03), k=0.030)
+    P.append(sculpter("cheveux", f.relief(coupe, bouclettes(0.0062, 0.0009)), 0.0022, chev, "laine", budget=1100, tete=True, peindre=lambda v, n, c: melanger(c, "#2E1F1A", doux(0.016, 0.0, v[:, 2] - bord(v)) * 0.75)))
     return P, g
 
 
 def tete_minjun():
     peau, sss, chev = "#E3BE98", "#C87A59", "#232026"
     g = dict(GABARIT)
-    # ouverts sur rien : l'iris, tout petit, flotte sans toucher les bords
+    # il fixe un point très loin : les yeux ouverts, l'iris à peine couvert par la paupière
     g["oeil"] = (0.063, -0.086, 1.586, 0.049)
     g["regard"] = dict(nez=(-0.80, -0.15), tempe=(0.88, 0.05), haut=[(-0.46, 0.20), (-0.04, 0.335), (0.46, 0.26)], bas=[(-0.42, -0.37), (0.12, -0.49), (0.56, -0.31)],
                        pli=(0.0, 0.05, 0.09), chair=(0.200, 0.150), fond=0.05, raccord=0.55)
@@ -154,10 +158,10 @@ def tete_minjun():
     g["cerne"], g["fard_joue"] = ("#B87C62", 0.30, 0.48), 0.06
     nue, rep = visage(g)
     P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=carnation(g, rep, sss, "#BE8068", plus=lambda v, n, c: melanger(c, "#5E3A2A", doux(0.0036, 0.0026, np.hypot(v[:, 0] + 0.074, v[:, 2] - 1.462)) * (v[:, 1] < 0) * 0.9)), budget=2500, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(g, iris="#6E4830", t_iris=0.285, converge=0, D=dict(converge=-3))
+    P += yeux(g, iris="#6E4830", t_iris=0.415, converge=2.5)
     P += paupieres_haut(g, peau, sss)
-    P += [sourcils(rep["lisse"], [(0.034, 1.706), (0.050, 1.709), (0.072, 1.710), (0.092, 1.704)], [0.0050, 0.0088, 0.0078, 0.0036], chev, avance=0.0015)[0],
-          sourcils(rep["lisse"], [(0.032, 1.698), (0.050, 1.700), (0.070, 1.699), (0.088, 1.696)], [0.0058, 0.0088, 0.0080, 0.0040], chev, avance=0.0015)[1]]
+    P += sourcils(rep["lisse"], [(0.024, 1.672), (0.046, 1.688), (0.074, 1.692), (0.104, 1.676)], [0.0070, 0.0118, 0.0108, 0.0042], chev, avance=0.0015, sillons=(8, 0.0018),
+                  D=([(0.023, 1.666), (0.046, 1.680), (0.074, 1.683), (0.102, 1.668)], [0.0074, 0.0118, 0.0108, 0.0044]))
     # raie au milieu, deux pans lisses qui encadrent le front
     vol = union(ell((0, 0.028, 1.674), (0.162, 0.184, 0.160)), f.gonfler(rep["lisse"], 0.009), k=0.020)
     M = [calotte(vol, lisiere((0, 0.02, 0), [(0, 1.800), (24, 1.770), (44, 1.725), (58, 1.665), (72, 1.610), (86, 1.580), (100, 1.530), (120, 1.460), (150, 1.428), (180, 1.420)]))]
@@ -171,15 +175,18 @@ def tete_minjun():
     P.append(sculpter("cheveux", union(*M, k=0.006), 0.0025, chev, "cheveux", budget=2300, tete=True, peindre=lambda v, n, c: melanger(c, "#4A4650", doux(0.35, 0.95, n[:, 2]) * 0.40)))
     # lunettes rondes, de travers
     R = rot("y", 6)
-    G = []
-    o = np.array([0, -0.164, 1.574])
+    G, L = [], []
+    nez = union(rep["lisse"], tube([p for p, _ in g["arete"]], [r for _, r in g["arete"]]), *(ell(c, r) for c, r in g["nez"]), k=0.018)
+    o = np.array([0, f.poser(nez, 0, 1.596)[0][1] - 0.0062, 1.576])                        # le pont repose sur l'arête, devant elle
     for s in (1, -1):
         c = o + R @ np.array([s * 0.066, 0, 0])
         G.append(tore(c, (0.0530, 0.0500), (0.0030, 0.0034), (s * 0.10, -1, 0.08), R @ np.array([0, 0, 1.0])))
-        e = o + R @ np.array([s * 0.119, 0.006, 0.010])
-        G.append(tube([e, [s * 0.140, -0.120, e[2] + 0.002], [s * 0.160, -0.04, (e[2] + 1.560) / 2 + 0.004], [s * 0.164, 0.040, 1.548]], [(0.0052, 0.0030)] * 4, haut=(1, 0, 0)))
-    G.append(tube([o + R @ np.array([-0.0145, 0, 0.012]), o + R @ np.array([0, -0.005, 0.020]), o + R @ np.array([0.0145, 0, 0.012])], 0.0036))
-    P.append(sculpter("lunettes", union(*G, k=0.002), 0.0014, "#1B1A1D", "plastique", budget=760, dense=0.6, tete=True))
+        e = o + R @ np.array([s * 0.119, 0.004, 0.012])
+        tige = branches(rep["lisse"], (abs(e[0]), e[1], e[2]), g["oreille"], r=0.0030, h=0.0060)[0 if s > 0 else 1]
+        G.append(tube(tige, [(0.0050, 0.0030)] * len(tige), haut=(1, 0, 0)))
+        L.append((c, R @ np.array([0.0505, 0, 0]), R @ np.array([0, 0, 0.0475]), 2.0, False))
+    G.append(tube([o + R @ np.array([-0.0150, 0.001, 0.012]), o + R @ np.array([-0.0070, 0.0010, 0.0195]), o + R @ np.array([0.0070, 0.0010, 0.0195]), o + R @ np.array([0.0150, 0.001, 0.012])], 0.0036))
+    P += [sculpter("lunettes", union(*G, k=0.002), 0.0014, "#1B1A1D", "plastique", budget=760, dense=0.6, tete=True), verres(L)]
     return P, g
 
 
@@ -194,7 +201,7 @@ CAFE = {"brasD": (-6.1, 23.5, -9.1), "avantD": (-64.1, -25.3, 0), "mainD": (13.6
 
 
 def corps():
-    j = squelette(bassin=0.800, taille=0.885, cou=(0, -0.078, 1.325), epaule=(0.170, 0.022, 1.222), hanche=(0.075, 0.0, 0.755), genou=(0.079, -0.014, 0.455), cheville=(0.086, 0.015, 0.136), bras=0.262, avant=0.240, ecart=22, flexion=40, devant=6)
+    j = squelette(bassin=0.800, taille=0.885, cou=(0, -0.060, 1.330), epaule=(0.170, 0.022, 1.222), hanche=(0.075, 0.0, 0.755), genou=(0.079, -0.014, 0.455), cheville=(0.086, 0.015, 0.136), bras=0.262, avant=0.240, ecart=22, flexion=40, devant=6)
     j["pan"] = np.array([-0.030, 0.150, 1.080])
     j["poche"] = j["jambeG"].copy()
     P = []
@@ -227,9 +234,9 @@ def corps():
     # col rabattu
     ail = []
     for s in (1, -1):
-        ail.append(tube([(s * 0.030, -0.096, 1.262), (s * 0.072, -0.090, 1.318), (s * 0.100, -0.040, 1.356), (s * 0.106, 0.030, 1.374), (s * 0.072, 0.092, 1.380), (0, 0.112, 1.380)], [(0.018, 0.0065), (0.036, 0.0072), (0.036, 0.0072), (0.033, 0.007), (0.031, 0.007), (0.031, 0.007)],
+        ail.append(tube([(s * 0.030, -0.096, 1.262), (s * 0.072, -0.090, 1.314), (s * 0.101, -0.040, 1.346), (s * 0.108, 0.030, 1.357), (s * 0.075, 0.094, 1.358), (0, 0.115, 1.357)], [(0.018, 0.0070), (0.036, 0.0080), (0.034, 0.0082), (0.029, 0.0082), (0.026, 0.0082), (0.026, 0.0082)],
                         haut=[(s * 0.2, -1, 0.35), (s * 0.55, -0.9, 0.5), (s * 0.95, -0.35, 0.5), (s * 1.0, 0.25, 0.45), (s * 0.6, 0.85, 0.45), (0, 1, 0.45)], n=25))
-    pied = inter(moins(coque(loft([(1.300, 0, -0.004, 0.094, 0.082, 0.102), (1.385, 0, -0.006, 0.094, 0.086, 0.104)], rond=0.003), 0.010), libre(lambda P: (np.abs(np.degrees(np.arctan2(P[:, 0], -P[:, 1]))) - 32) * 0.01745 * 0.09), k=0.003), libre(lambda P: P[:, 2] - 1.392 + 0.05 * doux(0.02, -0.09, P[:, 1])), k=0.004)
+    pied = inter(moins(coque(loft([(1.300, 0, -0.004, 0.094, 0.082, 0.102), (1.375, 0, -0.006, 0.096, 0.088, 0.105)], rond=0.004), 0.010), libre(lambda P: (np.abs(np.degrees(np.arctan2(P[:, 0], -P[:, 1]))) - 32) * 0.01745 * 0.09), k=0.003), libre(lambda P: P[:, 2] - 1.369 + 0.034 * doux(0.02, -0.09, P[:, 1])), k=0.006)
     P.append(sculpter("col", union(*ail, pied, k=0.008), 0.0028, OLIVE, "tissu", os="torse", budget=520))
     # pull à col rond côtelé
     pull = inter(f.gonfler(plein, -0.017), libre(lambda P: P[:, 1] - 0.03), libre(lambda P: 0.752 - P[:, 2]))
@@ -291,9 +298,9 @@ def poche_pleine(j, jean, poids):
     ici = lambda v, k: (hanche @ np.append(B2S @ v, k))[:3] @ B2S
     w, *axes = prise(j, "G")
     w, (a, l, p) = ici(w, 1), (ici(x, 0) for x in axes)
-    pts = [w + a * t + l * d for t, d in ((0.03, 0.004), (0.07, 0.006), (0.11, 0.004), (0.16, 0.002))]
-    plein = union(jean, tube(pts, [(0.050, 0.026), (0.053, 0.027), (0.051, 0.024), (0.043, 0.020)], haut=p, n=9), k=0.014)
-    o, n = w + a * 0.062 - p * 0.02, unite((0.10, 0.45, 0.89))
+    pts = [w + a * t + l * d for t, d in ((0.05, 0.004), (0.085, 0.006), (0.12, 0.004), (0.165, 0.002))]
+    plein = union(jean, tube(pts, [(0.055, 0.031), (0.056, 0.030), (0.052, 0.025), (0.043, 0.020)], haut=p, n=9), k=0.014)
+    o, n = w + a * 0.090 - p * 0.02, unite((0.10, 0.45, 0.89))
     R = B2S.T @ euler(*np.radians(PLAQUEE)) @ B2S - np.eye(3)
 
     def pesee(v):
@@ -342,9 +349,9 @@ def grand_sac(j, dos):
     P.append(sculpter("biberon", bi, 0.0026, "#EFE9DC", "plastique", os="pan", budget=130, dense=0.6, peindre=lambda v, n, col: melanger(col, "#B9D3DC", doux(0.060, 0.064, (v - o) @ d) * 0.8)))
     te = union(cylindre(o + d * 0.088, o + d * 0.108, 0.0285, rond=0.004), ell(o + d * 0.116, (0.015, 0.015, 0.014)), ell(o + d * 0.134, (0.0082, 0.0082, 0.0100)), k=0.006)
     P.append(sculpter("tetine", te, 0.0020, "#EDB04A", "plastique", os="pan", budget=170, dense=0.6))
-    dev = [(-0.196, -0.040, 0.945), (-0.130, -0.125, 1.010), (-0.040, -0.130, 1.110), (0.048, -0.095, 1.225), (0.080, -0.030, 1.325), (0.082, 0.050, 1.328), (0.066, 0.130, 1.225), (0.100, 0.150, 1.110)]
+    dev = [(-0.226, 0.060, 0.955), (-0.206, -0.040, 0.968), (-0.130, -0.125, 1.020), (-0.040, -0.130, 1.110), (0.058, -0.105, 1.215), (0.136, -0.050, 1.275), (0.142, 0.030, 1.288), (0.118, 0.115, 1.220), (0.118, 0.140, 1.110)]
     pts = coller(dos, dev, 0.0110)
-    pts = np.vstack([[q(-0.236, -0.010, 0.095)], pts, [q(0.150, 0.0, 0.140)]])
+    pts = np.vstack([[q(-0.226, -0.066, 0.060)], pts, [q(0.150, -0.070, 0.110)]])                # aux deux bouts, cousue sous le rabat, côté dos
     h = f.gradient(dos, pts.astype(f.F))
     tp = poids_tronc(j)
 

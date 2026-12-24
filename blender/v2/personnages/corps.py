@@ -182,7 +182,6 @@ def sous(bas, haut, z, jeu):
 def bouton(p, n, r=0.011, e=0.0042, trous=4):
     """Bouton à rebord, quatre trous."""
     n = unite(n)
-    b = f.fondre
     R = repere(n)
     g = union(cylindre(p - n * e, p + n * e, r, rond=0.0018), k=0)
     g = moins(g, ell(p + n * (e + r * 0.55), (r * 0.80, r * 0.80, r * 0.62), R), k=0.001)
@@ -240,13 +239,15 @@ def basket(j, L, l, h, sem=0.040, ouvre=16, couleurs=("#E9E2D6", "#E9E2D6", "#5B
         return tal + R @ np.array([x * l / 2, -y * L, z * h])
 
     k = lambda a, b: (a * l / 2, b * h)
-    fo = tube([q(0, 0.10, 0.40), q(0, 0.30, 0.44), q(0.02, 0.55, 0.40), q(0.05, 0.78, 0.30), q(0.04, 0.90, 0.26)], [k(0.74, 0.44), k(0.84, 0.46), k(0.96, 0.40), k(1.0, 0.31), k(0.80, 0.22)], n=17, tours=10)
+    # l'empeigne et la semelle finissent par la même demi-ellipse, la semelle dépassant d'un centimètre tout autour : un bout rond, pas un bec
+    nez = 0.40 * l
+    fo = tube([q(0, 0.10, 0.40), q(0, 0.30, 0.44), q(0.02, 0.55, 0.40), q(0.05, 0.76, 0.31), q(0.04, 0.86, 0.27)], [k(0.74, 0.44), k(0.84, 0.46), k(0.96, 0.40), k(1.0, 0.33), k(0.98, 0.29)], n=17, bout=(min(0.74 * l / 2, 0.44 * h), nez))
     tige = tube([q(0, 0.27, 0.45), q(0, 0.245, 0.80), q(0, 0.23, 1.0)], [(0.76 * gros * l / 2, 0.24 * L), (0.72 * gros * l / 2, 0.218 * L), (0.76 * gros * l / 2, 0.230 * L)], n=9, haut=R @ np.array([0, 1, 0]), bout=0.012)
     langue = tube([q(0, 0.60, 0.70), q(0, 0.50, 0.88), q(0, 0.42, 1.08), q(0, 0.40, 1.20)], [(0.40 * l / 2, 0.010), (0.44 * l / 2, 0.012), (0.46 * l / 2, 0.012), (0.44 * l / 2, 0.009)], n=11, haut=R @ np.array([0, -1, 0.8]))
     trou = tube([q(0, 0.26, 0.86), q(0, 0.235, 1.30)], [(col * gros * l / 2, 0.165 * L), (col * gros * l / 2 * 1.06, 0.185 * L)], n=5, haut=R @ np.array([0, 1, 0]))
     dessus = union(moins(union(fo, tige, k=0.03), trou, k=0.006), langue, k=0.004)
     dessus = inter(dessus, demi_espace((0, 0, sem * 0.42), (0, 0, -1)), k=0.004)               # la tige plonge dans la semelle
-    pied = tube([q(0, 0.10, 0.2), q(0, 0.35, 0.2), q(0.02, 0.60, 0.2), q(0.05, 0.80, 0.2), q(0.04, 0.925, 0.26)], [k(0.90, 0.6), k(0.92, 0.6), k(1.08, 0.6), k(1.12, 0.6), k(0.86, 0.5)], n=17, tours=10)
+    pied = tube([q(0, 0.10, 0.2), q(0, 0.35, 0.2), q(0.02, 0.60, 0.2), q(0.05, 0.77, 0.2), q(0.04, 0.86, 0.2)], [k(0.90, 0.6), k(0.92, 0.6), k(1.07, 0.6), k(1.10, 0.6), k(1.08, 0.6)], n=17, bout=(min(0.90 * l / 2, 0.6 * h), nez + 0.010))
     bord = lambda P: sem * (1.0 + onde * np.sin((P[:, 1]) * 6.28 / (L * 0.42)))
     semelle = inter(pied, libre(lambda P: P[:, 2] - bord(P)), libre(lambda P: _releve(P, tal, R, L) - P[:, 2]), k=0.008)
     dessous = lambda P: _releve(P, tal, R, L)
@@ -280,6 +281,72 @@ def basket(j, L, l, h, sem=0.040, ouvre=16, couleurs=("#E9E2D6", "#E9E2D6", "#5B
         P.append(sculpter("lacets", miroir(union(*(tube(p, r) for p, r, _ in lac), k=0.001)), 0.0018, lacets, "tissu", os=des_pieds, bornes=b, dense=0.6,
                           bas=leger.miroir(leger.joindre(*(leger.tuyau(p, r, n, 5) for p, r, n in lac)))))
     return P
+
+
+def derby(j, L, l, h, ouvre=12, cuir="#4B2A1B", semelle_="#2A1810", lacets="#24140D", rangs=4, budget=1400):
+    """
+    Chaussure de ville lacée : tige en cuir lisse, garants cousus par-dessus l'empeigne, bout droit piqué, semelle mince et talon à part.
+    Mêmes cotes que `basket` ; `rangs` : paires d'œillets.
+    """
+    tal, R = talon(j, L, ouvre)
+
+    def q(x, y, z):
+        return tal + R @ np.array([x * l / 2, -y * L, z * h])
+
+    k = lambda a, b: (a * l / 2, b * h)
+    en_y = lambda P: -((P - f.vec(tal)) @ f.vec(R[:, 1])) / f.F(L)
+    en_x = lambda P: ((P - f.vec(tal)) @ f.vec(R[:, 0])) / f.F(l / 2)
+    cale, mince, nez = 0.022, 0.012, 0.42 * l                                              # hauteur du talon, épaisseur de la semelle, longueur du bout
+
+    def dessous(P):
+        y = en_y(P)
+        return cale * doux(0.58, 0.30, y) + 0.07 * L * np.clip(y - 0.74, 0, 1) ** 1.6
+
+    dessus = lambda P: dessous(P) + mince
+    fo = tube([q(0, 0.09, 0.44), q(0, 0.30, 0.50), q(0.02, 0.55, 0.42), q(0.05, 0.75, 0.31), q(0.04, 0.86, 0.27)], [k(0.66, 0.40), k(0.74, 0.44), k(0.89, 0.38), k(0.93, 0.30), k(0.91, 0.26)], n=17, bout=(min(0.66 * l / 2, 0.40 * h), nez))
+    col = tube([q(0, 0.25, 0.50), q(0, 0.235, 0.80), q(0, 0.225, 0.98)], [(0.68 * l / 2, 0.215 * L), (0.62 * l / 2, 0.200 * L), (0.64 * l / 2, 0.208 * L)], n=9, haut=R @ np.array([0, 1, 0]), bout=0.008)
+    trou = tube([q(0, 0.25, 0.84), q(0, 0.23, 1.30)], [(0.53 * l / 2, 0.165 * L), (0.56 * l / 2, 0.180 * L)], n=5, haut=R @ np.array([0, 1, 0]))
+    tige = inter(moins(union(fo, col, k=0.028), trou, k=0.005), libre(lambda P: dessous(P) + mince * 0.5 - P[:, 2]), k=0.003)
+
+    def coutures(P):
+        x, y = np.abs(en_x(P)), en_y(P)
+        bord = np.minimum((0.625 - 0.11 * x * x - y) * L, np.where(y > 0.34, (x - 0.12 - 0.22 * np.maximum(0.60 - y, 0)) * l / 2, 1.0))
+        r = 0.0024 * doux(-0.0010, 0.0014, bord) - 0.0008 * np.exp(-((bord - 0.0052) / 0.0011) ** 2)      # garants, et leur piqûre
+        return r - 0.0013 * np.exp(-(((y - 0.80) * L) / 0.0016) ** 2)                                 # bout droit
+
+    tige = f.relief(tige, coutures)
+    pied = tube([q(0, 0.09, 0.2), q(0, 0.30, 0.2), q(0.02, 0.56, 0.2), q(0.05, 0.76, 0.2), q(0.04, 0.86, 0.2)], [k(0.77, 0.7), k(0.81, 0.7), k(0.96, 0.7), k(1.00, 0.7), k(0.98, 0.7)], n=17, bout=(min(0.66 * l / 2, 0.40 * h) + 0.008, nez + 0.007))
+    semelle = inter(pied, libre(lambda P: P[:, 2] - dessus(P)), libre(lambda P: dessous(P) - P[:, 2]), k=0.003)
+    bloc = inter(f.gonfler(pied, -0.002), libre(lambda P: (en_y(P) - 0.29) * L), libre(lambda P: P[:, 2] - dessous(P) - 0.003), demi_espace((0, 0, 0), (0, 0, -1)), k=0.002)
+    axes = lambda y: (R @ np.array([l / 2, 0, 0]), R @ np.array([0, -y * L, 0]))
+    leger_ = leger.joindre(leger.galette(semelle, q(0.02, 0.50, 0), *axes(0.5), dessous, dessus), leger.galette(bloc, q(0, 0.16, 0), *axes(0.16), lambda P: np.zeros(len(P)), dessous, m=16))
+    lac, trous = [], []
+    for i in range(rangs):
+        y = 0.590 - 0.215 * i / max(1, rangs - 1)
+        x = 0.24 + 0.05 * i / max(1, rangs - 1)
+        p = f.coller(tige, [q(-x, y, 0.84), q(-x * 0.4, y + 0.004, 0.90), q(x * 0.4, y + 0.004, 0.90), q(x, y, 0.84)], [0.0006, 0.0034, 0.0034, 0.0006])
+        trous += [p[0], p[-1]]
+        lac.append((p, [(0.0034, 0.0026)] * 4, 5))
+    c0 = f.coller(tige, [q(0, 0.36, 1.02)], 0.004)[0]
+    for s in (1, -1):
+        lac.append(([c0, c0 + R @ np.array([s * 0.024, -0.016, 0.007]), c0 + R @ np.array([s * 0.040, -0.020, -0.012]), c0 + R @ np.array([s * 0.022, -0.012, -0.007]), c0], 0.0027, 8))
+        lac.append(([c0, c0 + R @ np.array([s * 0.015, -0.028, -0.006]), c0 + R @ np.array([s * 0.024, -0.044, -0.022])], 0.0026, 4))
+
+    def peinture(v, n, c):
+        s = np.where(v[:, 0] >= 0, 1.0, -1.0)
+        w = v * np.stack([s, np.ones_like(s), np.ones_like(s)], 1)
+        c = melanger(c, "#7A4A2E", doux(0.35, 0.8, w[:, 2] / h) * doux(0.70, 0.95, en_y(w)) * 0.45)        # le bout, lustré, prend la lumière
+        c = c * (1 - 0.35 * np.exp(-(((en_y(w) - 0.80) * L) / 0.0022) ** 2))[:, None]
+        for p in trous:
+            d = np.linalg.norm(w - p, axis=1)
+            c = melanger(c, "#9A7C4C", doux(0.0062, 0.0052, d) * 0.9)
+            c = melanger(c, "#120A06", doux(0.0036, 0.0028, d))
+        return c
+
+    b = ((-0.36, tal[1] - L * 1.15, -0.004), (0.36, tal[1] + 0.06, h * 1.6))
+    return [sculpter("chaussures", miroir(tige), 0.0026, cuir, "cuir", os=des_pieds, budget=budget, bornes=b, peindre=peinture),
+            sculpter("semelles", miroir(union(semelle, bloc, k=0.001)), 0.0026, semelle_, "cuir", os=des_pieds, bas=leger.miroir(leger_), bornes=b, peindre=lambda v, n, c: melanger(c, "#120C09", doux(0.004, 0.001, v[:, 2]))),
+            sculpter("lacets", miroir(union(*(tube(p, r) for p, r, _ in lac), k=0.0008)), 0.0014, lacets, "tissu", os=des_pieds, bornes=b, dense=0.6, bas=leger.miroir(leger.joindre(*(leger.tuyau(p, r, n, 5) for p, r, n in lac))))]
 
 
 def _releve(P, tal, R, L):

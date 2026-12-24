@@ -44,6 +44,11 @@ def placer(p, e, d):
     if p.peindre:
         g = p.peindre
         p.peindre = lambda v, n, c: g((v - d) / e + PIVOT, n, c)
+    if p.rugueux:
+        r = p.rugueux
+        p.rugueux = lambda v, n: r((v - d) / e + PIVOT, n)
+    if p.lentilles:
+        p.lentilles = [((c - PIVOT) * e + d, a * e, b * e, *x) for c, a, b, *x in p.lentilles]
     if callable(p.os):
         w = p.os
         p.os = lambda v: w((v - d) / e + PIVOT)
@@ -109,6 +114,8 @@ def cuire(silhouette, qui, taille=1024, relief=512):
         p.cache = p.cache or ("tete" if p.nom in ("peau", "cheveux", "barbe") else None)
         if p.nom == "peau":
             p.budget = int(p.budget * 2.0)                                               # les bords des yeux et des lèvres en demandent
+    verres = [p for p in H if p.finition == "verre"]                                      # transparents : le site les dessine à part, d'après leurs seules mesures
+    H = [p for p in H if p.finition != "verre"]
     lot, reste = (H, C) if qui else (C, H)
     autres = [(*(F.alleger(p.v, p.t, 1500) if len(p.t) > 1500 else (p.v, p.t)), p.os) for p in reste]
     k = SILHOUETTES[silhouette]
@@ -124,6 +131,7 @@ def cuire(silhouette, qui, taille=1024, relief=512):
     if qui:
         from tetes import fermeture
         r["cils"] = fermeture(m.VISAGE)
+        r["verres"] = [(*(x * e for x in l[:3]), *l[3:]) for p in verres for l in p.lentilles]
     pickle.dump(r, open(os.path.join(CACHE, nom + ".pkl"), "wb"))
     print(f"{nom:10s} {len(s['t']):6d} triangles  {len(s['v']):6d} sommets  foule {len(b['t']):5d}  îlots {l['ilots']:3d}  atlas {l['ok'].mean():.0%}  {time.time() - t:.0f} s", flush=True)
 
@@ -163,7 +171,10 @@ def assembler():
             total[p[0]] = ecrire.kit(p[0], r["lot"], r["sommets"])
             b = r["foule"]
             foule.maillage(p[0], b["v"], b["n"], b["t"], b["os"], b["poids"], teinte=teinte(b))
-            reg["personnes"].append(dict(id=p[0], nom=p[1], corps=nom, peau=p[4], haut=round(float(r["sommets"]["v"][:, 2].max()), 3), cils=r["cils"], articulations=place(r["articulations"])))
+            q = dict(id=p[0], nom=p[1], corps=nom, peau=p[4], haut=round(float(r["sommets"]["v"][:, 2].max()), 3), cils=r["cils"], articulations=place(r["articulations"]))
+            if r.get("verres"):                                                 # verres de lunettes : centre, demi-axes, carrure, demi-lune
+                q["verres"] = [[round(float(x), 4) for a in l[:3] for x in B2S @ np.asarray(a, float)] + [l[3], int(l[4])] for l in r["verres"]]
+            reg["personnes"].append(q)
     ordre = {p[0]: i for i, p in enumerate(PERSONNES)}
     reg["personnes"].sort(key=lambda x: ordre[x["id"]])
     o = foule.ecrire(os.path.join(ecrire.SORTIE, "foule.glb"))
@@ -183,7 +194,7 @@ if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if "--un" in sys.argv:                                                     # processus fils : un seul lot
         q = next((p for p in PERSONNES if p[0] == a[0]), None)
-        cuire(q[2] if q else a[0], q)
+        cuire(q[2] if q else a[0], q, relief=512 if q else SILHOUETTES[a[0]].get("relief", 512))
         sys.exit()
     lots = [n for n in list(SILHOUETTES) + [p[0] for p in PERSONNES] if not a or n in a or next((p[2] for p in PERSONNES if p[0] == n), None) in a]
     if "--assembler" not in sys.argv:

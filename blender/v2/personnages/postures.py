@@ -27,7 +27,7 @@ def pieds(ecart=0.0, avance=0.0, ouvre=0.0):
 
 
 def _critique():
-    livre = dict(brasG=(10, -8, -14), avantG=(-42, 0, -34), mainG=(0, 0, 0))
+    livre = dict(brasG=(14.6, -32.4, 7.8), avantG=(-45.4, 18.1, 0.0), mainG=(0.0, 6.5, -0.0))      # pose.atteindre : le livre devant le flanc, sans toucher le manteau
     port = dict(torse=(-10, 5, 0), tete=(-8, -12, 4), bassin=(3, -6, 2), hanche=(-0.012, -0.010, 0.038), appuiG=(0.018, 0.105, 0, 16, 0), appuiD=(0, -0.02, 0, -10, 0))
     return dict(
         debout=_("critique", livre, port, "pinceD"),
@@ -40,7 +40,7 @@ def _critique():
 
 
 def _touriste():
-    cadre = dict(pan=(-50, 0, 0), brasD=(-64.9, 27.7, -16.5), avantD=(-22.3, -34.6, 0), mainD=(34.5, -9.2, 3.1), brasG=(-55.4, 42.0, -39.6), avantG=(-4.0, 33.0, 0), mainG=(30.6, 18.0, 16.2))
+    cadre = dict(pan=(-50, 0, 0), brasD=(-59.1, 25.7, -21.3), avantD=(-31.8, -37.8, 0.0), mainD=(39.9, -10.0, 2.2), brasG=(-50.7, 24.3, -41.2), avantG=(-25.7, 41.2, 0.0), mainG=(31.9, 24.5, 23.5))
     base = dict(torse=(4, 0, 0), tete=(-5, 0, 0), hanche=(0, -0.006, 0), **pieds(0.012, 0.03, 4))
     return dict(
         debout=_("touriste", base, "penduG", "penduD"),
@@ -66,13 +66,13 @@ def _retraite():
 
 
 def _etudiante():
-    from etudiante import CARNET
+    from etudiante import CARNET, SANGLE
     droit = {k: v for k, v in CARNET.items() if k.endswith("D")}
     base = dict(bassin=(0, 5, 5), torse=(-3, -8, -8), tete=(3, 6, 6), hanche=(0.030, -0.008, 0.012), appuiG=(-0.012, -0.015, 0, 4, 0), appuiD=(-0.040, 0.085, 0, -16, 0))
     return dict(
         debout=dict(base, **CARNET),
         observe=_("etudiante", base, droit, "pensifG", tete=(-4, 4, -6)),
-        marche=_("etudiante", droit, "penduG", torse=(1, 0, 0), tete=(1, 0, 0)),
+        marche=_("etudiante", droit, SANGLE, torse=(1, 0, 0), tete=(1, 0, 0)),
         parle=_("etudiante", base, droit, "parleG", tete=(1, 2, 5)),
         parle2=_("etudiante", base, droit, "ouvreG", tete=(-3, 6, -5)),
         salut=_("etudiante", base, droit, "salutG", tete=(-3, 0, 8)),
@@ -111,10 +111,11 @@ def _enfant():
 def _createur():
     from createur import ACCUEIL
     droit = {k: v for k, v in ACCUEIL.items() if k.endswith("D")}
+    pince = dict(brasD=(0.9, 21.4, 11.7), avantD=(-57.7, -5.4, 0.0), mainD=(-26.7, -5.0, 8.6))      # pose.atteindre : la poinçonneuse prête à servir, devant la hanche, tête vers le visiteur
     base = dict(bassin=(0, -4, -3), torse=(-2, 5, 4), tete=(-1, -3, 4), hanche=(-0.018, -0.006, 0.0), appuiG=(0.026, 0.060, 0, 14, 0), appuiD=(0.004, -0.018, 0, -8, 0))
     return dict(
         debout=dict(base, **ACCUEIL),
-        observe=_("createur", base, "penduD", "pensifG", tete=(-5, 4, -6)),
+        observe=_("createur", base, pince, "pensifG", tete=(-5, 4, -6)),
         marche=_("createur", "penduG", "penduD", torse=(2, 0, 0), tete=(-2, 0, 0)),
         parle=_("createur", base, droit, "parleG", tete=(-3, 0, 4)),
         parle2=_("createur", base, droit, "ouvreG", tete=(-6, 5, -5)),
@@ -130,7 +131,7 @@ ALLURES = dict(
     critique=dict(foulee=0.36, leve=0.10, rebond=0.012, roulis=2.0, lacet=6, buste=8, balance=(3, 17), tete=1.5, vitesse=0.92),
     touriste=dict(foulee=0.44, leve=0.17, rebond=0.040, roulis=4.5, lacet=8, buste=12, balance=(27, 27), tete=3, vitesse=1.05),
     retraite=dict(foulee=0.24, leve=0.08, rebond=0.010, roulis=4.0, lacet=5, buste=6, balance=(0, 0), tete=3.5, vitesse=0.66),
-    etudiante=dict(foulee=0.36, leve=0.12, rebond=0.022, roulis=4.5, lacet=8, buste=10, balance=(22, 4), tete=2.5, vitesse=1.0),
+    etudiante=dict(foulee=0.36, leve=0.12, rebond=0.022, roulis=4.5, lacet=8, buste=10, balance=(3, 4), tete=2.5, vitesse=1.0),
     parent=dict(foulee=0.32, leve=0.09, rebond=0.014, roulis=3.0, lacet=5, buste=6, balance=(18, 2), tete=3, vitesse=0.88),
     enfant=dict(foulee=0.52, leve=0.26, rebond=0.070, roulis=6.0, lacet=11, buste=15, balance=(40, 40), tete=5, vitesse=1.15),
     createur=dict(foulee=0.37, leve=0.12, rebond=0.020, roulis=3.0, lacet=7, buste=9, balance=(21, 12), tete=2, vitesse=1.0),

@@ -2,7 +2,7 @@
 import numpy as np
 
 import formes as f
-from formes import coller, coque, doux, ell, inter, libre, moins, tube, union
+from formes import coller, coque, doux, ell, inter, libre, moins, tube, union, unite
 
 
 def lisiere(centre, points):
@@ -33,6 +33,25 @@ def meche(pts, larg, epais=None, sillons=(7, 0.0035), torsion=0.0, haut=(0, 0, 1
     larg = list(larg)
     ep = [w * 0.62 for w in larg] if epais is None else ([w * epais for w in larg] if np.ndim(epais) == 0 else list(epais))
     return tube(pts, list(zip(larg, ep)), n=n or max(9, len(pts) * 4), haut=haut, sillons=sillons, torsion=torsion)
+
+
+def touffe(pts, larg, nb=5, graine=0, ouvre=0.55, epais=0.62, face=(0, -1, 0.3), sillons=(4, 0.0022)):
+    """
+    Épi : plusieurs mèches nées de la même racine, de longueurs, de calibres et de courbures inégaux, autour d'une âme qui les lie.
+    `pts` : l'axe ; `larg` : sa largeur à la base ; `ouvre` : de combien les pointes s'écartent ; `face` : le côté qu'on regarde.
+    """
+    h = np.random.default_rng(100 + graine)
+    p = f.courbe(np.asarray(pts, float), 6)
+    axe = unite(p[-1] - p[0])
+    cote = unite(np.cross(axe, face))
+    s = np.linspace(0, 1, 6)[:, None]
+    M = [meche(p[0] + (p - p[0]) * 0.80, [larg * k for k in (0.86, 0.82, 0.66, 0.44, 0.22, 0.03)], epais=epais, haut=face, sillons=sillons)]
+    for i, t in enumerate(np.linspace(-1, 1, nb)):
+        t, L = t + h.uniform(-0.12, 0.12), (1.04 - 0.26 * abs(t)) * h.uniform(0.84, 1.10)
+        w = larg * h.uniform(0.36, 0.52) * (1 - 0.18 * abs(t))
+        q = p[0] + (p - p[0]) * L + cote * larg * t * (0.42 + ouvre * s ** 1.6) + np.asarray(face, float) * larg * h.uniform(-0.10, 0.22) * s + axe * larg * 0.25 * h.uniform(-1, 1) * np.sin(np.pi * s)
+        M.append(meche(q, [w * k for k in (0.80, 1.0, 0.98, 0.76, 0.46, 0.06)], epais=epais, haut=face, sillons=sillons))
+    return M
 
 
 def meche_sur(volume, pts, larg, h=0.0, epais=0.5, sillons=(7, 0.003), torsion=0.0, libres=0):
@@ -137,18 +156,45 @@ def degrade(z_lisiere, haut, couleur, force=0.92):
 
 
 def sel(couleur, taille, part=0.5, force=0.9):
-    """Poivre et sel : une partie des boucles vire à `couleur`."""
+    """Poivre et sel : une partie des boucles vire à `couleur`. `part` : un nombre, ou une fonction des points quand les tempes blanchissent plus vite que le sommet."""
     from atelier import melanger
 
     def fn(v, n, c):
         d, h = _boucles(v, taille)
+        if callable(part):                                                                 # chaque boucle prend plus ou moins de gris, sans tout ou rien
+            return melanger(c, couleur, doux(0.80, 0.25, d) * np.clip(part(v) * (0.45 + 1.1 * h), 0, 1) * force)
         return melanger(c, couleur, doux(0.62, 0.22, d) * (0.25 + 0.75 * (h < part)) * force)
 
     return fn
 
 
-def demi_lunes(y, z, ecart=0.062, larg=0.046, haut=0.036, r=0.0026, oreilles=(0.170, 0.030, 1.560), pente=0.0):
-    """Lunettes demi-lunes à fine monture d'acier, posées bas sur le nez."""
+def verres(lentilles, teinte="#DDE6E8"):
+    """
+    Verres de lunettes, une pièce pour les deux. Une lentille = (centre, demi-axe en largeur, demi-axe en hauteur, carrure, demi-lune) :
+    carrure 2 pour un verre rond, davantage pour un verre rectangulaire ; une demi-lune n'a que sa moitié du bas.
+    """
+    from atelier import Piece
+    L = [tuple(np.asarray(x, float) for x in l[:3]) + (float(l[3]), bool(l[4])) for l in lentilles]
+    V, T, dec = [], [], 0
+    for c, a, b, carre, lune in L:
+        t = np.linspace(np.pi, 2 * np.pi, 25) if lune else np.linspace(0, 2 * np.pi, 33)[:-1]
+        devant = np.cross(a, b) / np.linalg.norm(np.cross(a, b))
+        devant = devant * (1 if devant[1] < 0 else -1)
+        x, z = (np.sign(q) * np.abs(q) ** (2 / carre) for q in (np.cos(t), np.sin(t)))
+        n = len(t)
+        for k in (1.0, 0.62):
+            V.append(c + np.outer(x * k, a) + np.outer(z * k - (0.30 * (1 - k) if lune else 0), b) + devant * 0.0022 * (1 - k * k))
+        V.append((c - b * (0.30 if lune else 0) + devant * 0.0022)[None])
+        for i in range(n - 1 if lune else n):
+            j = (i + 1) % n
+            T += [(dec + i, dec + j, dec + n + j), (dec + i, dec + n + j, dec + n + i), (dec + n + i, dec + n + j, dec + 2 * n)]
+        dec += 2 * n + 1
+    V, T = np.concatenate(V), np.array(T)
+    return Piece("verres", V, T, np.tile(f.lineaire(teinte), (len(V), 1)), "verre", os="tete", tete=True, lentilles=L)
+
+
+def demi_lunes(y, z, ecart=0.062, larg=0.046, haut=0.036, r=0.0034, tiges=()):
+    """Lunettes demi-lunes à fine monture d'acier, posées bas sur le nez. `tiges` : les deux lignes de points rendues par `branches`."""
     G = []
     for s in (1, -1):
         c = np.array([s * ecart, y, z])
@@ -156,9 +202,8 @@ def demi_lunes(y, z, ecart=0.062, larg=0.046, haut=0.036, r=0.0026, oreilles=(0.
         arc = [c + [np.cos(t) * larg, 0.010 * abs(np.cos(t)) ** 2, -np.sin(t) * haut] for t in a]
         G.append(tube(arc, r))
         G.append(tube([arc[0], c + [larg * 0.5, 0.002, 0.004], c + [0, 0, 0.0055], c + [-larg * 0.5, 0.002, 0.004], arc[-1]], r))
-        e = c + [s * larg, 0.010, 0.0]
-        G.append(tube([e, [s * (abs(e[0]) + 0.020), y + 0.040, z + 0.004], [s * (oreilles[0] * 0.98), (y + oreilles[1]) / 2, (z + oreilles[2]) / 2 + 0.004], [s * oreilles[0], oreilles[1], oreilles[2]]], r * 0.95))
-        G.append(ell(e, (0.0044, 0.0044, 0.0044)))
+        G.append(ell(c + [s * larg, 0.010, 0.0], (0.0046, 0.0046, 0.0046)))
+    G += [tube(p, r * 0.95) for p in tiges]
     G.append(tube([(-(ecart - larg), y + 0.010, z), (-0.008, y - 0.006, z + 0.011), (0.008, y - 0.006, z + 0.011), (ecart - larg, y + 0.010, z)], r))
     return union(*G, k=0.001)
 
@@ -184,6 +229,26 @@ def monture(centres, demi, epais, R, rond=0.016, prof=0.006, pont_z=0.012, branc
     for pts in branches or []:
         formes.append(tube(pts, [(h_br, r_br)] * len(pts), haut=(1, 0, 0)))
     return union(*formes, k=0.004)
+
+
+def branches(peau, charniere, oreille, r=0.0040, h=0.0078):
+    """
+    Branches d'une monture : de la charnière (x, y, z) elles rejoignent la tempe, la longent, passent par-dessus le pavillon et se
+    recourbent derrière l'oreille. `peau` : la tête sans ses oreilles ; `oreille` : celle du gabarit. Renvoie les deux lignes de points.
+    """
+    (ox, oy, oz), t = oreille[:2]
+    x0, y0, z0 = charniere
+    crete = oz + 0.99 * t + h * 0.5
+    L = []
+    for s in (1, -1):
+        y = np.linspace(y0 + 0.055, oy - 0.010, 3)
+        z = z0 + (crete - z0) * doux(y0, oy - 0.02, y)
+        long = np.stack([np.full(3, s * 0.150), y, z], 1)
+        derriere = np.array([[s * 0.150, oy + 0.012, crete], [s * 0.145, oy + 0.034, crete - 0.014], [s * 0.140, oy + 0.044, crete - 0.046]])
+        p = coller(peau, np.concatenate([long, derriere]), r + 0.0012)
+        p[:3, 2], p[:3, 1] = z, y                                                         # la hauteur reste celle qu'on a voulue
+        L.append([np.array([s * x0, y0, z0]), np.array([s * (x0 + 0.002), y0 + 0.014, z0])] + list(p))
+    return L
 
 
 def ecaille(v, n, c):

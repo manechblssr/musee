@@ -19,6 +19,7 @@ import time
 import bpy
 import numpy as np
 from bpy_extras import anim_utils
+from mathutils import Matrix
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial.transform import Rotation
 
@@ -26,6 +27,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 
 import atelier
+from coiffure import verres
 from corps import OS, PARENT
 from formes import lineaire
 from pose import B2S, matrices
@@ -58,8 +60,6 @@ def texture(nom, couleur):
 def matiere(nom, sang):
     """Couleur cuite × teinte de peau de la personne (couleur de l'objet), relief sur deux canaux, rugosité dans le bleu."""
     m = bpy.data.materials.new(nom)
-    if not m.node_tree:                                                       # Blender 5 : toujours présent
-        m.use_nodes = True
     t = m.node_tree
     N, L = t.nodes, t.links
     p = next(n for n in N if n.type == "BSDF_PRINCIPLED")
@@ -112,6 +112,9 @@ def matiere(nom, sang):
     L.new(nm.outputs[0], p.inputs["Normal"])
     L.new(metal.outputs["Fac"], p.inputs["Metallic"])
     p.location, next(n for n in N if n.type == "OUTPUT_MATERIAL").location = (900, 200), (1250, 200)
+    vernis = noeud("ShaderNodeAttribute", 500, 380, attribute_name="vernis")                    # humidité de l'œil, cuir verni : une couche mince et lisse
+    L.new(vernis.outputs["Fac"], p.inputs["Coat Weight"])
+    p.inputs["Coat Roughness"].default_value = 0.04
     d = calcul("MULTIPLY", peau.outputs["Fac"], 0.16, 500, 100)
     L.new(d, p.inputs["Subsurface Weight"])
     p.inputs["Subsurface Radius"].default_value = tuple(float(a) for a in np.maximum(lineaire(sang), 0.02) / lineaire(sang).max())
@@ -136,6 +139,9 @@ def maillage(nom, s, mat):
     for k, nom_a in ((0, "peau"), (1, "metal")):
         a = me.attributes.new(nom_a, "FLOAT", "POINT")
         a.data.foreach_set("value", s["fait"][premier, k].astype(np.float32))
+    metal, rug, reflet = s["fait"][premier, 1:4].T
+    a = me.attributes.new("vernis", "FLOAT", "POINT")
+    a.data.foreach_set("value", np.where(reflet > 0, atelier.VERNIS["oeil"][0], np.where((metal < 0.5) & (rug < 0.24), atelier.VERNIS["vernis"][0], 0)).astype(np.float32))
     me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
     me.normals_split_custom_set(s["n"][coin].tolist())
     me.materials.append(mat)
@@ -198,6 +204,33 @@ def habiller(nom, me, os_, poids, sque, teint, coll):
 
 def reperes(sque):
     return np.stack([np.array(sque.data.bones[o].matrix_local) for o in OS])
+
+
+def brider(sque, j, cils):
+    """
+    Bornes des os du visage, dans le repère de l'os : le regard s'arrête où l'arrête le site, une paupière ne descend pas plus bas que sa
+    fermeture (`cils`), la mâchoire ne s'ouvre que dans un sens. Les angles s'écrivent comme dans le jeu : bas-haut, côté, bascule.
+    """
+    jeu = dict(machoire=((-3, 16), (-2, 2), (-2, 2)))
+    for c, k in zip("GD", cils):
+        jeu["oeil" + c] = ((-16, 20), (-28, 28), (-1, 1))
+        jeu["paupiere" + c] = ((-6, k), (0, 0), (0, 0))
+        jeu["sourcil" + c] = ((-34, 12), (-2, 2), (-14, 14))
+    J = {k: np.array(v, float) for k, v in j.items()}
+    repos = reperes(sque)
+    for o, bornes in jeu.items():
+        A = []
+        for x in np.array(np.meshgrid(*[(a, 0, b) for a, b in bornes])).reshape(3, -1).T:
+            M = matrices(J, {o: tuple(x)})
+            S = np.stack([S2B @ np.vstack([np.asarray(M.get(q, M.get(PARENT[q], M["tete"])))[:3], [0, 0, 0, 1]]) @ B2S4 for q in OS])
+            A.append(Matrix(en_base(S, repos)[OS.index(o), :3, :3]).to_euler("XYZ"))
+        A = np.array(A)
+        b = sque.pose.bones[o].constraints.new("LIMIT_ROTATION")
+        b.name, b.owner_space, b.euler_order = "Bornes du jeu", "LOCAL", "XYZ"
+        for i, a in enumerate("xyz"):
+            setattr(b, "use_limit_" + a, True)
+            setattr(b, "min_" + a, float(A[:, i].min()) - 1e-4)
+            setattr(b, "max_" + a, float(A[:, i].max()) + 1e-4)
 
 
 def en_base(S, repos):
@@ -272,6 +305,17 @@ def animation(nom, clip, repos):
     return act
 
 
+def lunettes(lentilles):
+    """Les verres que le site dessine d'après les mêmes mesures : presque rien, un reflet qui grandit de biais."""
+    p = verres(lentilles)
+    me = bpy.data.meshes.new("verres")
+    me.from_pydata(p.v.tolist(), [], p.t.tolist())
+    me.polygons.foreach_set("use_smooth", np.ones(len(p.t), bool))
+    me.materials.append(atelier.matiere("verre"))
+    me.update()
+    return me
+
+
 def scene(nom, fois=1):
     """Monte la silhouette et ses personnes ; renvoie [(squelette, corps, tête, articulations, personne, cils)]."""
     atelier.vider()
@@ -293,6 +337,11 @@ def scene(nom, fois=1):
         c = habiller(p[1] + ".corps", corps[0], corps[1], corps[2], s, teint, coll)
         me = maillage(p[0] + "_tete", t["sommets"], matiere(p[0], p[5]))
         h = habiller(p[1] + ".tete", *me, s, teint, coll)
+        if t.get("verres"):
+            g = lunettes(t["verres"])
+            n = len(g.vertices)
+            habiller(p[1] + ".verres", g, np.full((n, 1), OS.index("tete")), np.ones((n, 1)), s, teint, coll)
+        brider(s, t["articulations"], t["cils"])
         r.append((s, c, h, t["articulations"], p, t["cils"]))
     return r
 
@@ -323,6 +372,12 @@ def enregistrer(nom):
     sc.collection.objects.link(cam)
     cam.location, cam.rotation_euler, cam.data.lens = (0, -7.2, 1.15), (np.radians(88.6), 0, 0), 70
     sc.camera = cam
+    for s, _, _, j, p, _ in r:                                                # un gros plan par visage : Ctrl + pavé 0 sur la caméra voulue
+        yeux = (np.array(j["oeilG"]) + np.array(j["oeilD"])) / 2
+        v = bpy.data.objects.new("Visage " + p[1], bpy.data.cameras.new("Visage " + p[1]))
+        sc.collection.objects.link(v)
+        v.location, v.rotation_euler, v.data.lens = (s.location.x + 0.42, -1.75, yeux[2] + 0.02), (np.radians(90), 0, np.radians(13.5)), 85
+        v.data.clip_start = 0.05
     sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
     os.makedirs(SCENES, exist_ok=True)
     f = os.path.join(SCENES, nom + ".blend")
@@ -402,8 +457,9 @@ def planche(nom, ech=96):
     haut, cadre = ranger(r)
     places = [AXE + s.location.x * H / cadre for s, *_ in r]
     atelier.photographier(tmp + "_trio", [(0, 3, (0, 0, cadre * (SOL / H - 0.5)), cadre)], (L, H), ech, bords=(1, 1), decale=(AXE - L / 2) / H)
-    for _, c, h, *_ in r[1:]:
-        c.hide_render = h.hide_render = True
+    for s, *_ in r[1:]:
+        for o in s.children:
+            o.hide_render = True
     s, _, _, j, _, cils = r[0]
     s.location.x, s.rotation_euler.z = 0, 0
     poser(s, posture(nom, e, j, tenues[0], 0, cils))

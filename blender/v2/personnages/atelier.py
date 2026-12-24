@@ -15,9 +15,9 @@ from scipy.sparse.csgraph import connected_components
 
 import formes as f
 
-# rugosité, spéculaire, diffusion sous la surface
+# rugosité moyenne, spéculaire, diffusion sous la surface
 FINITIONS = {
-    "peau": (0.50, 0.5, 0.0012),
+    "peau": (0.58, 0.5, 0.0012),
     "tissu": (0.86, 0.25, 0.0),
     "laine": (0.92, 0.2, 0.0),
     "cheveux": (0.55, 0.4, 0.0),
@@ -26,9 +26,11 @@ FINITIONS = {
     "plastique": (0.34, 0.5, 0.0),
     "metal": (0.28, 1.0, 0.0),
     "papier": (0.9, 0.25, 0.0),
-    "oeil": (0.10, 0.7, 0.0),
+    "oeil": (0.06, 0.7, 0.0),
     "verre": (0.05, 0.6, 0.0),
 }
+# de combien la rugosité varie au fil de la matière, et sur quelle distance (mètres)
+GRAIN = {"peau": (0.020, 0.012), "tissu": (0.045, 0.020), "laine": (0.040, 0.014), "cheveux": (0.070, 0.007), "cuir": (0.060, 0.024), "plastique": (0.030, 0.030), "papier": (0.030, 0.020)}
 
 
 @dataclass
@@ -50,6 +52,8 @@ class Piece:
     oeil: dict | None = None
     peindre: object = None              # peinture recalculée au pixel lors de la cuisson
     base: np.ndarray | None = None
+    rugueux: object = None              # (v, n) -> rugosité par endroits ; sans elle, celle de la finition
+    lentilles: list | None = None       # verres de lunettes : (centre, demi-axe en largeur, demi-axe en hauteur, carrure, demi-lune)
     garder: object = None               # (v) -> 0 à 1 : traits fins à épargner pendant l'allègement
     quads: list = field(default_factory=list)
 
@@ -74,7 +78,20 @@ def sculpter(nom, forme, pas, couleur, finition="tissu", bornes=None, peindre=No
     c = np.tile(base, (len(v), 1))
     if peindre:
         c = peindre(v, f.normales(v, t), c)
+    k.setdefault("rugueux", getattr(peindre, "rugueux", None))
     return Piece(nom, v, t, c, finition, peindre=peindre, base=base, **k)
+
+
+def rugosite(p, v, n, ombre=None):
+    """Rugosité de la pièce en des points de sa surface : par zones, avec un grain propre à la matière ; les creux (`ombre` proche de 0) sont plus mats."""
+    r = np.array(p.rugueux(v, n), float) if p.rugueux else np.full(len(v), FINITIONS[p.finition][0])
+    if p.finition in GRAIN:
+        force, pas = GRAIN[p.finition]
+        x, y, z = np.asarray(v, float).T / pas
+        r = r + force * (np.sin(x + 1.9 * np.sin(y * 0.83 + 0.4)) + np.sin(z * 1.13 + 1.7 * np.sin(x * 0.71 + y * 0.37)) + np.sin(y * 1.31 + z * 0.59)) / 3
+        if ombre is not None:
+            r = r + 0.20 * (1 - ombre)
+    return np.clip(r, 0.04, 0.98)
 
 
 def melanger(c, teinte, m):
@@ -91,18 +108,23 @@ def vider():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+# couche de vernis (part, rugosité) : l'humidité de l'œil, le cirage
+VERNIS = {"oeil": (0.35, 0.03), "vernis": (0.50, 0.05), "cuir": (0.12, 0.25)}
+
+
 def matiere(finition):
     nom = "P_" + finition
     m = bpy.data.materials.get(nom)
     if m:
         return m
     m = bpy.data.materials.new(nom)
-    if not m.node_tree:
-        m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
     b = next(n for n in N if n.type == "BSDF_PRINCIPLED")
     r, s, sss = FINITIONS[finition]
     b.inputs["Roughness"].default_value = r
+    g = N.new("ShaderNodeAttribute")
+    g.attribute_name = "Rug"
+    L.new(g.outputs["Fac"], b.inputs["Roughness"])
     b.inputs["Specular IOR Level"].default_value = s
     a = N.new("ShaderNodeAttribute")
     a.attribute_name = "Col"
@@ -113,15 +135,24 @@ def matiere(finition):
         b.inputs["Subsurface Scale"].default_value = sss
     if finition == "metal":
         b.inputs["Metallic"].default_value = 1.0
-    if finition == "verre":
-        b.inputs["Alpha"].default_value = 0.14
+    if finition == "verre":                                                # on voit au travers ; seul le reflet, plus fort de biais, trahit le verre
+        clair, miroir, mele, biais = (N.new("ShaderNode" + x) for x in ("BsdfTransparent", "BsdfAnisotropic", "MixShader", "Fresnel"))
+        clair.inputs["Color"].default_value = (0.985, 0.99, 0.99, 1)
+        miroir.inputs["Roughness"].default_value = 0.03
+        biais.inputs["IOR"].default_value = 1.35
+        L.new(biais.outputs[0], mele.inputs[0])
+        L.new(clair.outputs[0], mele.inputs[1])
+        L.new(miroir.outputs[0], mele.inputs[2])
+        L.new(mele.outputs[0], next(n for n in N if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    if finition in VERNIS:
+        b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = VERNIS[finition]
     if finition in ("tissu", "laine"):
         b.inputs["Sheen Weight"].default_value = 0.25
         b.inputs["Sheen Roughness"].default_value = 0.5
     return m
 
 
-def maille(nom, v, t, couleur=None, finition="tissu", angle=180.0, quads=()):
+def maille(nom, v, t, couleur=None, finition="tissu", angle=180.0, quads=(), rug=None):
     me = bpy.data.meshes.new(nom)
     nv, nt, nq = len(v), len(t), len(quads)
     me.vertices.add(nv)
@@ -135,6 +166,8 @@ def maille(nom, v, t, couleur=None, finition="tissu", angle=180.0, quads=()):
     if couleur is not None:
         a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         a.data.foreach_set("color", np.concatenate([couleur, np.ones((nv, 1))], 1).astype(np.float32).ravel())
+        a = me.attributes.new("Rug", "FLOAT", "POINT")
+        a.data.foreach_set("value", np.broadcast_to(np.asarray(FINITIONS[finition][0] if rug is None else rug, np.float32), nv).copy())
     me.materials.append(matiere(finition))
     me.update()
     me.validate()
@@ -148,7 +181,7 @@ def maille(nom, v, t, couleur=None, finition="tissu", angle=180.0, quads=()):
 def montrer(pieces, decalage=(0, 0, 0)):
     obs = []
     for p in pieces:
-        o = maille(p.nom, p.v, p.t, p.couleur, p.finition, p.angle, p.quads)
+        o = maille(p.nom, p.v, p.t, p.couleur, p.finition, p.angle, p.quads, rugosite(p, p.v, f.normales(p.v, p.t)))
         o.location = decalage
         obs.append(o)
     return obs
@@ -164,8 +197,6 @@ def studio(fond="#EAECEF"):
     sc.view_settings.look = "None"
     w = bpy.data.worlds.new("Studio")
     sc.world = w
-    if not w.node_tree:
-        w.use_nodes = True
     n = w.node_tree.nodes
     bg = next(x for x in n if x.type == "BACKGROUND")
     bg.inputs[0].default_value = (*f.lineaire(fond), 1)

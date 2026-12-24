@@ -13,7 +13,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 import formes as f
-from atelier import FINITIONS, maille
+from atelier import maille, rugosite
 from corps import OS
 from pose import B2S, matrices, poids
 
@@ -850,7 +850,7 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         else:
             coul[m] = base
         nd[m] = n
-        rug[m] = FINITIONS[p.finition][0]
+        rug[m] = rugosite(p, x, n, ao[m])
     # occlusion, teintée selon la matière
     ao = np.maximum(ao, np.array([FOND.get(p.finition, 0.10) for p in pieces])[piece[q]])
     ex = np.array([CREUX.get(p.finition, (0.9, 0.9, 0.9)) for p in pieces])[piece[q]]
@@ -899,7 +899,7 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         R = carte()
     # sommets uniques (position, normale, uv, pièce)
     oss, wts, fait = [], [], []
-    for (v, _, _, _), p in zip(lots, pieces):
+    for (v, t, _, _), p in zip(lots, pieces):
         class Q:
             pass
         Q.v, Q.os = v, p.os
@@ -914,7 +914,9 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         W4[W4 < 1e-3] = 0
         oss.append(O4)
         wts.append(W4 / W4.sum(1, keepdims=True))
-        fait.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0, FINITIONS[p.finition][0], p.oeil["reflet"] if p.oeil else 0.0], (len(v), 1)))
+        F_ = np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0, 0.0, p.oeil["reflet"] if p.oeil else 0.0], (len(v), 1))
+        F_[:, 2] = rugosite(p, v, f.normales(v, t))
+        fait.append(F_)
     return dict(V=V, T=T, Nc=Nc, uv=uv, os=np.concatenate(oss), poids=np.concatenate(wts), fait=np.concatenate(fait), piece=piece, couleur=srgb(C), nr=R, ok=okc,
                 noms=[p.nom for p in pieces], ilots=nb, texels=(P, Nl, srgb(np.clip(clair, 0, 1)), piece[q], rug), lots=lots, denses=denses)
 
@@ -984,7 +986,7 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
         V.append(v)
         N.append(n)
         K.append(c)
-        R.append(np.full(len(v), FINITIONS[p.finition][0]))
+        R.append(rugosite(p, v, n))
         O.append(o4)
         W.append(w4 / w4.sum(1, keepdims=True))
         F_.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0], (len(v), 1)))

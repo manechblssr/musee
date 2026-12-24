@@ -357,6 +357,7 @@ def tube(pts, r, n=None, haut=(0, 0, 1), torsion=0.0, sillons=None, bout=None, m
     Boudin le long d'une courbe. `r` : un rayon par point, ou des couples (largeur, épaisseur) pour une section aplatie, la
     largeur étant perpendiculaire à `haut`. `sillons` = (nombre, profondeur) : cannelures dans le sens de la longueur.
     `motif(s, a)` : creux en mètres selon la longueur parcourue et l'angle autour de l'axe (tresses, torsades).
+    `bout` : longueur des bouts arrondis, ou un couple (début, fin) ; sans lui, celle du plus petit rayon.
     `tours` : affinages du point de l'axe le plus proche. Un volume plus large que long en demande davantage, sinon il se fend.
     """
     n = n or max(3, (len(pts) - 1) * 4 + 1)
@@ -377,7 +378,7 @@ def tube(pts, r, n=None, haut=(0, 0, 1), torsion=0.0, sillons=None, bout=None, m
             return (np.sqrt(np.einsum("ij,ij->i", o, o)) - q[:, 12]).astype(F)
         u, v, w = (np.einsum("ij,ij->i", o, q[:, j:j + 3]) for j in (3, 6, 9))
         ru, rv = q[:, 12], q[:, 13]
-        rw = np.minimum(ru, rv) if bout is None else F(bout)
+        rw = np.minimum(ru, rv) if bout is None else np.where(w < 0, F(bout[0]), F(bout[1])) if isinstance(bout, tuple) else F(bout)
         x, y, z = u / ru, v / rv, w / rw
         k0 = np.sqrt(x * x + y * y + z * z)
         k1 = np.sqrt((x / ru) ** 2 + (y / rv) ** 2 + (z / rw) ** 2) + 1e-9

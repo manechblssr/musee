@@ -3,15 +3,16 @@ Qui est qui : silhouettes, personnes, teints. L'ordre des personnes est celui qu
 en ajouter à la fin, jamais en déplacer.
 """
 
-# `echelle` amène chaque silhouette à la taille voulue par la direction artistique
+# `echelle` amène chaque silhouette à la taille voulue par la direction artistique ; `relief` : carte de relief du corps, en pixels, là où
+# la matière le demande (velours côtelé, toile, laine)
 SILHOUETTES = {
     "critique": dict(module="critique", echelle=0.95),
     "touriste": dict(module="touriste", echelle=1.03),
-    "retraite": dict(module="retraite", echelle=1.0),
+    "retraite": dict(module="retraite", echelle=1.0, relief=1024),
     "etudiante": dict(module="etudiante", echelle=1.02),
-    "parent": dict(module="parent", echelle=0.995),
+    "parent": dict(module="parent", echelle=0.995, relief=1024),
     "enfant": dict(module="enfant", echelle=1.0),
-    "createur": dict(module="createur", echelle=0.995),
+    "createur": dict(module="createur", echelle=0.995, relief=1024),
 }
 
 # identifiant, prénom, silhouette, fonction de la tête, teint, sang sous la peau

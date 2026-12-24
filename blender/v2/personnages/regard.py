@@ -13,7 +13,9 @@ g["regard"], et `D` y porte ce qui change pour l'œil droit :
     fond              creux de l'orbite entre l'arcade et la paupière
     larme             taille de la caroncule
     taille            grosseur du globe
-    trait             (couleur, épaisseur, longueur au-delà du coin) : bord de paupière souligné
+    trait             (couleur, épaisseur) : ligne des cils au bord de la paupière du haut ; sans couleur, un brun tiré de la peau
+    epais, mince      épaisseur de la paupière mobile devant la cornée, puis vers les coins
+    ourlet            épaisseur de peau laissée au bord du pli, par-dessus la paupière : fermée, celle-ci affleure au lieu de sortir d'une fente
 """
 import numpy as np
 
@@ -25,7 +27,7 @@ DEFAUT = dict(
     nez=(-0.80, -0.08), tempe=(0.86, 0.02),
     haut=[(-0.42, 0.34), (0.0, 0.46), (0.50, 0.34)],
     bas=[(-0.40, -0.36), (0.12, -0.46), (0.58, -0.32)],
-    pli=(0.03, 0.12, 0.08), chair=(0.215, 0.115), fond=0.20, larme=1.0, taille=1.0, epais=0.085, raccord=0.42, bord=0.42, trait=None,
+    pli=(0.03, 0.12, 0.08), chair=(0.215, 0.115), fond=0.20, larme=1.0, taille=1.0, epais=0.082, mince=0.034, ourlet=0.080, raccord=0.42, bord=0.42, trait=(None, 0.050),
 )
 JEU = 0.020                                                                # entre la paupière mobile et la peau qui la couvre
 _X = np.linspace(-0.985, 0.985, 395)
@@ -82,17 +84,22 @@ class Ouverture:
         # vers les pôles x = ±1 les angles se resserrent : passé un coin, c'est la distance au coin qui compte
         hors = np.maximum(x - self.tempe[0], self.nez[0] - x) * rho * self.r * 1.3
         # l'ouverture se referme loin du globe, sinon elle entaille l'arête du nez
-        loin = np.maximum(rho - 1.30, 0) * self.r * 0.45
+        loin = np.maximum(rho - 1.30, 0) * self.r * 0.45 + np.maximum(rho - 1.24, 0) * self.r * 1.15 * doux(-0.40, -0.75, x)
         return (a - i(self.ah)) * l * i(self.lh), np.maximum((a - i(self.ap)) * l * i(self.lp), hors) + loin, np.maximum((i(self.ab) - a) * l * i(self.lb), hors) + loin, rho, x, a
 
     def portee(self, x):
         """1 entre les coins ; la paupière mobile et son logement s'amincissent au-delà."""
         return doux(self.nez[0] - 0.13, self.nez[0] - 0.01, x) * doux(self.tempe[0] + 0.11, self.tempe[0] + 0.01, x)
 
+    def coque(self, x):
+        """Épaisseur de la paupière mobile : pleine là où la cornée peut passer dessous, amincie vers les coins."""
+        k = self.k
+        return (k["mince"] + (k["epais"] - k["mince"]) * doux(0.84, 0.44, np.abs(x))) * self.portee(x)
+
     def fermeture(self):
         """Degrés dont la paupière doit descendre pour rejoindre celle du bas."""
         m = (_X > self.nez[0]) & (_X < self.tempe[0])
-        return float(np.degrees((self.ah - self.ab)[m].max())) + 4.0
+        return float(np.degrees((self.ah - self.ab)[m].max())) + 2.0
 
     def face(self, x, z):
         """Point du contour (en rayons, vu de face) → (x, z) du visage, pour y poser un pli."""
@@ -121,11 +128,15 @@ def envelopper(corps, g):
         def masse(P, o=o, eh=eh, eb=eb):
             rho, x, a = o.lire(P)
             i = lambda t: np.interp(x, _X, t)
-            haut = eh * (1 - 0.20 * doux(0.15, 1.1, a - i(o.mp)))
+            da = a - i(o.mp)
+            haut = eh * (1 - 0.20 * doux(0.15, 1.1, da))
+            haut = haut + np.minimum(o.coque(x) + JEU + o.k["ourlet"] - haut, 0) * np.exp(-(np.maximum(da, 0) / 0.22) ** 2) * doux(o.tempe[0] + 0.03, o.tempe[0] - 0.13, x) * doux(o.nez[0] - 0.03, o.nez[0] + 0.13, x)
             bas = np.maximum(eb * (1 - 0.75 * doux(0.10, 0.95, i(o.mb) - a)), 0.075)
-            m = doux(-0.12, 0.12, a - (i(o.mp) + i(o.mb)) / 2)
+            # près des coins les angles se resserrent : le passage du haut au bas s'étale d'autant, sans quoi il casse l'arête du nez
+            large = 0.12 / np.maximum(np.sqrt(1 - x * x), 0.24)
+            m = doux(-1.0, 1.0, (a - (i(o.mp) + i(o.mb)) / 2) / large)
             # passé les coins, la chair du haut et celle du bas se fondent : une marche filerait en arête vers la tempe
-            w = doux(max(o.nez[0] - 0.22, -0.985), o.nez[0] + 0.05, x) * doux(min(o.tempe[0] + 0.16, 0.985), o.tempe[0] - 0.05, x)
+            w = doux(max(o.nez[0] - 0.14, -0.95), o.nez[0] + 0.10, x) * doux(min(o.tempe[0] + 0.16, 0.985), o.tempe[0] - 0.05, x)
             return (rho - 1 - (bas * (1 - m) + haut * m) * w - (eh + eb) / 2 * (1 - w)) * o.r
 
         corps = f.union(corps, libre(masse, c, r * 1.25), k=k["raccord"] * r)
@@ -141,13 +152,13 @@ def percer(corps, g):
             _, p, b, rho, _, a = o.ecarts(P)
             return np.where(np.abs(a) < 2.2, np.maximum(p, b), 0.3 * o.r * rho)
 
-        def logement(P, o=o, e=k["epais"]):
+        def logement(P, o=o):
             rho, x, a = o.lire(P)
             i = lambda t: np.interp(x, _X, t)
             m = doux(-0.10, 0.10, a - (i(o.mp) + i(o.mb)) / 2)
-            return (rho - 1.010 - (e + JEU - 0.004) * m * o.portee(x)) * o.r
+            return (rho - 1.010 - o.coque(x) * m - (JEU - 0.004) * m * o.portee(x)) * o.r
 
-        corps = moins(corps, libre(trou, c, r * 1.9), k=0.075 * r)
+        corps = moins(corps, libre(trou, c, r * 1.9), k=0.095 * r)
         corps = moins(corps, libre(logement, c, r * 1.2), k=0.030 * r)
         if k["larme"]:
             x, z = o.nez + [0.085, -0.012]
@@ -185,7 +196,7 @@ def autour(g, s, bord, distance, x0, x1, larg, prof, courbure=0.0, fin=(0.25, 0.
 def _paupiere(o, nx, na):
     """Coque qui part de l'intérieur, arrondit le bord et remonte sous le pli. Rangée par rangée, du nez à la tempe."""
     x = np.clip(np.linspace(o.nez[0] - 0.12, o.tempe[0] + 0.10, nx), -0.97, 0.97)
-    e = o.k["epais"] * o.portee(x)
+    e = o.coque(x)
     ah = np.interp(x, _X, o.ah)
     # fermée, la paupière doit encore passer sous le pli, si haut soit-il
     dans = (_X > o.nez[0]) & (_X < o.tempe[0])
@@ -216,20 +227,21 @@ def paupieres(g, peau, sang, rougir):
     P = []
     for o, nom in zip(ouvertures(g), "GD"):
         v, t = _paupiere(o, 90, 22)
-        k = o.k
+        k, base = o.k, f.lineaire(peau)
 
         def peindre(v, n, c, o=o, k=k):
             h, _, _, rho, x, _ = o.ecarts(v)
             h = h / o.r
-            c = rougir(c, 0.10 + 0.16 * np.exp(-(h / 0.10) ** 2), sang)
+            c = rougir(c, 0.03 + 0.16 * np.exp(-(h / 0.10) ** 2), sang)
             c = c * (1 - (1 - k["bord"]) * doux(0.075, 0.025, h))[:, None]                    # le bord, où s'enracinent les cils, est plus sombre
-            if k["trait"]:
-                large = k["trait"][1] * np.interp(x, [o.nez[0], 0.1, o.tempe[0]], [0.35, 0.85, 1.25])
-                c = melanger(c, k["trait"][0], doux(large, large * 0.72, h) * 0.95)
+            if k["trait"]:                                                                    # les cils : fins au nez, plus denses vers la tempe
+                teinte, large = k["trait"]
+                large = large * np.interp(x, [o.nez[0], 0.1, o.tempe[0]], [0.35, 0.85, 1.25])
+                m = doux(large * 1.25, large * 0.62, h)
+                c = melanger(c, teinte, m * 0.95) if teinte else melanger(c, base * 0.10 + 0.004, m * 0.80)
             return c
 
-        base = f.lineaire(peau)
-        p = Piece("paupiere" + nom, v, t, peindre(v, f.normales(v, t), np.tile(base, (len(v), 1))), "peau", os="paupiere" + nom, peindre=peindre, base=base, budget=180, dense=1.6, tete=True)
+        p = Piece("paupiere" + nom, v, t, peindre(v, f.normales(v, t), np.tile(base, (len(v), 1))), "peau", os="paupiere" + nom, peindre=peindre, base=base, budget=180, dense=1.6, tete=True, rugueux=lambda v, n: np.full(len(v), 0.48))
         p.bas = _paupiere(o, 13, 6)
         p.loin = _paupiere(o, 7, 3)
         P.append(p)
@@ -306,13 +318,13 @@ def teinte_oeil(o, D):
     c = melanger(c, "#C9A596", doux(0.72, 1.0, s) * 0.45)                             # rosé vers les coins
     ir = f.lineaire(o["iris"])
     x, z = d[:, 0] / ri, d[:, 2] / ri
-    # deux tons francs : la lumière de la verrière entre par le haut et ressort en bas
-    q = doux(0.80, 0.86, np.hypot(x, z - 0.42)) * o["lueur"]
+    # la lumière de la verrière entre par le haut et ressort en bas, en un croissant fondu
+    q = doux(0.62, 1.02, np.hypot(x, z - 0.42)) * o["lueur"]
     disque = ir[None] * (0.80 + 0.95 * q)[:, None] + 0.035 * q[:, None]
     bord = 1 - o["anneau"]
-    disque = melanger(disque, ir * 0.20, doux(bord - 0.02, bord + 0.03, u))
+    disque = melanger(disque, ir * 0.20, doux(bord - 0.09, bord + 0.05, u))
     if o.get("arc"):
-        disque = melanger(disque, o["arc"][0], doux(0.80, 0.86, u) * (1 - doux(0.93, 0.97, u)) * o["arc"][1])
-    disque = melanger(disque, "#0B0807", 1 - doux(o["pupille"] - 0.025, o["pupille"] + 0.025, u))
+        disque = melanger(disque, o["arc"][0], doux(0.74, 0.88, u) * (1 - doux(0.92, 0.99, u)) * o["arc"][1])
+    disque = melanger(disque, "#0B0807", 1 - doux(o["pupille"] - 0.035, o["pupille"] + 0.045, u))
     m = (1 - doux(0.985, 1.025, u))[:, None]
     return c * (1 - m) + disque * m

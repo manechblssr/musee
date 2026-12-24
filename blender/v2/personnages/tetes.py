@@ -109,27 +109,59 @@ def rire(g, r, lisse, corps):
     return (ph + pb) / 2 if len(ph) == len(pb) else ph, corps
 
 
-def dents(g, haut=0.013, recul=0.007, trou=None, bas=None, langue="#C4605C"):
-    """Rangée de dents du haut (et du bas), posée derrière la lèvre ; `trou` : (x, largeur) d'une dent manquante. Et la langue."""
-    ph, pb = g["_rire"]
-    x0, x1 = ph[0, 0], ph[-1, 0]
+# largeur et hauteur de chaque dent, du milieu vers le fond : incisive centrale, latérale, canine, prémolaires
+DENTS_HAUT = ((1.00, 1.00), (0.80, 0.88), (0.86, 0.97), (0.78, 0.84), (0.80, 0.80), (1.10, 0.76), (1.10, 0.72))
+DENTS_BAS = ((0.62, 1.00), (0.68, 0.98), (0.78, 1.04), (0.80, 0.92), (0.82, 0.88), (1.10, 0.84), (1.10, 0.80))
 
-    def rangee(ligne_, sens, h):
+
+def dents(g, haut=0.013, recul=0.007, trou=None, bas=None, langue="#C4605C", large=0.0125, garde=None, milieu=None):
+    """
+    Rangée de dents du haut (et du bas), posée derrière la lèvre, et la langue. `large` : largeur d'une incisive centrale ; `trou` :
+    (x, largeur) d'une dent manquante ; `garde` : nombre de dents de chaque côté (le reste n'a pas poussé) ; `milieu` : abscisse où elles commencent.
+    """
+    ph, pb = (l[np.argsort(l[:, 0])] for l in g["_rire"])
+    x0, x1 = ph[0, 0], ph[-1, 0]
+    xm = (x0 + x1) / 2 if milieu is None else milieu
+
+    def dent(x, table):
+        """Pour une abscisse : sa place dans la dent (-1 à 1), la demi-largeur et la hauteur de celle-ci, son rang."""
+        b = np.cumsum([0.0] + [l * large for l, _ in table])
+        a = np.abs(x - xm)
+        i = np.clip(np.searchsorted(b, a, side="right") - 1, 0, len(table) - 1)
+        w = (b[i + 1] - b[i]) / 2
+        return np.clip((a - b[i]) / w - 1, -1, 1), w, np.array([h for _, h in table])[i], i
+
+    def rangee(ligne_, sens, h, table):
         def d(P):
             z = np.interp(P[:, 0], ligne_[:, 0], ligne_[:, 2])
-            y = np.interp(P[:, 0], ligne_[:, 0], ligne_[:, 1]) + recul
+            u, w, k, i = dent(P[:, 0], table)
+            # l'arcade recule vers les coins, chaque dent bombe, son bord s'arrondit
+            y = np.interp(P[:, 0], ligne_[:, 0], ligne_[:, 1]) + recul + 0.9 * (P[:, 0] - xm) ** 2 / max(x1 - x0, 1e-3) + 0.0016 * u * u
             t = (P[:, 2] - z) * sens
-            fente = 0.0012 * np.exp(-((((P[:, 0] + 0.006) % 0.012) - 0.006) / 0.0011) ** 2)
-            e = np.maximum(np.abs(P[:, 1] - y - 0.004) - 0.004, np.maximum(-t - 0.006, t - h)) + fente
+            e = np.maximum(np.abs(P[:, 1] - y - 0.004) - 0.004, np.maximum(-t - 0.006, t - h * k + 0.0016 * np.abs(u) ** 3))
+            e = e + 0.0013 * np.exp(-((1 - np.abs(u)) * w / 0.0008) ** 2)
             e = np.maximum(e, np.maximum(x0 + 0.003 - P[:, 0], P[:, 0] - x1 + 0.003))
+            if garde:
+                e = np.maximum(e, np.abs(P[:, 0] - xm) - sum(l for l, _ in table[:garde]) * large + 0.0008)
             if trou:
                 e = np.maximum(e, trou[1] / 2 - np.abs(P[:, 0] - trou[0]))
-            return e * 0.8
-        return libre(d, ((x0 + x1) / 2, ligne_[:, 1].mean(), ligne_[:, 2].mean()), (x1 - x0) / 2 + 0.03)
+            return e * 0.75
+        return libre(d, ((x0 + x1) / 2, ligne_[:, 1].mean() + 0.01, ligne_[:, 2].mean()), (x1 - x0) / 2 + 0.03)
 
-    P = [sculpter("dents", rangee(ph, -1, haut), 0.0012, "#F3ECE0", "cuir", budget=130, dense=1.0, tete=True)]
+    def email(ligne_, sens, h, table):
+        """Ivoire : plus chaud vers la gencive, ombré entre les dents et vers le fond de la bouche."""
+        def fn(v, n, c):
+            u, w, k, i = dent(v[:, 0], table)
+            t = (v[:, 2] - np.interp(v[:, 0], ligne_[:, 0], ligne_[:, 2])) * sens
+            c = melanger(c, "#D9B79A", doux(h * 0.55, -0.002, t) * 0.45)
+            c = melanger(c, "#8C5F4C", np.exp(-((1 - np.abs(u)) * w / 0.0010) ** 2) * 0.42)
+            return c * (1 - 0.42 * doux(0.30, 1.0, np.abs(v[:, 0] - xm) / ((x1 - x0) / 2)))[:, None]
+        fn.rugueux = lambda v, n: np.full(len(v), 0.26)
+        return fn
+
+    P = [sculpter("dents", rangee(ph, -1, haut, DENTS_HAUT), 0.0010, "#EFE6D6", "plastique", budget=230, dense=1.4, tete=True, peindre=email(ph, -1, haut, DENTS_HAUT))]
     if bas:
-        P.append(sculpter("dentsbas", rangee(pb, 1, bas), 0.0012, "#EDE5D8", "cuir", os="machoire", budget=70, tete=True))
+        P.append(sculpter("dentsbas", rangee(pb, 1, bas, DENTS_BAS), 0.0010, "#E6DBC9", "plastique", os="machoire", budget=120, dense=1.2, tete=True, peindre=email(pb, 1, bas, DENTS_BAS)))
     c = pb[len(pb) // 2]
     P.append(sculpter("langue", inter(ell(c + [0, 0.024, 0.0005], ((x1 - x0) * 0.30, 0.022, 0.0095)), libre(lambda V: np.interp(V[:, 0], pb[:, 0], pb[:, 2]) - 0.004 - V[:, 2])), 0.0016, langue, "peau", os="machoire", budget=60, tete=True))
     return P
@@ -226,7 +258,7 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
 
     def peindre(v, n, c):
         x, y, z = v.T
-        muqueuse = c * 0.32 + f.lineaire(sss) * 0.52
+        muqueuse, sombre = c * 0.32 + f.lineaire(sss) * 0.52, c * 0.10 + 0.004
         for o in O:
             _, _, b_, rho, u, _ = o.ecarts(v)
             b_ = b_ / o.r
@@ -237,20 +269,24 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
                 c = melanger(c, cerne[0], bande * devant * (rho < 1.8) * cerne[1])
             # bord humide de la paupière du bas, et caroncule
             c = melanger(rougir(c, 0.9 * doux(1.085, 1.030, rho) * (b_ > -0.03) * (b_ < 0.10) * devant, sss), muqueuse, 0.55 * doux(1.070, 1.025, rho) * (np.abs(b_) < 0.09) * devant)
+            # les cils du bas : à peine une ombre œil ouvert, la ligne où les deux paupières se rejoignent œil fermé
+            cils = np.exp(-((b_ - 0.030) / 0.026) ** 2) * doux(1.045, 1.085, rho) * doux(1.22, 1.16, rho) * doux(o.nez[0] + 0.05, o.nez[0] + 0.40, u)
+            c = melanger(c, sombre, cils * devant * 0.42)
             x_, z_ = o.nez + [0.085, -0.012]
             c = melanger(c, muqueuse, 0.95 * doux(0.15, 0.10, np.hypot(u - x_, (z - o.c[2]) / o.r - z_)) * (rho < 1.12) * devant)
-        m = tache(v, nz[0], (0.030, 0.030, 0.026)) * 0.34
+        m = tache(v, nz[0], (0.036, 0.040, 0.032)) * g.get("fard_nez", 0.26)
         for s in (1, -1):
             m = m + tache(v, (s * joue[0], joue[1], joue[2]), rj) * fard
             m = m + tache(v, (s * (ox + ot * 0.3), oy, oz), (ot * 0.7, ot * 1.1, ot * 1.1)) * 0.36
         c = rougir(c, np.clip(m * force, 0, 0.75), sss)
         if ouverte:
-            ph, pb = ouverte
+            ph, pb = (l[np.argsort(l[:, 0])] for l in ouverte)
             zh, zl = np.interp(x, ph[:, 0], ph[:, 2]), np.interp(x, pb[:, 0], pb[:, 2])
             ys = np.interp(x, ph[:, 0], ph[:, 1])
             larg = (x > ph[0, 0]) & (x < ph[-1, 0])
             h_, l_ = g["bouche"]["rire"].get("levres", (0.006, 0.008))
-            f_ = 0.35 + 0.65 * np.clip(1 - np.abs(x / ph[-1, 0]) ** 2.5, 0, 1)
+            milieu, demi = (ph[0, 0] + ph[-1, 0]) / 2, (ph[-1, 0] - ph[0, 0]) / 2
+            f_ = 0.35 + 0.65 * np.clip(1 - np.abs((x - milieu) / demi) ** 2.5, 0, 1)
             lv = np.maximum(doux(1.5, 1.1, np.abs(z - zh - h_ * 0.45) / (h_ * f_)), doux(1.5, 1.1, np.abs(z - zl + l_ * 0.45) / (l_ * f_))) * larg * (y < ys + 0.016)
             c = melanger(c, levre, lv * g["bouche"].get("fard", 0.62)) if levre else rougir(c, lv * 0.45, sss)
             c = melanger(c, "#4A1519", doux(0.004, 0.010, y - ys) * (z < zh + 0.004) * (z > zl - 0.004) * larg * (y < ys + 0.05))
@@ -267,7 +303,33 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
         c = melanger(c, "#5A1A1C", doux(0.004, 0.011, y - yb) * (np.abs(z - zb) < 0.0045 + k.get("ouvert", 0)) * (np.abs(x - milieu) < demi * 0.97) * (y < yb + 0.04))
         return plus(v, n, c) if plus else c
 
+    peindre.rugueux = satin(g, reperes)
     return peindre
+
+
+def satin(g, reperes):
+    """Rugosité de la peau : mate sur les joues, la mâchoire et le cou, satinée là où le sébum affleure (front, nez, pommettes), plus lisse sur les lèvres."""
+    ex, ey, ez, er = g["oeil"]
+    nz = g["nez"][0]
+    if g.get("_rire"):
+        L = [(l[np.argsort(l[:, 0])], h) for l, h in zip(g["_rire"], g["bouche"]["rire"].get("levres", (0.006, 0.008)))]
+    else:
+        b = np.asarray(reperes["bouche"])
+        L = [(b[np.argsort(b[:, 0])], max(g["bouche"].get("haut", 0.004), g["bouche"].get("bas", 0.006)) * 1.5 + g["bouche"].get("ouvert", 0))]
+
+    def fn(v, n):
+        x, y, z = v.T
+        r = np.full(len(v), 0.62)
+        zones = [((0, ey, ez + er * 1.75), (0.070, 0.09, 0.036), 0.45), ((0, ey, ez + er * 0.2), (0.020, 0.07, 0.040), 0.47), (nz[0], (0.030, 0.034, 0.024), 0.42)]
+        zones += [((s * ex * 1.32, ey, ez - er * 1.25), (0.034, 0.055, 0.022), 0.45) for s in (1, -1)]
+        for c, t, lisse in zones:
+            r = r + (lisse - r) * tache(v, c, t)
+        for l, h in L:
+            dans = (x > l[0, 0]) & (x < l[-1, 0]) & (y < np.interp(x, l[:, 0], l[:, 1]) + 0.012)
+            r = r + (0.39 - r) * doux(1.4, 0.8, np.abs(z - np.interp(x, l[:, 0], l[:, 2])) / h) * dans
+        return r
+
+    return fn
 
 
 def bosse(centre, rayons, h):
@@ -284,13 +346,13 @@ def plis_du_bas(g, s, *plis):
 
 def plis_peints(g, sss, force=0.5):
     """Le fond des plis de `g["rides"]`, plus rouge et plus sombre que la peau : sous une lumière de face, le creux seul ne se lit pas."""
-    L = [(f.courbe(np.array(pts), 41), larg) for pts, larg, prof in g["rides"] if prof > 0]
+    L = [(f.courbe(np.array(pts), 41), larg, min(prof / 0.0042, 1.0)) for pts, larg, prof in g["rides"] if prof > 0]      # un pli léger se peint légèrement
 
     def fn(v, n, c):
         dev, m = np.flatnonzero(v[:, 1] < -0.03), np.zeros(len(v))
-        for q, larg in L:
+        for q, larg, creuse in L:
             d, i = cKDTree(q).query(v[dev][:, [0, 2]])
-            m[dev] = np.maximum(m[dev], np.exp(-(d / (larg * 0.55)) ** 2) * np.clip(np.minimum(i, 40 - i) / 12, 0, 1))
+            m[dev] = np.maximum(m[dev], creuse * np.exp(-(d / (larg * 0.55)) ** 2) * np.clip(np.minimum(i, 40 - i) / 12, 0, 1))
         return rougir(c, m * force, sss) * (1 - 0.35 * force * m)[:, None]
 
     return fn
@@ -310,10 +372,11 @@ def deux_levres(c, v, ligne, haut, bas, hauteurs, force=0.85, sous=None):
 
 
 def sourcils(peau, pts, larg, couleur, epais=0.62, avance=0.006, sillons=(7, 0.0016), D=None):
-    """Les deux sourcils, posés sur l'arcade ; `D` : points propres au sourcil droit (en x positif) pour une mimique."""
-    P = []
-    for s, nom in ((1, "G"), (-1, "D")):
-        L = ligne(peau, [(s * x, z) for x, z in (pts if s > 0 or D is None else D)], avance)
+    """Les deux sourcils, posés sur l'arcade ; `D` : points propres au sourcil droit (en x positif) pour une mimique, ou (points, largeurs)."""
+    P, gauche = [], (pts, larg)
+    droite = gauche if D is None else D if isinstance(D, tuple) else (D, larg)
+    for s, nom, (pts, larg) in ((1, "G", gauche), (-1, "D", droite)):
+        L = ligne(peau, [(s * x, z) for x, z in pts], avance)
         P.append(sculpter("sourcil" + nom, sourcil(L, larg, epais, sillons=sillons), 0.0013, couleur, "cheveux", os="sourcil" + nom, tete=True,
                           bas=leger.tuyau(L, [(w, w * epais) for w in larg], 10, 9, haut=(0, -1, 0.15), maigre=sillons[1] * 0.45),
                           loin=leger.tuyau(L, [(w, w * epais) for w in larg], 5, 5, haut=(0, -1, 0.15), calotte=0)))
