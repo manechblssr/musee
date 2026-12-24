@@ -112,7 +112,7 @@ S'y ajoutent les rideaux du passage, qui bougent quand on les frôle, et des mou
 | --- | --- | --- |
 | 6.1 Personnages en blocs | Corrigé | Dix-huit visiteurs et Manech, modelés d'après la direction artistique fournie : formes rondes, vêtements à plis, cheveux sculptés, accessoires de chaque rôle. |
 | 6.2 Un appel de dessin par membre | Corrigé | Un squelette commun, plié par la carte graphique. Six visiteurs ajoutent 12 appels, contre 89. |
-| 6.3 Visage sans regard | Corrigé | Yeux, paupières, sourcils et mâchoire articulés : chacun regarde l'œuvre, puis la personne qui l'aborde, cligne des yeux et bouge la bouche en parlant. |
+| 6.3 Visage sans regard | Corrigé | Yeux, paupières, sourcils et mâchoire articulés : chacun regarde l'œuvre, puis la personne qui l'aborde, cligne des yeux et bouge la bouche en parlant. Les dix-neuf visages ont ensuite été repris pour que chacun ait [ses propres yeux](#visages). |
 
 Le détail (rôles, choix, fabrication) est dans [personnages.md](personnages.md).
 
@@ -273,7 +273,33 @@ Salle Rouge à 1440 × 810, densité 2, fréquence débridée. « Avant » : la 
 
 Au format téléphone, six visiteurs ajoutent 7 appels de dessin à la Salle Rouge, contre 89, et la cadence débridée reste au-dessus de celle d'avant dans les trois vues (374 à 817 images par seconde contre 277 à 540).
 
-Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 340 à 540 Ko par personnage approché, 220 à 370 au téléphone.
+Le musée télécharge 0,4 Mo de plus avant l'ouverture des portes, puis 350 à 550 Ko par personnage approché, 240 à 380 au téléphone.
+
+### Visages
+
+La première version donnait le même œil à tout le monde : une bille dans un trou rond, un couvercle rose, un point blanc peint. Les dix-neuf têtes ont été remodelées. Les corps, les tenues et les coiffures n'ont pas bougé. Les choix sont expliqués dans [personnages.md](personnages.md#les-visages).
+
+![Six visages, en haut la première version, en bas la nouvelle](captures/personnages/visages-avant-apres.jpg)
+
+Salle Rouge avec dix-huit visiteurs, version en ligne contre version retravaillée, en alternance : moyenne de quatre mesures, même fenêtre et mêmes réglages que ci-dessus.
+
+| Point de vue | Images/s en ligne | visages repris | Appels de dessin |
+| --- | ---: | ---: | --- |
+| Entrée | 124 | 120 | 58 et 58 |
+| Fond de la salle | 134 | 130 | 175 et 175 |
+| Près des œuvres | 213 | 199 | 33 et 32 |
+
+L'écart va de 3 à 7 %. Au fond de la salle, il se répète à chaque mesure ; aux deux autres endroits, une même version varie davantage d'un passage à l'autre. Au format téléphone avec six visiteurs, aucune des deux ne descend sous 330 images par seconde.
+
+| | Première version | Visages repris |
+| --- | ---: | ---: |
+| Triangles d'une tête, en moyenne | 9 400 | 11 400 |
+| Triangles d'une personne, de près | 20 000 à 33 000 | 22 000 à 35 000 |
+| Poids d'une personne, ordinateur | 339 à 537 Ko | 352 à 550 Ko |
+| Poids d'une personne, téléphone | 224 à 366 Ko | 238 à 381 Ko |
+| Fichier commun des silhouettes lointaines | 467 Ko | 470 Ko |
+
+Chaque visage a été regardé dans la Salle Rouge à midi, les yeux ouverts puis fermés. Quatre l'ont été aussi le soir et au format téléphone, dix en version lointaine. Ces passages ont fait corriger une paupière que la pupille de Tom traversait en clignant, et des facettes au front de Gérard et de Moussa, dues à une carte de relief mal lue.
 
 ### Figurants
 
