@@ -4,13 +4,14 @@ import numpy as np
 
 import formes as f
 import leger
-from anatomie import main, peindre_main, yeux
+from anatomie import main, peindre_main
 from atelier import melanger, sculpter
 from coiffure import calotte, lisiere, meche
 from fabrique import alleger
 from corps import basket, bouton, entrejambe, jambes, manche, poids_avant_bras, poids_bras, poids_jambes, poids_tronc, squelette, sur, poids_cheville
 from formes import boite, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import prise
+from regard import yeux
 from tetes import carnation, paupieres_haut, poids_visage, sourcils, traits, visage
 
 GABARIT = dict(
@@ -24,11 +25,12 @@ GABARIT = dict(
     arete=[((0, -0.118, 1.612), 0.0105), ((0, -0.141, 1.570), 0.0125), ((0, -0.163, 1.534), 0.0150)],
     nez=[((0, -0.177, 1.516), (0.0205, 0.0195, 0.0180)), ((0.0165, -0.157, 1.510), (0.0125, 0.0165, 0.0120)), ((0, -0.150, 1.522), (0.0150, 0.0280, 0.0190))],
     narines=[((0.0088, -0.167, 1.4985), (0.0046, 0.0074, 0.0040))],
-    bouche=dict(pts=[(-0.050, 1.440), (-0.026, 1.430), (0, 1.427), (0.026, 1.431), (0.056, 1.448)], haut=0.0092, bas=0.0128, fard=0.62, avance=0.003, retrait=0.002),
-    plis=[([(0.060, 1.474), (0.070, 1.456), (0.067, 1.440)], 0.0055, 0.0032)],
-    haut=dict(bas=0.46, pente=2, epais=0.13, ouverture=-0.06),
-    bas=dict(bas=-0.62, pente=-4, epais=0.06), k_paupiere=0.016, orbite=0.95, cerne=0.06,
-    joue=(0.094, -0.110, 1.490), rj=(0.038, 0.05, 0.032),
+    bouche=dict(pts=[(-0.047, 1.4365), (-0.030, 1.4322), (-0.010, 1.4312), (0.012, 1.4288), (0.036, 1.4345), (0.058, 1.4505)], haut=0.0074, bas=0.0122, fard=0.40, avance=0.003, retrait=0.002),
+    plis=[([(0.061, 1.476), (0.072, 1.460), (0.071, 1.442)], 0.0060, 0.0036)],
+    joue=(0.094, -0.110, 1.490), rj=(0.038, 0.05, 0.032), fard_joue=0.12,
+    # il accueille : le regard ouvert sous une paupière à double pli, les coins à peine tombants, le bas remonté par le sourire
+    regard=dict(nez=(-0.80, -0.03), tempe=(0.86, -0.07), haut=[(-0.46, 0.35), (-0.04, 0.45), (0.46, 0.31)], bas=[(-0.42, -0.30), (0.08, -0.37), (0.56, -0.30)],
+                pli=(0.06, 0.13, 0.10), chair=(0.225, 0.125), fond=0.22, D=dict(haut=[(-0.46, 0.33), (-0.04, 0.41), (0.46, 0.27)], pli=(0.05, 0.10, 0.06))),
 )
 
 
@@ -38,10 +40,10 @@ def tete_manech():
     nue, rep = visage(g)
     teint = carnation(g, rep, sss, "#CB6F62", force=1.05)
     sous_la_frange = lambda v, n, c: melanger(teint(v, n, c), "#5A3720", doux(1.720, 1.726, v[:, 2]) * (v[:, 1] < 0))   # entre deux boucles, on voit des cheveux
-    P = [sculpter("peau", nue, 0.0022, peau, "peau", peindre=sous_la_frange, budget=2600, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(*g["oeil"], iris="#7B5531", regard=(-3, 0), t_iris=0.53)
+    P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=sous_la_frange, budget=2600, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
+    P += yeux(g, iris="#8A5A2B", vers=(0, 0), t_iris=0.46, anneau=0.20)
     P += paupieres_haut(g, peau, sss)
-    P += sourcils(rep["lisse"], [(0.026, 1.674), (0.058, 1.698), (0.094, 1.698), (0.124, 1.672)], [0.0095, 0.0130, 0.0115, 0.0045], "#54341C", avance=0.005, sillons=(7, 0.0018), D=[(0.026, 1.668), (0.058, 1.686), (0.094, 1.684), (0.122, 1.660)])
+    P += sourcils(rep["lisse"], [(0.030, 1.676), (0.062, 1.693), (0.092, 1.703), (0.108, 1.695), (0.126, 1.672)], [0.0115, 0.0125, 0.0110, 0.0090, 0.0045], "#54341C", avance=0.005, sillons=(7, 0.0018), D=[(0.028, 1.664), (0.056, 1.671), (0.084, 1.676), (0.104, 1.672), (0.124, 1.656)])
     # tignasse bouclée : chaque mèche part du crâne, gonfle, puis se referme en virgule
     C, A = np.array([0, 0.030, 1.690]), np.array([0.156, 0.178, 0.156])
     vol = union(ell(C, A), f.gonfler(rep["lisse"], 0.007), k=0.020)

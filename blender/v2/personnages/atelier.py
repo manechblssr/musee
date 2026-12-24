@@ -17,7 +17,7 @@ import formes as f
 
 # rugosité, spéculaire, diffusion sous la surface
 FINITIONS = {
-    "peau": (0.50, 0.5, 0.003),
+    "peau": (0.50, 0.5, 0.0012),
     "tissu": (0.86, 0.25, 0.0),
     "laine": (0.92, 0.2, 0.0),
     "cheveux": (0.55, 0.4, 0.0),

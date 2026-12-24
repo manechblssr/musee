@@ -28,6 +28,24 @@ Deux accessoires disent qu'il est chez lui : le trousseau de clés des cinq sall
 
 ![Manech](captures/personnages/createur.jpg)
 
+## Les visages
+
+Au départ, les dix-neuf personnages se partageaient un seul œil : une bille posée dans un trou rond, un couvercle d'une autre couleur que la peau, un iris brun dégradé et un point blanc peint toujours au même endroit. Leurs sourcils étaient la même virgule en miroir et leurs bouches le même arc. On ne les distinguait que par leurs cheveux.
+
+Le nouvel œil part d'une façon de faire que tout musée connaît, celle des yeux incrustés de la statuaire. Le modèle suivi est le [Scribe accroupi](https://collections.louvre.fr/en/ark:/53355/cl010006582) du Louvre : une pierre claire pour le blanc, un cristal poli pour la cornée, une sertissure sombre qui dessine le contour. Nos figurines gardent leur peau de vinyle satiné et reçoivent des yeux du même genre.
+
+- **L'ouverture est dessinée personne par personne.** La peau passe sur le globe, puis s'ouvre selon un contour qui a deux vrais coins, un bord haut et un bord bas. Le pli de la paupière, sa caroncule et la chair autour se règlent à part. Henri a le bord droit de qui a déjà jugé, Gérard a la peau du sourcil qui retombe sur la tempe, Tom des ovales presque collés.
+- **L'iris a deux tons francs et un anneau sombre**, sans dégradé ni fibres. Sa taille, sa couleur et la part que cache la paupière changent d'une personne à l'autre.
+- **La verrière se reflète dans la cornée.** Rien n'est peint : le site calcule le vitrage et ses fers, et les éclaire avec la lumière de la salle. Le reflet reste en place quand la personne tourne les yeux et glisse quand on tourne autour d'elle.
+- **Les deux côtés diffèrent** : un pli plus haut, un sourcil cassé, une commissure qui monte. Le sourire fait remonter la paupière du bas.
+- **Les joues rosissent beaucoup moins.** La couleur va où elle raconte quelque chose : le nez rouge de Julien, les cernes mauves de Hana.
+
+![Six visages, en haut la première version, en bas la nouvelle](captures/personnages/visages-avant-apres.jpg)
+
+Pour vérifier que chacun a son regard, les yeux ont été découpés, passés en gris et réduits à 144 pixels de large. Dans la première version, Haruo et Julien avaient alors le même œil, à la teinte du sourcil près. Dans la nouvelle, les dix-neuf se distinguent à l'œil nu. Un [court film](captures/personnages/regards.mp4) montre les dix-huit visiteurs suivre des yeux la même personne.
+
+Les proportions partent de mesures publiées : la hauteur du sommet de la paupière, l'inclinaison des coins, la bande visible sous le pli. Deux idées reçues sont tombées en les lisant. L'ouverture des yeux est-asiatiques [mesure la même hauteur et la même largeur](https://pmc.ncbi.nlm.nih.gov/articles/PMC10371930) que celle des yeux européens : seul le pli varie, et il varie entre Kenji, Mei, Hana, Min-Jun, Ren et Haruo. L'âge alourdit la peau autour de l'œil et ne ferme pas les yeux de Moussa ni de Haruo.
+
 ## Quand le texte et les images ne disaient pas la même chose
 
 | Sujet | Texte | Image | Choix |
@@ -35,12 +53,12 @@ Deux accessoires disent qu'il est chez lui : le trousseau de clés des cinq sall
 | Bob d'Aïcha | Sur les trois touristes | Aïcha est tête nue | Tête nue : le bob cacherait la demi-queue de tresses, qui la rend unique |
 | Lunettes demi-lune | Sur les trois retraités | Sur Gérard seulement | Les trois les portent : c'est l'accessoire du rôle |
 | Vert du gilet | `#2F6348` | Plus vif | La valeur du texte |
-| Couleur des yeux | Non précisée | Peu lisible | Bruns, du noisette au presque noir |
+| Couleur des yeux | Non précisée | Peu lisible | Une par personne, du bleu délavé au brun roux, toujours lisible à trois mètres |
 
 ## Dans le site
 
 - **Une seule fois en mémoire.** Un corps, une tête et leurs textures ne sont envoyés qu'une fois à la carte graphique, quel que soit le nombre de gens qui les portent. C'est elle qui plie la peau, et les os de tout le monde tiennent dans une seule texture. Les textures d'un nouveau venu partent une par image : l'entrée d'un groupe n'arrête pas l'animation.
-- **Deux finesses.** La version légère des dix-neuf personnages tient dans un fichier de 467 Ko (4 600 à 5 900 triangles par personne, couleurs portées par les sommets). Elle sert à la file du parvis, aux silhouettes lointaines et le temps que le reste arrive. À moins de 10 m, la version détaillée prend sa place pour 16 personnes au plus : 20 000 à 33 000 triangles, textures et relief, 340 à 540 Ko par personne. Au téléphone, elle s'arrête à 4 personnes et 5 m, avec des textures réduites (220 à 370 Ko).
+- **Deux finesses.** La version légère des dix-neuf personnages tient dans un fichier de 470 Ko (4 300 à 5 900 triangles par personne, couleurs portées par les sommets). Elle sert à la file du parvis, aux silhouettes lointaines et le temps que le reste arrive. À moins de 10 m, la version détaillée prend sa place pour 16 personnes au plus : 22 000 à 35 000 triangles, textures et relief, 350 à 550 Ko par personne. Au téléphone, elle s'arrête à 4 personnes et 5 m, avec des textures réduites (240 à 380 Ko).
 - **Un squelette commun** de 25 os, dont deux pour ce qui pend (écharpe, appareil photo, sac, tresses, boucles) et un pour la poche du Jeune papa, qui se plaque sur la cuisse quand la main en sort. Tant que la main y est, elle suit la jambe et le coude absorbe le balancement du buste. Les pieds restent où la pose les demande : ils ne glissent pas et ne traversent pas le sol.
 - **Regard et paupières.** Chacun regarde l'œuvre, puis la personne qui l'aborde. Il cligne des yeux, lève les sourcils et ouvre la bouche quand il parle.
 - **Manies.** À l'arrêt, chaque rôle a la sienne : le critique désapprouve d'un long mouvement de tête, la touriste se hisse sur la pointe des pieds, le retraité approuve, l'étudiante bat la mesure de son casque, l'enfant trépigne, Manech fait claquer sa poinçonneuse.
@@ -82,7 +100,7 @@ Les personnages sont écrits en Python, dans `blender/v2/personnages/`. Rien n'e
 
 1. **Modelage.** Chaque pièce est un volume mathématique (sphères, tubes, coques mêlés en douceur), ce qui donne les raccords fondus et les cheveux en coques pleines. Une couture se trace à main levée : elle se plaque d'elle-même sur le vêtement.
 2. **Allègement.** La pièce dense est réduite en protégeant les yeux, la bouche et les plis. Ce qu'une pose ne découvre jamais est retiré, ce qui reste anguleux (une mèche, un coude plié) est arrondi, un triangle replié sur lui-même est rouvert.
-3. **Cuisson.** Couleur, ombres de contact et relief de la pièce dense passent dans des textures de 1024 et 512 pixels. L'ombre est mesurée dans plusieurs poses, bras et sourcils levés compris : un geste ne découvre pas de tache sombre.
+3. **Cuisson.** Couleur, ombres de contact et relief de la pièce dense passent dans des textures de 1024 et 512 pixels. L'ombre est mesurée dans plusieurs poses, bras et sourcils levés compris : un geste ne découvre pas de tache sombre. Le relief est ensuite relu comme le site le lira ; un triangle où il s'éloigne de la sculpture reste lisse.
 4. **Écriture.** Géométrie compressée (meshopt), textures WebP. Le registre porte une version que le site joint à l'adresse de chaque fichier : un navigateur ne mélange pas deux productions.
 5. **Scènes.** Un fichier Blender par rôle : corps, trois têtes, squelette, animations de marche, d'attente, de posture, de parole et de manie.
 
@@ -102,7 +120,8 @@ Avec la variable `PERSO_GPU=1`, la carte graphique calcule l'ombre propre et la 
 | --- | --- |
 | `registre.py` | Qui est qui : rôle, teint, sang sous la peau |
 | `critique.py`, `touriste.py`, `retraite.py`, `etudiante.py`, `parent.py`, `enfant.py`, `createur.py` | Corps, tenue, accessoires et têtes de chaque rôle |
-| `tetes.py`, `anatomie.py`, `coiffure.py` | Visages, mains, yeux, mèches, tresses, lunettes |
+| `tetes.py`, `regard.py` | Visages ; yeux, paupières et ce qui les entoure |
+| `anatomie.py`, `coiffure.py` | Mains, lèvres, oreilles, mèches, tresses, lunettes |
 | `corps.py`, `pose.py`, `postures.py`, `gestes.py`, `gestes.json` | Squelette, pantalons, manches, chaussures, postures et démarches |
 | `formes.py`, `atelier.py`, `leger.py`, `fabrique.py`, `ecrire.py` | Volumes, maillage, allègement, cuisson, écriture |
 | `produire.py`, `apercu.py`, `scenes.py` | Tout fabriquer, voir une personne avant de la cuire, écrire les scènes Blender et les planches |

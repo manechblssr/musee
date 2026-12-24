@@ -1,9 +1,8 @@
-"""Anatomie commune à tous les personnages : crâne et visage, yeux, paupières, sourcils, bouche, oreilles, mains."""
+"""Anatomie commune à tous les personnages : mains, oreilles, sourcils, lèvres. Les yeux sont dans regard.py."""
 import numpy as np
 
 import formes as f
-from atelier import Piece, melanger
-from formes import bouger, doux, ell, inter, libre, moins, rot, tube, unite, vec
+from formes import bouger, doux, ell, moins, rot, tube, unite
 
 
 # --- mains ------------------------------------------------------------------
@@ -91,88 +90,6 @@ def oreille(c, t, ouvert=28, bas=0.0, epais=0.3):
     attache = ell((-0.32 * t, -0.18 * t, 0), (0.42 * t, 0.46 * t, 0.62 * t))
     g = f.union(moins(pav, creux, k=0.12 * t), pli, trag, attache, k=0.14 * t)
     return bouger(g, c, R)
-
-
-def globe(lat, nl, r, R):
-    """Sphère dont le pôle est la pupille : l'iris reste rond même avec peu de triangles."""
-    v = [np.array([0, -r, 0.0])]
-    for a in np.radians(lat):
-        for j in range(nl):
-            b = 2 * np.pi * j / nl
-            v.append(np.array([np.sin(a) * np.cos(b), -np.cos(a), np.sin(a) * np.sin(b)]) * r)
-    t = [(0, 1 + j, 1 + (j + 1) % nl) for j in range(nl)]
-    for i in range(len(lat) - 1):
-        for j in range(nl):
-            a0, a1 = 1 + i * nl + j, 1 + i * nl + (j + 1) % nl
-            t += [(a0, a1 + nl, a1), (a0, a0 + nl, a1 + nl)]
-    return np.array(v) @ R.T, np.array(t)
-
-
-def yeux(ex, ey, ez, r, iris="#5A3A22", regard=(0, 0), t_iris=0.47, blanc="#F1ECE4", pupille=0.5, converge=3):
-    """Les deux globes. `regard` : (vers sa gauche, vers le haut) en degrés. Iris, pupille et reflet sont peints."""
-    P = []
-    for s, nom in ((1, "G"), (-1, "D")):
-        c = np.array([s * ex, ey, ez])
-        R = R_regard((regard[0] - s * converge, regard[1]))
-        o = dict(c=c, r=r, R=R, iris=iris, t_iris=t_iris, pupille=pupille, blanc=blanc, cote=s)
-        ri = 27.5 * t_iris / 0.47
-        v, t = globe(np.linspace(1.2, 112, 84), 96, r, R)
-        x = Piece("oeil" + nom, v + c, t, teinte_oeil(o, v / r), "oeil", os="oeil" + nom, dense=2.4, tete=True)
-        vb, tb = globe([ri * 0.5, ri, 48, 78, 110], 16, r, R)
-        x.bas = (vb + c, tb)
-        x.oeil = o
-        P.append(x)
-    return P
-
-
-def R_regard(regard):
-    return rot("z", regard[0]) @ rot("x", regard[1])
-
-
-def teinte_oeil(o, D):
-    """Couleur du globe pour des directions unitaires D (depuis le centre)."""
-    d = D @ o["R"]                                                                   # repère du regard : -Y devant
-    s = np.hypot(d[:, 0], d[:, 2])
-    s = np.where(d[:, 1] < 0, s, 1.0)
-    ri = np.sin(np.radians(27.5 * o["t_iris"] / 0.47))
-    c = np.tile(f.lineaire(o["blanc"]), (len(D), 1))
-    c = melanger(c, "#D9B7A8", doux(0.62, 1.0, s) * 0.55)                             # blanc rosé vers les coins
-    ir = f.lineaire(o["iris"])
-    haut = d[:, 2] / ri
-    cour = ir[None] * (0.62 + 0.75 * doux(0.5, -0.9, haut))[:, None]                  # plus clair en bas, sous l'ombre de la paupière
-    c = np.where((s < ri)[:, None], cour, c)
-    c = melanger(c, ir * 0.22, doux(ri * 0.80, ri * 0.97, s) * (1 - doux(ri * 1.0, ri * 1.09, s)))
-    c = melanger(c, "#0B0807", 1 - doux(ri * o["pupille"] * 0.94, ri * o["pupille"] * 1.06, s))
-    e = np.hypot(d[:, 0] + ri * 0.36, d[:, 2] - ri * 0.42) / ri
-    return melanger(c, "#FFFFFF", 1 - doux(0.20, 0.27, e))
-
-
-def paupiere(cote, ex, ey, ez, r, bas=0.12, pente=0, epais=0.10, coin=0.0, dessous=False, ouverture=0.0):
-    """
-    Paupière du haut (ou du bas) : calotte posée sur le globe, coupée par un plan. `bas` : hauteur du bord, en part du rayon ;
-    `pente` : degrés, positif quand le bord descend vers l'extérieur.
-    """
-    c = np.array([cote * ex, ey, ez])
-    cal = moins(ell(c, r * (1 + epais)), ell(c, r * 1.012), k=0.0)
-    n = np.array([np.sin(np.radians(pente)) * cote, 0.0, np.cos(np.radians(pente))])
-    s = -1 if not dessous else 1
-    bord = c + np.array([0, 0, bas * r])
-    R = r * (1 + epais)
-
-    def plan(P):
-        o = P - vec(bord)
-        x = (P[:, 0] - F0(c[0])) / R * cote
-        # le bord suit un arc : il se ferme vers les coins de l'œil
-        arc = (coin * x + ouverture * x * x) * r
-        if not dessous:                                                                   # derrière le globe, la calotte descend : fermée, elle le couvre
-            arc = arc + (bas + 0.40) * r * f.doux(-0.10, 0.35, (P[:, 1] - F0(c[1])) / r).astype(F0)
-        return s * (o @ vec(n) + arc)
-
-    g = inter(cal, libre(plan), k=0.055 * r)
-    return g if not dessous else inter(g, libre(lambda P: P[:, 1] - F0(c[1] + r * 0.62)), k=0.0)
-
-
-F0 = np.float32
 
 
 def sourcil(pts, largeurs, epais=0.4, avance=(0, -1, 0.15), sillons=(6, 0.0016)):

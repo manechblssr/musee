@@ -108,7 +108,7 @@ def cuire(silhouette, qui, taille=1024, relief=512):
     for p in H:
         p.cache = p.cache or ("tete" if p.nom in ("peau", "cheveux", "barbe") else None)
         if p.nom == "peau":
-            p.budget = int(p.budget * 1.3)
+            p.budget = int(p.budget * 2.0)                                               # les bords des yeux et des lèvres en demandent
     lot, reste = (H, C) if qui else (C, H)
     autres = [(*(F.alleger(p.v, p.t, 1500) if len(p.t) > 1500 else (p.v, p.t)), p.os) for p in reste]
     k = SILHOUETTES[silhouette]
