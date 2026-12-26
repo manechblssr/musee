@@ -44,6 +44,11 @@ def placer(p, e, d):
     if p.peindre:
         g = p.peindre
         p.peindre = lambda v, n, c: g((v - d) / e + PIVOT, n, c)
+    if p.rugueux:
+        r = p.rugueux
+        p.rugueux = lambda v, n: r((v - d) / e + PIVOT, n)
+    if p.lentilles:
+        p.lentilles = [((c - PIVOT) * e + d, a * e, b * e, *x) for c, a, b, *x in p.lentilles]
     if callable(p.os):
         w = p.os
         p.os = lambda v: w((v - d) / e + PIVOT)
@@ -55,7 +60,17 @@ def placer(p, e, d):
 
 def modeler(silhouette, personne=None):
     m = importlib.import_module(SILHOUETTES[silhouette]["module"])
+    import etoffe
+    import formes
+    formes.COUTURES.clear()
     C, j = m.corps()
+    lignes, trames = list(formes.COUTURES), SILHOUETTES[silhouette].get("trames", {})
+    for p in C:
+        p.trame = trames.get(p.nom, p.trame)
+        if etoffe.trame(p) in etoffe.FIL:
+            p.piqures = etoffe.proches(p, lignes)
+        if p.nom == "chaussures":                                                        # petites et peintes de près : il leur faut des pixels
+            p.dense *= 1.8
     H = None
     if personne:
         from tetes import PIVOT, articulations
@@ -96,7 +111,7 @@ def ombres(silhouette, qui):
     return [(P["debout"], 1), (P["marche"], 1)] + [(P[n], 0.65) for n, o in bouge.items() if o]
 
 
-def cuire(silhouette, qui, taille=1024, relief=512):
+def cuire(silhouette, qui, taille=None, relief=1024):
     """Cuit le corps (`qui` vaut None) ou la tête d'une personne, avec l'autre partie autour pour l'occlusion."""
     import atelier
     import fabrique as F
@@ -109,10 +124,15 @@ def cuire(silhouette, qui, taille=1024, relief=512):
         p.cache = p.cache or ("tete" if p.nom in ("peau", "cheveux", "barbe") else None)
         if p.nom == "peau":
             p.budget = int(p.budget * 2.0)                                               # les bords des yeux et des lèvres en demandent
+        if p.finition == "cheveux":
+            p.dense *= 2.5 if p.nom.startswith("sourcil") else 1.5                        # sans pixels, pas de fibres
+    verres = [p for p in H if p.finition == "verre"]                                      # transparents : le site les dessine à part, d'après leurs seules mesures
+    H = [p for p in H if p.finition != "verre"]
     lot, reste = (H, C) if qui else (C, H)
     autres = [(*(F.alleger(p.v, p.t, 1500) if len(p.t) > 1500 else (p.v, p.t)), p.os) for p in reste]
     k = SILHOUETTES[silhouette]
-    l = F.fabriquer(lot, j, taille, relief, k.get("facteur", 1.0), autres=autres, sss=p0[5], poses=[dict(machoire=(12, 0, 0))] if qui else essais(silhouette, j),
+    taille = taille or (1280 if qui else 1536)                                            # un corps étale bien plus d'étoffe qu'une tête
+    l = F.fabriquer(lot, j, taille, relief, k.get("facteur", 1.5), autres=autres, sss=p0[5], poses=[dict(machoire=(12, 0, 0))] if qui else essais(silhouette, j),
                     ombres=ombres(silhouette, qui))
     s = F.sommets(l)
     b = F.lointain(l, lot, 1900 if qui else 2600, j, sauf=("lacets", *getattr(m, "SANS_FOULE", ())), fixes=dict(peau=620, cheveux=520) if qui else None)
@@ -124,6 +144,7 @@ def cuire(silhouette, qui, taille=1024, relief=512):
     if qui:
         from tetes import fermeture
         r["cils"] = fermeture(m.VISAGE)
+        r["verres"] = [(*(x * e for x in l[:3]), *l[3:]) for p in verres for l in p.lentilles]
     pickle.dump(r, open(os.path.join(CACHE, nom + ".pkl"), "wb"))
     print(f"{nom:10s} {len(s['t']):6d} triangles  {len(s['v']):6d} sommets  foule {len(b['t']):5d}  îlots {l['ilots']:3d}  atlas {l['ok'].mean():.0%}  {time.time() - t:.0f} s", flush=True)
 
@@ -160,10 +181,13 @@ def assembler():
             if p[2] != nom or not os.path.exists(f):
                 continue
             r = pickle.load(open(f, "rb"))
-            total[p[0]] = ecrire.kit(p[0], r["lot"], r["sommets"])
+            total[p[0]] = ecrire.kit(p[0], r["lot"], r["sommets"], relief=768)
             b = r["foule"]
             foule.maillage(p[0], b["v"], b["n"], b["t"], b["os"], b["poids"], teinte=teinte(b))
-            reg["personnes"].append(dict(id=p[0], nom=p[1], corps=nom, peau=p[4], haut=round(float(r["sommets"]["v"][:, 2].max()), 3), cils=r["cils"], articulations=place(r["articulations"])))
+            q = dict(id=p[0], nom=p[1], corps=nom, peau=p[4], haut=round(float(r["sommets"]["v"][:, 2].max()), 3), cils=r["cils"], articulations=place(r["articulations"]))
+            if r.get("verres"):                                                 # verres de lunettes : centre, demi-axes, carrure, demi-lune
+                q["verres"] = [[round(float(x), 4) for a in l[:3] for x in B2S @ np.asarray(a, float)] + [l[3], int(l[4])] for l in r["verres"]]
+            reg["personnes"].append(q)
     ordre = {p[0]: i for i, p in enumerate(PERSONNES)}
     reg["personnes"].sort(key=lambda x: ordre[x["id"]])
     o = foule.ecrire(os.path.join(ecrire.SORTIE, "foule.glb"))

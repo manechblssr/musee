@@ -301,6 +301,35 @@ L'écart va de 3 à 7 %. Au fond de la salle, il se répète à chaque mesure ; 
 
 Chaque visage a été regardé dans la Salle Rouge à midi, les yeux ouverts puis fermés. Quatre l'ont été aussi le soir et au format téléphone, dix en version lointaine. Ces passages ont fait corriger une paupière que la pupille de Tom traversait en clignant, et des facettes au front de Gérard et de Moussa, dues à une carte de relief mal lue.
 
+### Yeux et matières
+
+Manech trouvait que les yeux faisaient peur et que les textures faisaient lisse. Les quinze défauts relevés sont dans [personnages-15-axes.md](personnages-15-axes.md), les choix dans [personnages.md](personnages.md#les-visages).
+
+![Six visages, en haut la version précédente, en bas la nouvelle](captures/personnages/visages-ovales.jpg)
+![Six tenues, en haut la version précédente, en bas la nouvelle](captures/personnages/matieres.jpg)
+
+Version précédente contre nouvelle version, en alternance, à 14 h, fréquence débridée, Intel Arc 140V. Fenêtre de 1440 × 900, densité 1 ; au format téléphone, 412 × 860, densité 2. Trois passages de trois mesures pour dix-huit visiteurs, deux au téléphone, un seul pour six visiteurs : ce dernier chiffre est donc indicatif.
+
+| Salle Rouge, face aux visiteurs | Images/s avant | après | Triangles avant | après |
+| --- | ---: | ---: | ---: | ---: |
+| 18 visiteurs, ordinateur | 185 à 224 | 154 à 170 | 865 000 | 1 145 000 à 1 150 000 |
+| 6 visiteurs, ordinateur | 273 à 283 | 216 à 235 | 622 000 | 677 000 |
+| 6 visiteurs, téléphone simulé | 465 à 581 | 494 à 561 | 514 000 | 580 000 |
+
+Le coût est réel sur ordinateur, autour de 23 % au milieu de dix-huit visiteurs. Il reste plus du double de la cadence visée. Lire les étoffes de moins loin n'a rien rendu de mesurable : ce sont les personnes toutes proches qui coûtent, là où l'étoffe se voit. Aucun vrai téléphone n'a été essayé.
+
+| | Visages repris | Yeux et matières |
+| --- | ---: | ---: |
+| Triangles d'une tête, en moyenne | 11 400 | 18 600 |
+| Triangles d'un corps, en moyenne | 17 200 | 27 000 |
+| Poids d'une personne, ordinateur | 343 à 537 Ko | 542 à 804 Ko |
+| Poids d'une personne, téléphone | 233 à 372 Ko | 349 à 516 Ko |
+| Fichier commun des silhouettes lointaines | 462 Ko | 497 Ko |
+
+Les étoffes elles-mêmes ne se téléchargent pas : le site les tisse au chargement, en 0,2 s sur ordinateur et 0,1 s au format téléphone.
+
+Les dix-neuf visages ont été regardés de face, ouverts, fermés et en version lointaine. Ces passages ont fait corriger une pupille qui devenait floue de loin, les boucles de Manech qui s'effondraient en facettes et une tache près de la bouche de Mei. Ils ont aussi révélé un défaut plus ancien : quand la carte graphique refuse l'éclairage du musée, les visiteurs de la Salle Rouge et de l'Exposition restaient invisibles. C'est corrigé dans `main.js`.
+
 ### Figurants
 
 Musée sans commentaire, version en ligne contre version avec figurants, en alternance : trois passages, médianes. Fenêtre de 1440 × 810, densité 2, fréquence débridée, ordinateur sur batterie.

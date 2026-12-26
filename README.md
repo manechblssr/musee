@@ -59,7 +59,8 @@ assets/
                            faisceaux, allumage du soir), content.js (interface dans le décor),
                            paintings.js (toiles), galerie.js (accrochage), visitors.js (visiteurs vivants),
                            figurants.js (personnages du musée qui se promènent), personnages.js (corps, têtes,
-                           squelette sur la carte graphique), jeu.js (gestes, marche, regard, paupières)
+                           squelette sur la carte graphique), trames.js (fil des étoffes, grain de la peau),
+                           jeu.js (gestes, marche, regard, paupières)
     player/                controls.js (clavier, souris, tactile, collisions), interact.js (désignation,
                            examen, exploration au curseur, zoom)
     hud/hud.js             billet d'entrée, plaque de service, plan, aide, joystick

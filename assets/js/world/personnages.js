@@ -11,7 +11,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../vendor/meshoptimizer/meshopt_decoder_reference.js";
-import { eclairer, simple } from "./matieres.js";
+import { eclairer, lumiere, simple } from "./matieres.js";
+import { TRAME_CORPS, TRAME_LUMIERE, TRAME_TETE, trames } from "./trames.js";
 import { LITE } from "../core/device.js";
 import { insister } from "../core/reseau.js";
 
@@ -252,6 +253,10 @@ uniform highp sampler2D uOs;
   attribute vec3 aPeau;
   varying vec3 vPeau;
   varying vec4 vFait;
+  #ifdef TISSEE
+    varying vec3 vRepos;
+    varying vec3 vReposN;
+  #endif
 #endif
 vec4 ligneOs( int k ) {
   int r = int( aRang + 0.5 );
@@ -262,6 +267,10 @@ vec4 ligneOs( int k ) {
 `;
 const SOMMET_NORMALE = /* glsl */ `
 #include <beginnormal_vertex>
+#ifdef TISSEE
+  vRepos = position;
+  vReposN = normal;
+#endif
 vec4 os0 = ligneOs( 0 ), os1 = ligneOs( 1 ), os2 = ligneOs( 2 );
 objectNormal = vec3( dot( os0.xyz, objectNormal ), dot( os1.xyz, objectNormal ), dot( os2.xyz, objectNormal ) );
 `;
@@ -299,9 +308,10 @@ function lireRelief(sh) {
 }
 
 /**
- * La verrière dans les yeux. Aucun point blanc n'est peint sur l'iris : on dessine ici le vitrage tel que la cornée le renvoie, quatre
- * travées entre leurs fers, penché vers le nord du musée pour tout le monde. Il ne suit donc ni la tête ni le regard, il glisse sur
- * l'œil quand on tourne autour, et il baisse avec le jour. `vFait.w` dit où il se pose, juste sous la paupière de chacun.
+ * L'éclat des yeux : un rond franc du côté de la lumière, et un petit rappel en face, comme sur un œil dessiné. Aucun point blanc
+ * n'est peint sur l'iris : on le pose ici, tel que la cornée le renvoie, penché vers le nord du musée pour tout le monde. Il ne suit donc
+ * ni la tête ni le regard, il glisse sur l'œil quand on tourne autour, et il baisse avec le jour. `vFait.w` dit où il se pose, juste
+ * sous la paupière de chacun.
  */
 const REFLET = /* glsl */ `
 #include <lights_fragment_end>
@@ -309,32 +319,36 @@ float grainOeil = length( fwidth( geometryNormal ) );
 if ( vFait.w > 0.03 ) {
   vec3 vue = inverseTransformDirection( geometryViewDir, viewMatrix );
   vec2 face = normalize( vue.xz + 1e-4 );
-  vec2 cap = normalize( face + vec2( - face.y, face.x ) * ( 0.10 + 0.26 * dot( vec2( - face.y, face.x ), vec2( 0.32, 0.95 ) ) ) );
+  // de côté, jamais au milieu de la pupille : un éclat centré fait un regard vide
+  vec2 travers = vec2( - face.y, face.x );
+  float nord = dot( travers, vec2( 0.32, 0.95 ) );
+  vec2 cap = normalize( face + travers * 0.30 * nord / sqrt( nord * nord + 0.05 ) );
   float pente = vFait.w * 1.0472;
   vec3 centre = reflect( - vue, vec3( cap.x * cos( pente ), sin( pente ), cap.y * cos( pente ) ) );
   vec3 rayon = reflect( - vue, inverseTransformDirection( geometryNormal, viewMatrix ) );
   vec3 cote = normalize( vec3( - centre.z, 0.0, centre.x ) );
   float loin = dot( rayon, centre );
   vec2 q = vec2( dot( rayon, cote ), dot( rayon, cross( centre, cote ) ) ) / max( loin, 0.05 );
-  q /= vec2( 0.35 - 0.26 * q.y, 0.20 );
-  float flou = grainOeil * 5.0;
-  vec2 coin = max( abs( q ) - 0.72, 0.0 );
-  float vitre = smoothstep( flou, - flou, length( coin ) - 0.28 ) * step( 0.05, loin );
-  float fer = abs( fract( q.x * 2.0 ) - 0.5 );
-  vitre *= mix( smoothstep( 0.05 - flou, 0.05 + flou, 0.5 - fer ), 0.85, smoothstep( 0.12, 0.30, flou ) );
+  float flou = grainOeil * 2.0;
+  float eclat = smoothstep( 0.06 + flou, - 0.06 - flou, length( q / vec2( 1.0, 1.12 ) ) - 0.255 ) * step( 0.05, loin );
+  // le rappel : plus petit, plus pâle, de l'autre côté de la pupille
+  vec3 oppose = reflect( - vue, vec3( ( 2.0 * face - cap ).x, - 0.42, ( 2.0 * face - cap ).y ) * 0.92 );
+  eclat = max( eclat, 0.34 * smoothstep( 0.05 + flou, - 0.05 - flou, distance( rayon, normalize( oppose ) ) - 0.12 ) );
   vec3 ciel = LUMIERE_OEIL;
-  vitre *= 0.84;
-  reflectedLight.directDiffuse *= 1.0 - vitre;
-  reflectedLight.indirectDiffuse *= 1.0 - vitre;
-  reflectedLight.directSpecular += ciel * vitre;
+  eclat *= 0.90;
+  // les autres reflets de la salle, nets sur une surface aussi polie, mettaient des carreaux gris dans l'iris
+  reflectedLight.indirectSpecular *= 0.22 * ( 1.0 - eclat );
+  reflectedLight.directDiffuse *= 1.0 - eclat;
+  reflectedLight.indirectDiffuse *= 1.0 - eclat;
+  reflectedLight.directSpecular = ciel * eclat;
 }
 `;
 
 /** Ajoute à une matière le pli des os et, de près, la couleur de peau de la personne. */
-function habiller(mat, os, { pres, sondes, souffle = null }) {
-  if (simple) sondes = false;
-  // si la carte graphique refuse la lumière cuite (matieres.js, simplifier), le personnage garde ses os et ses couleurs
-  mat.userData.sansCuisson = () => { habiller(mat, os, { pres, sondes: false, souffle }); mat.needsUpdate = true; };
+function habiller(mat, os, { pres, sondes, souffle = null, tissee = pres }) {
+  if (simple) sondes = tissee = false;
+  // si la carte graphique refuse la lumière cuite (matieres.js, simplifier), le personnage garde ses os et ses couleurs, sans le fil des étoffes
+  mat.userData.sansCuisson = () => { habiller(mat, os, { pres, sondes: false, souffle, tissee: false }); mat.needsUpdate = true; };
   if (sondes) eclairer(mat, { mode: "sonde", vivant: true, ...(pres ? { nr: Boolean(mat.normalMap) } : { teinte: true, parSommet: true }) });
   const avant = sondes ? mat.onBeforeCompile : null;
   const cle = sondes ? mat.customProgramCacheKey() : "libre";
@@ -344,19 +358,21 @@ function habiller(mat, os, { pres, sondes, souffle = null }) {
     else lireTeinte(sh);
     sh.uniforms.uOs = os;
     if (souffle) sh.uniforms.uSouffle = souffle;
-    sh.vertexShader = (pres ? "#define PRES\n" : "") + (souffle ? "#define SOUFFLE\n" : "") + sh.vertexShader
+    if (tissee) Object.assign(sh.uniforms, trames());
+    sh.vertexShader = (pres ? "#define PRES\n" : "") + (tissee ? "#define TISSEE\n" : "") + (souffle ? "#define SOUFFLE\n" : "") + sh.vertexShader
       .replace("#include <common>", `#include <common>\n${SOMMET_TETE}`)
       .replace("#include <beginnormal_vertex>", SOMMET_NORMALE)
       .replace("#include <begin_vertex>", SOMMET_POSITION);
     if (pres) {
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vPeau;\nvarying vec4 vFait;")
+        .replace("#include <common>", `#include <common>\nvarying vec3 vPeau;\nvarying vec4 vFait;${tissee ? TRAME_TETE : ""}`)
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vPeau, vFait.x );")
-        .replace("#include <normal_fragment_begin>", `metalnessFactor = vFait.y;\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`)
-        .replace("#include <lights_fragment_end>", REFLET.replace("LUMIERE_OEIL", sondes ? "vSpot * 1.15 + 0.10" : "vec3( 0.95 )"));
+        .replace("#include <normal_fragment_begin>", `metalnessFactor = step( 0.97, vFait.y );\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`)
+        .replace("#include <emissivemap_fragment>", `${tissee ? TRAME_CORPS : ""}#include <emissivemap_fragment>`)
+        .replace("#include <lights_fragment_end>", (tissee ? REFLET.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${TRAME_LUMIERE}`) : REFLET).replace("LUMIERE_OEIL", sondes ? "vSpot * 1.15 + 0.10" : "vec3( 0.95 )"));
     }
   };
-  mat.customProgramCacheKey = () => `personnage|${cle}|${pres ? "pres" : "foule"}|${mat.roughnessMap ? "nr" : ""}|${souffle ? "souffle" : ""}`;
+  mat.customProgramCacheKey = () => `personnage|${cle}|${pres ? "pres" : "foule"}|${mat.roughnessMap ? "nr" : ""}|${tissee ? "tissee" : ""}|${souffle ? "souffle" : ""}`;
   return mat;
 }
 
@@ -441,6 +457,7 @@ export async function chargerPersonnages() {
   // le registre est revérifié à chaque visite et date les autres fichiers : une forme gardée en cache ne reçoit pas la texture d'une autre version
   const registre = await insister(() => fetch(`${DOSSIER}personnages.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`personnages.json : ${r.status}`)))));
   const fichier = (nom) => `${DOSSIER}${nom}?v=${registre.version}`;
+  if (!simple) trames(); // tissées pendant le chargement, pas à l'approche du premier visiteur
   const foule = await insister(() => lecteur().loadAsync(fichier("foule.glb")));
   const basses = new Map();
   foule.scene.updateMatrixWorld(true);
@@ -549,6 +566,114 @@ function creerVapeur(parent, places) {
 }
 
 /* ------------------------------------------------------------------------ */
+/* Verres de lunettes                                                        */
+/* ------------------------------------------------------------------------ */
+
+const VERRES = {
+  vertexShader: /* glsl */ `
+attribute vec4 aCentre; // milieu du verre, puis sa carrure : 2 pour un rond, davantage pour un rectangle
+attribute vec4 aLarge; // demi-largeur, puis 1 pour une demi-lune
+attribute vec3 aHaut; // demi-hauteur
+varying vec3 vMonde, vNormale, vCiel;
+#ifdef SONDES
+  uniform sampler2D uSondesJour, uSondesLampes;
+  uniform vec4 uSondesCadre;
+  uniform vec2 uSondesPas;
+  uniform vec3 uJour, uLampes;
+#endif
+void main() {
+  float t = mix( position.x * 6.2831853, 3.1415927 * ( 1.0 + position.x ), aLarge.w );
+  vec2 q = vec2( cos( t ), sin( t ) );
+  q = sign( q ) * pow( abs( q ) + 1e-5, vec2( 2.0 / aCentre.w ) ) * position.y;
+  q.y -= 0.30 * ( 1.0 - position.y ) * aLarge.w;
+  vec3 devant = normalize( cross( aLarge.xyz, aHaut ) );
+  vec3 p = aCentre.xyz + aLarge.xyz * q.x + aHaut * q.y + devant * 0.0022 * ( 1.0 - position.y * position.y );
+  vec4 m = modelMatrix * vec4( p, 1.0 );
+  vMonde = m.xyz;
+  // un verre bombé renvoie plus de salle qu'une vitre plate : la normale s'ouvre vers les bords
+  vNormale = mat3( modelMatrix ) * ( devant + normalize( aLarge.xyz ) * q.x * 0.22 + normalize( aHaut ) * q.y * 0.22 );
+  #ifdef SONDES
+    vec2 s = clamp( ( m.xz - uSondesCadre.xy ) * uSondesCadre.zw, uSondesPas * 0.5, 1.0 - uSondesPas * 0.5 );
+    s.x = ( 2.0 + s.x ) / 6.0;
+    vec3 j = texture2D( uSondesJour, s ).rgb, l = texture2D( uSondesLampes, s ).rgb;
+    vCiel = j * j * uJour + l * l * uLampes;
+  #else
+    vCiel = vec3( 0.75 );
+  #endif
+  gl_Position = projectionMatrix * viewMatrix * m;
+}`,
+  fragmentShader: /* glsl */ `
+varying vec3 vMonde, vNormale, vCiel;
+void main() {
+  vec3 vue = normalize( cameraPosition - vMonde );
+  vec3 n = normalize( vNormale );
+  n *= sign( dot( n, vue ) + 1e-4 );
+  float biais = 1.0 - clamp( dot( n, vue ), 0.0, 1.0 );
+  // la salle, sombre à hauteur d'homme, et la verrière au-dessus
+  float haut = smoothstep( 0.10, 0.75, reflect( - vue, n ).y );
+  float part = 0.045 + 0.10 * haut + 0.60 * pow( biais, 4.0 );
+  gl_FragColor = vec4( vCiel * mix( 0.35, 1.15, haut ) + 0.02, part );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+};
+
+/** Tous les verres du groupe en un seul dessin ; seules les personnes vues de près en portent. */
+function creerVerres(parent, places, sondes) {
+  const TOUR = 32, v = [], index = [];
+  for (const k of [0.62, 1]) for (let i = 0; i <= TOUR; i++) v.push(i / TOUR, k, 0);
+  v.push(0, 0, 0);
+  for (let i = 0; i < TOUR; i++) {
+    const a = i + TOUR + 1;
+    index.push(i, a, a + 1, i, a + 1, i + 1, 2 * TOUR + 2, i, i + 1);
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex(index);
+  const champ = (nom, k) => {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(places * 2 * k), k).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute(nom, a);
+    return a;
+  };
+  const centre = champ("aCentre", 4), large = champ("aLarge", 4), haut = champ("aHaut", 3);
+  const mat = new THREE.ShaderMaterial({ ...VERRES, defines: sondes ? { SONDES: "" } : {}, uniforms: sondes ? { ...lumiere } : {}, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = "verres";
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  parent.add(mesh);
+  const p = new THREE.Vector3(), m3 = new THREE.Matrix3();
+  let n = 0;
+  return {
+    commencer() { n = 0; },
+    /** `peau` : les os calculés de la personne ; `os` : où y commence celui de la tête. */
+    poser(verres, peau, os, matrice) {
+      m3.setFromMatrix4(matrice);
+      const tourner = (v, i, w) => {
+        const x = v[i], y = v[i + 1], z = v[i + 2];
+        const ligne = (k) => peau[os + k] * x + peau[os + k + 1] * y + peau[os + k + 2] * z + w * peau[os + k + 3];
+        return p.set(ligne(0), ligne(4), ligne(8));
+      };
+      for (const v of verres) {
+        if (n >= places * 2) return;
+        tourner(v, 0, 1).applyMatrix4(matrice);
+        centre.setXYZW(n, p.x, p.y, p.z, v[9]);
+        tourner(v, 3, 0).applyMatrix3(m3);
+        large.setXYZW(n, p.x, p.y, p.z, v[10]);
+        tourner(v, 6, 0).applyMatrix3(m3);
+        haut.setXYZ(n++, p.x, p.y, p.z);
+      }
+    },
+    finir() {
+      g.instanceCount = n;
+      mesh.visible = n > 0;
+      if (n) centre.needsUpdate = large.needsUpdate = haut.needsUpdate = true;
+    },
+    dispose() { parent.remove(mesh); g.dispose(); mat.dispose(); },
+  };
+}
+
+/* ------------------------------------------------------------------------ */
 /* Troupe : un groupe de personnages dessinés ensemble                       */
 /* ------------------------------------------------------------------------ */
 
@@ -571,7 +696,8 @@ export function creerTroupe(atelier, parent, { places, sondes = true, halo = 0, 
   const reglages = { envMapIntensity: 0.55, ...(halo ? { emissive: new THREE.Color("#2B1B17"), emissiveIntensity: halo } : {}) };
   const matFoule = habiller(new THREE.MeshStandardMaterial({ ...reglages, vertexColors: false }), os, { pres: false, sondes, souffle: uSouffle });
   const tasse = atelier.os.indexOf("mainD") * 12, couvercle = new THREE.Vector3();
-  let vapeur = null; // tant que personne ne tient de café, rien n'est créé
+  const osTete = atelier.os.indexOf("tete") * 12;
+  let vapeur = null, verres = null; // tant que personne ne tient de café ou ne porte de lunettes, rien n'est créé
   let rang = 0;
   const confiees = new Set(); // textures dont la carte graphique a sa copie
   let envois = 0;
@@ -637,6 +763,7 @@ export function creerTroupe(atelier, parent, { places, sondes = true, halo = 0, 
     commencer() {
       rang = envois = 0;
       vapeur?.commencer();
+      verres?.commencer();
       for (const l of lots.values()) l.n = 0;
     },
     /** Ajoute un visiteur à l'image : `matrice` le place dans la salle, `peau` contient les os calculés. */
@@ -656,6 +783,7 @@ export function creerTroupe(atelier, parent, { places, sondes = true, halo = 0, 
             vapeur ??= creerVapeur(parent, places);
             vapeur.poser(couvercle.set(ligne(0), ligne(4), ligne(8)).applyMatrix4(matrice), personne.indice * 1.7);
           }
+          if (personne.verres) (verres ??= creerVerres(parent, places, sondes && !simple)).poser(personne.verres, peau, osTete, matrice);
         }
       }
       if (!fin) poserDans(lot(`foule-${personne.id}`, personne.geo, matFoule, false), matrice, null);
@@ -673,6 +801,7 @@ export function creerTroupe(atelier, parent, { places, sondes = true, halo = 0, 
       }
       if (rang) tex.needsUpdate = true;
       vapeur?.finir();
+      verres?.finir();
     },
     get rang() { return rang; },
     /** Demande la version détaillée de quelqu'un avant d'en avoir besoin. */
@@ -705,12 +834,14 @@ export function creerTroupe(atelier, parent, { places, sondes = true, halo = 0, 
       }
       vapeur ??= creerVapeur(parent, places);
       vapeur.finir();
+      (verres ??= creerVerres(parent, places, sondes && !simple)).finir();
     },
     vivre: uSouffle && ((t) => { uSouffle.value = t; }),
     dispose() {
       for (const l of lots.values()) { parent.remove(l.im); l.im.dispose(); }
       lots.clear();
       vapeur?.dispose();
+      verres?.dispose();
       for (const [k, m] of matieres.splice(0)) { k.mats.delete(os); m.dispose(); }
       tex.dispose();
       matFoule.dispose();

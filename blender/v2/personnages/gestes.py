@@ -17,7 +17,7 @@ import pose
 FICHIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gestes.json")
 MENTON = dict(critique=(0, -0.128, 1.366), touriste=(0, -0.076, 0.907), etudiante=(0, -0.112, 1.108), parent=(0, -0.209, 1.262), enfant=(0, -0.075, 0.536), createur=(0, -0.128, 1.276))
 # écart des bras pendants : ventres, vestes et sacs ne sont pas les mêmes
-ECART = dict(critique=0.085, touriste=0.125, etudiante=0.100, parent=0.095, enfant=0.085, createur=0.092)
+ECART = dict(critique=0.085, touriste=0.150, etudiante=0.100, parent=0.095, enfant=0.085, createur=0.092)
 VOULU = dict(critique=dict(D="pendu pince ouvre salut pensif"), touriste=dict(D="pendu parle ouvre salut pensif", G="pendu parle ouvre"), etudiante=dict(G="pendu parle ouvre salut pensif"),
              parent=dict(G="pendu parle ouvre salut montre", D="boire"), enfant=dict(D="pendu parle ouvre salut", G="pendu ouvre"), createur=dict(G="pendu parle ouvre salut pensif", D="pendu"))
 

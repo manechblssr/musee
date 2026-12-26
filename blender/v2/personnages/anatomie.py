@@ -2,7 +2,7 @@
 import numpy as np
 
 import formes as f
-from formes import bouger, doux, ell, moins, rot, tube, unite
+from formes import bouger, creux, doux, ell, moins, rot, tube, unite
 
 
 # --- mains ------------------------------------------------------------------
@@ -34,9 +34,12 @@ def main(poignet, avant, paume, pouce_cote, T=0.2, doigts=DETENTE, pouce=((0.55,
              ell(q(0.17, 0.115, 0.055), (0.17 * T, 0.095 * T, 0.09 * T), np.stack([a, l, p], 1))]
     for (x, y, z), g in zip(racines, (1.12, 1.16, 1.12, 1.02)):
         corps.append(tube([q(0.12, y * 0.55, 0.0), q(x, y, z)], [0.085 * T, r * g], n=3))
+    # le poignet s'évase en douceur vers la main : pas d'étranglement au ras de la manche
     rb = r_bras or 0.115 * T
-    corps.append(tube([o - a * bras, q(0.10, 0, 0)], [rb, 0.125 * T], n=3))
+    corps.append(tube([o - a * bras, q(0.02, 0, 0), q(0.16, 0, 0)], [rb * 1.04, max(rb, 0.122 * T), 0.140 * T], n=5))
     paume_ = f.union(*corps, k=0.055 * T)
+    # têtes des métacarpiens : la rangée de bosses au dos de la main
+    paume_ = f.union(paume_, *(ell(q(x - 0.020, y, z - r / T * 0.62), (0.060 * T, 0.042 * T, 0.034 * T), np.stack([a, l, p], 1)) for x, y, z in racines), k=0.030 * T)
     bouts, formes = [], [paume_]
     for (x, y, z), L, (f1, f2, f3, e), g in zip(racines, longs, doigts, (1.0, 1.05, 1.0, 0.9)):
         d0 = a * np.cos(np.radians(e)) + l * np.sin(np.radians(e))
@@ -45,7 +48,8 @@ def main(poignet, avant, paume, pouce_cote, T=0.2, doigts=DETENTE, pouce=((0.55,
             ang += np.radians(fl)
             pts.append(pts[-1] + (d0 * np.cos(ang) + p * np.sin(ang)) * L * part * T)
         rr = r * g
-        formes.append(f.union(*(tube(pts[i:i + 2], [rr * (1.06 - 0.06 * i), rr * (1.0 - 0.07 * i)], n=2) for i in range(3)), k=0.02 * T))
+        # chaque phalange se resserre en son milieu et s'élargit à l'articulation
+        formes.append(f.union(*(tube([pts[i], (pts[i] * 0.55 + pts[i + 1] * 0.45), pts[i + 1]], [rr * (1.09 - 0.06 * i), rr * (0.93 - 0.05 * i), rr * (1.03 - 0.075 * i)], n=5) for i in range(3)), k=0.014 * T))
         bouts.append((pts[-1], unite(pts[-1] - pts[-2]), rr * 0.86))
     b0 = q(0.13, 0.13, 0.05)
     d1, d2 = (unite(a * v[0] + l * v[1] + p * v[2]) for v in pouce)
@@ -57,23 +61,52 @@ def main(poignet, avant, paume, pouce_cote, T=0.2, doigts=DETENTE, pouce=((0.55,
     # doigts entre eux : raccord court ; doigts et paume : raccord plus souple
     d = f.union(*formes[1:5], k=0.012 * T)
     forme = f.union(f.union(paume_, d, k=0.05 * T), formes[5], k=0.045 * T)
-    return forme, dict(bouts=bouts, centre=q(0.28, 0, 0.1), a=a, l=l, p=p)
+    # au dos, les creux entre les tendons ; dans la paume, les deux grandes lignes
+    dos = [creux([q(0.17, (ya + yb) * 0.33, -0.11), q(0.30, (ya + yb) * 0.44, -0.105), q(0.43, (ya + yb) / 2, -0.075)], 0.026 * T, 0.013 * T, (0.45, 0.10))
+           for (_, ya, _), (_, yb, _) in zip(racines, racines[1:])]
+    dans = [creux([q(0.42, -0.16, 0.085), q(0.36, -0.02, 0.105), q(0.40, 0.12, 0.085)], 0.011 * T, 0.0065 * T, (0.3, 0.3)),
+            creux([q(0.34, 0.16, 0.085), q(0.26, 0.03, 0.115), q(0.10, 0.015, 0.100)], 0.011 * T, 0.0065 * T, (0.2, 0.4))]
+    infos = dict(bouts=bouts, centre=q(0.28, 0, 0.1), a=a, l=l, p=p)
+
+    def ongles(P):
+        h = np.zeros(len(P), f.F)
+        for m, haut in _ongles(infos, P):
+            h += (0.0008 * doux(1.02, 0.80, m) - 0.0009 * np.exp(-((m - 1.18) / 0.16) ** 2)) * haut
+        return h
+
+    return f.relief(forme, f.somme(*dos, *dans, ongles)), infos
+
+
+def _ongles(infos, P):
+    """Pour chaque ongle : distance réduite au centre (1 au bord) et part de la surface tournée vers le dos de la main."""
+    for b, d, r in infos["bouts"]:
+        haut = unite(-infos["p"] - np.dot(-infos["p"], d) * d)
+        o = np.asarray(P, float) - (b + haut * r * 0.75)
+        yield (((o @ d) / (r * 0.80)) ** 2 + ((o @ np.cross(d, haut)) / (r * 0.66)) ** 2).astype(f.F), (doux(-0.55 * r, -0.10 * r, o @ haut) * doux(1.7 * r, 1.4 * r, np.linalg.norm(o, axis=1))).astype(f.F)
 
 
 def peindre_main(infos, ongle=(1.0, 0.86, 0.8)):
-    """Bouts des doigts et phalanges un peu plus rouges, ongles à peine plus clairs. Multiplie la teinte de peau."""
+    """Bouts des doigts et phalanges un peu plus rouges, ongles plus clairs, cernés d'un trait et bordés de blanc. Multiplie la teinte de peau."""
     def fn(v, n, c):
         rouge = np.zeros(len(v))
         for b, d, r in infos["bouts"]:
             rouge = np.maximum(rouge, np.exp(-((v - b) ** 2).sum(1) / (r * 2.0) ** 2))
         c = c * (1 - rouge[:, None] * np.array([0.0, 0.16, 0.18]))
-        for b, d, r in infos["bouts"]:
-            haut = unite(-infos["p"] - np.dot(-infos["p"], d) * d)
-            o = v - (b + haut * r * 0.75)
-            m = ((o @ d) / (r * 0.85)) ** 2 + ((o @ np.cross(d, haut)) / (r * 0.72)) ** 2
-            m = doux(1.15, 0.85, m) * (n @ haut > 0.45)
-            c = c * (1 - m[:, None]) + c * np.array(ongle) * 1.12 * m[:, None]
+        for (b, d, r), (m, haut) in zip(infos["bouts"], _ongles(infos, v)):
+            c = c * (1 - 0.17 * np.exp(-((m - 1.16) / 0.20) ** 2) * haut)[:, None]
+            m = doux(1.08, 0.90, m) * haut
+            libre = doux(0.50, 0.62, ((v - b) @ d) / (r * 0.80))
+            teinte = np.array(ongle) * 1.20 * (1 - libre[:, None]) + np.array([1.34, 1.28, 1.20]) * libre[:, None]
+            c = c * (1 - m[:, None]) + c * teinte * m[:, None]
         return np.minimum(c, 1)
+
+    def satin(v, n):
+        r = np.full(len(v), 0.60)
+        for m, haut in _ongles(infos, v):
+            r = r + (0.34 - r) * doux(1.10, 0.90, m) * haut
+        return r
+
+    fn.rugueux = satin
     return fn
 
 

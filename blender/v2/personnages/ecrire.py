@@ -104,10 +104,11 @@ def image(a, chemin, qualite, taille=None):
     return os.path.getsize(chemin)
 
 
-def kit(nom, lot, som, leger=512):
+def kit(nom, lot, som, leger=512, relief=None):
+    """Fichiers d'un corps ou d'une tête. `leger`, `relief` : largeur de la couleur pour téléphone et de la carte de relief, si elle doit réduire."""
     os.makedirs(SORTIE, exist_ok=True)
     g = Glb()
     g.maillage(nom, som["v"], som["n"], som["t"], som["os"], som["poids"], som["fait"], uv=som["uv"])
     b = os.path.join(SORTIE, nom)
-    return dict(glb=g.ecrire(b + ".glb"), couleur=image(lot["couleur"], b + ".webp", 82), relief=image(lot["nr"], b + "_relief.webp", 78), leger=image(lot["couleur"], b + "_leger.webp", 76, leger),
+    return dict(glb=g.ecrire(b + ".glb"), couleur=image(lot["couleur"], b + ".webp", 78), relief=image(lot["nr"], b + "_relief.webp", 74, relief), leger=image(lot["couleur"], b + "_leger.webp", 76, leger),
                 triangles=len(som["t"]), sommets=len(som["v"]))

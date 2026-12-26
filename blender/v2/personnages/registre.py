@@ -3,15 +3,18 @@ Qui est qui : silhouettes, personnes, teints. L'ordre des personnes est celui qu
 en ajouter à la fin, jamais en déplacer.
 """
 
-# `echelle` amène chaque silhouette à la taille voulue par la direction artistique
+# `echelle` amène chaque silhouette à la taille voulue par la direction artistique ; `trames` : l'étoffe de chaque pièce, quand celle que
+# donne sa finition ne convient pas (voir etoffe.py ; "" : aucune)
+DRAP, TOILE, JEAN = ({k: t for k in noms} for t, noms in (
+    ("drap", ("manteau", "col", "mancheG", "mancheD")), ("toile", ("veste", "col", "mancheG", "mancheD")), ("jean", ("salopette", "bretelles"))))
 SILHOUETTES = {
-    "critique": dict(module="critique", echelle=0.95),
-    "touriste": dict(module="touriste", echelle=1.03),
-    "retraite": dict(module="retraite", echelle=1.0),
-    "etudiante": dict(module="etudiante", echelle=1.02),
-    "parent": dict(module="parent", echelle=0.995),
-    "enfant": dict(module="enfant", echelle=1.0),
-    "createur": dict(module="createur", echelle=0.995),
+    "critique": dict(module="critique", echelle=0.95, trames=dict(DRAP, pantalon="serge", semelles="")),
+    "touriste": dict(module="touriste", echelle=1.03, trames=dict(TOILE, tricot="molleton", short="velours", natte="", reflex="", objectif="", lacets="", cordon="")),
+    "retraite": dict(module="retraite", echelle=1.0, trames=dict(plastron="popeline", col="popeline", mancheG="popeline", mancheD="popeline", pantalon="drap", lacets="", semelles="", parapluie="popeline")),
+    "etudiante": dict(module="etudiante", echelle=1.02, trames=dict(tee="molleton", blouson="serge", col="serge", mancheG="serge", mancheD="serge", pantalon="velours", lacets="", cordons="")),
+    "parent": dict(module="parent", echelle=0.995, trames=dict(TOILE, pantalon="jean", lacets="")),
+    "enfant": dict(module="enfant", echelle=1.0, trames=dict(JEAN, sweat="molleton", capuche="molleton", mancheG="molleton", mancheD="molleton", cordons="")),
+    "createur": dict(module="createur", echelle=0.995, trames=dict(veste="serge", revers="serge", mancheG="serge", mancheD="serge", pantalon="serge", chemise="popeline", colch="popeline", retrousseG="popeline", retrousseD="popeline", cravate="maille", lacets="")),
 }
 
 # identifiant, prénom, silhouette, fonction de la tête, teint, sang sous la peau

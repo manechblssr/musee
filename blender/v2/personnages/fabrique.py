@@ -12,8 +12,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+import etoffe
 import formes as f
-from atelier import FINITIONS, maille
+from atelier import maille, rugosite
 from corps import OS
 from pose import B2S, matrices, poids
 
@@ -21,6 +22,8 @@ from pose import B2S, matrices, poids
 # ombre propre de chaque finition : la peau rougit dans ses creux au lieu de griser
 CREUX = {"peau": (0.50, 0.92, 1.02), "tissu": (0.86, 0.90, 0.90), "laine": (0.86, 0.92, 0.92), "cheveux": (0.85, 0.92, 0.95)}
 FOND = {"peau": 0.14, "cheveux": 0.26, "laine": 0.16}                                 # l'ombre la plus dense de chaque matière
+# ce que l'œil suit sur une silhouette (contour du visage, manches, doigts, sourcils) garde plus de triangles que le reste
+FIN = {"peau": 1.35, "main": 1.5, "manche": 1.5, "sourcil": 1.6, "pantalon": 1.2, "salopette": 1.2, "sweat": 1.3}
 SSS = "#DF8271"
 
 
@@ -759,7 +762,7 @@ def srgb(c):
 def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), sss=SSS, marge=0.0035, poses=(), ombres=()):
     """
     Lot complet : {v, t, n, uv, os, poids, fait, couleur, nr}. Les coordonnées restent dans le repère de Blender ; `fait` porte par
-    sommet (part de peau du personnage, métal, rugosité). `poses` : angles des poses où une surface pourrait se découvrir ; `ombres` :
+    sommet (part de peau du personnage, métal ou numéro de trame, rugosité, reflet de l'œil). `poses` : angles des poses où une surface pourrait se découvrir ; `ombres` :
     (angles, part) de celles où mesurer l'occlusion, en plus de la pose de modelage. `autres` : (sommets, triangles, os) de ce qui
     entoure le lot.
     """
@@ -781,7 +784,8 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         if p.bas is None:
             if p.cache:
                 v, t = cacher(groupes[p.cache].index(i), poser[p.cache], autour=0.010 if p.nom == "peau" else 0.05 if p.nom.startswith(("manche", "plastron")) else 0.004)
-            v, t = alleger(v, t, max(12, int(p.budget * facteur)), p.garder(v) if p.garder else None)
+            fin = next((x for n, x in FIN.items() if p.nom.startswith(n)), 1.0)
+            v, t = alleger(v, t, max(12, int(p.budget * facteur * fin)), p.garder(v) if p.garder else None)
             v, t = affiner(v, t, (p.v, p.t), p.os, j, [matrices(j, a) for a, part in ombres if part == 1] if callable(p.os) else [])
             if not p.oeil:
                 v, t = deplisser(v, t, (p.v, p.t), denses[i], marge=0.003 if p.finition == "cheveux" else 0.0015)
@@ -850,7 +854,22 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         else:
             coul[m] = base
         nd[m] = n
-        rug[m] = FINITIONS[p.finition][0]
+        rug[m] = rugosite(p, x, n, ao[m])
+        # la matière prend le dessus sur l'aplat : fibres, usure, fil
+        nom = etoffe.trame(p)
+        if etoffe.poil(p) and p.finition == "cheveux":
+            t = etoffe.sens(p.v, dn, kd)[k]
+            t = t * np.sign(np.einsum("ijk,ik->ij", t, t[:, 0]))[..., None]
+            t = (t * w[..., None]).sum(1)
+            t -= n * np.einsum("ij,ij->i", t, n)[:, None]
+            t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
+            coul[m], nd[m] = etoffe.cheveux(x, n, t, coul[m], court=p.nom.startswith("sourcil"))
+        elif p.finition == "peau":
+            coul[m] = etoffe.peau(x, coul[m])
+        elif nom or etoffe.poil(p):
+            arete = (etoffe.courbure(p.v, dn, kd)[k] * w).sum(1)
+            c = etoffe.etoffe(nom or "laine", x, n, coul[m], arete, j, p.nom in ("pantalon", "salopette") and nom == "jean")
+            coul[m] = etoffe.piquer(nom, p, x, n, c, p.piqures)
     # occlusion, teintée selon la matière
     ao = np.maximum(ao, np.array([FOND.get(p.finition, 0.10) for p in pieces])[piece[q]])
     ex = np.array([CREUX.get(p.finition, (0.9, 0.9, 0.9)) for p in pieces])[piece[q]]
@@ -899,7 +918,7 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         R = carte()
     # sommets uniques (position, normale, uv, pièce)
     oss, wts, fait = [], [], []
-    for (v, _, _, _), p in zip(lots, pieces):
+    for (v, t, _, _), p in zip(lots, pieces):
         class Q:
             pass
         Q.v, Q.os = v, p.os
@@ -914,7 +933,9 @@ def fabriquer(pieces, j, taille=1024, taille_nr=None, facteur=1.0, autres=(), ss
         W4[W4 < 1e-3] = 0
         oss.append(O4)
         wts.append(W4 / W4.sum(1, keepdims=True))
-        fait.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0, FINITIONS[p.finition][0], p.oeil["reflet"] if p.oeil else 0.0], (len(v), 1)))
+        F_ = np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else etoffe.numero(p) * 8 / 255, 0.0, p.oeil["reflet"] if p.oeil else 0.0], (len(v), 1))
+        F_[:, 2] = rugosite(p, v, f.normales(v, t))
+        fait.append(F_)
     return dict(V=V, T=T, Nc=Nc, uv=uv, os=np.concatenate(oss), poids=np.concatenate(wts), fait=np.concatenate(fait), piece=piece, couleur=srgb(C), nr=R, ok=okc,
                 noms=[p.nom for p in pieces], ilots=nb, texels=(P, Nl, srgb(np.clip(clair, 0, 1)), piece[q], rug), lots=lots, denses=denses)
 
@@ -937,7 +958,7 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
     from regard import globe, teinte_oeil
     P, Nl, C, qp, rug = l["texels"]
     V, N, K, R, O, W, F_, T, dec = [], [], [], [], [], [], [], [], 0
-    moins_que = dict(chaussures=300)                                                      # en dessous, une basket s'effondre
+    moins_que = dict(chaussures=300, lunettes=280)                                        # en dessous, une basket s'effondre, une monture se coupe
     vues = [i for i, p in enumerate(pieces) if not (p.nom in sauf or p.nom.startswith(tuple(sauf) or ("\0",)))]
     part = {i: aires(*l["lots"][i][:2]).sum() ** 0.60 for i in vues if not pieces[i].oeil and pieces[i].nom not in fixes and pieces[i].loin is None}
     tot = sum(part.values())
@@ -948,7 +969,9 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
         if p.oeil:
             o = p.oeil
             ri, q = o["ri"], o["pupille"]
-            v, t = globe([ri * (q - 0.04), ri * (q + 0.05), ri * (1 - o["anneau"]), ri * 1.03, 66, 100], 8, o["r"], o["R"])
+            # les anneaux suivent la peinture, donnée en part de la largeur de l'iris et non de son angle : la pupille reste nette
+            a = lambda u: float(np.degrees(np.arcsin(u * np.sin(np.radians(ri)))))
+            v, t = globe([a(q - 0.06), a(q + 0.05), a((q + 1.05) / 2), a(0.955), a(1.04), 66, 100], 10, o["r"], o["R"])
             c = srgb(teinte_oeil(o, v / o["r"]) * 0.92)
             n = v / o["r"]
             v = v + o["c"]
@@ -984,7 +1007,7 @@ def lointain(l, pieces, cible, j, sauf=(), fixes=None):
         V.append(v)
         N.append(n)
         K.append(c)
-        R.append(np.full(len(v), FINITIONS[p.finition][0]))
+        R.append(rugosite(p, v, n))
         O.append(o4)
         W.append(w4 / w4.sum(1, keepdims=True))
         F_.append(np.tile([1.0 if p.chair else 0.0, 1.0 if p.finition == "metal" else 0.0], (len(v), 1)))
