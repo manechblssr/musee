@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../vendor/meshoptimizer/meshopt_decoder_reference.js";
 import { eclairer, lumiere, simple } from "./matieres.js";
+import { TRAME_CORPS, TRAME_LUMIERE, TRAME_TETE, trames } from "./trames.js";
 import { LITE } from "../core/device.js";
 import { insister } from "../core/reseau.js";
 
@@ -252,6 +253,10 @@ uniform highp sampler2D uOs;
   attribute vec3 aPeau;
   varying vec3 vPeau;
   varying vec4 vFait;
+  #ifdef TISSEE
+    varying vec3 vRepos;
+    varying vec3 vReposN;
+  #endif
 #endif
 vec4 ligneOs( int k ) {
   int r = int( aRang + 0.5 );
@@ -262,6 +267,10 @@ vec4 ligneOs( int k ) {
 `;
 const SOMMET_NORMALE = /* glsl */ `
 #include <beginnormal_vertex>
+#ifdef TISSEE
+  vRepos = position;
+  vReposN = normal;
+#endif
 vec4 os0 = ligneOs( 0 ), os1 = ligneOs( 1 ), os2 = ligneOs( 2 );
 objectNormal = vec3( dot( os0.xyz, objectNormal ), dot( os1.xyz, objectNormal ), dot( os2.xyz, objectNormal ) );
 `;
@@ -299,9 +308,10 @@ function lireRelief(sh) {
 }
 
 /**
- * La verrière dans les yeux. Aucun point blanc n'est peint sur l'iris : on dessine ici le vitrage tel que la cornée le renvoie, quatre
- * travées entre leurs fers, penché vers le nord du musée pour tout le monde. Il ne suit donc ni la tête ni le regard, il glisse sur
- * l'œil quand on tourne autour, et il baisse avec le jour. `vFait.w` dit où il se pose, juste sous la paupière de chacun.
+ * L'éclat des yeux : un rond franc du côté de la lumière, et un petit rappel en face, comme sur un œil dessiné. Aucun point blanc
+ * n'est peint sur l'iris : on le pose ici, tel que la cornée le renvoie, penché vers le nord du musée pour tout le monde. Il ne suit donc
+ * ni la tête ni le regard, il glisse sur l'œil quand on tourne autour, et il baisse avec le jour. `vFait.w` dit où il se pose, juste
+ * sous la paupière de chacun.
  */
 const REFLET = /* glsl */ `
 #include <lights_fragment_end>
@@ -309,32 +319,36 @@ float grainOeil = length( fwidth( geometryNormal ) );
 if ( vFait.w > 0.03 ) {
   vec3 vue = inverseTransformDirection( geometryViewDir, viewMatrix );
   vec2 face = normalize( vue.xz + 1e-4 );
-  vec2 cap = normalize( face + vec2( - face.y, face.x ) * ( 0.10 + 0.26 * dot( vec2( - face.y, face.x ), vec2( 0.32, 0.95 ) ) ) );
+  // de côté, jamais au milieu de la pupille : un éclat centré fait un regard vide
+  vec2 travers = vec2( - face.y, face.x );
+  float nord = dot( travers, vec2( 0.32, 0.95 ) );
+  vec2 cap = normalize( face + travers * 0.30 * nord / sqrt( nord * nord + 0.05 ) );
   float pente = vFait.w * 1.0472;
   vec3 centre = reflect( - vue, vec3( cap.x * cos( pente ), sin( pente ), cap.y * cos( pente ) ) );
   vec3 rayon = reflect( - vue, inverseTransformDirection( geometryNormal, viewMatrix ) );
   vec3 cote = normalize( vec3( - centre.z, 0.0, centre.x ) );
   float loin = dot( rayon, centre );
   vec2 q = vec2( dot( rayon, cote ), dot( rayon, cross( centre, cote ) ) ) / max( loin, 0.05 );
-  q /= vec2( 0.35 - 0.26 * q.y, 0.20 );
-  float flou = grainOeil * 5.0;
-  vec2 coin = max( abs( q ) - 0.72, 0.0 );
-  float vitre = smoothstep( flou, - flou, length( coin ) - 0.28 ) * step( 0.05, loin );
-  float fer = abs( fract( q.x * 2.0 ) - 0.5 );
-  vitre *= mix( 0.42 + 0.58 * smoothstep( 0.035 - flou, 0.055 + flou, 0.5 - fer ), 0.85, smoothstep( 0.12, 0.30, flou ) ); // de tout près, les fers restent un voile
+  float flou = grainOeil * 2.0;
+  float eclat = smoothstep( 0.06 + flou, - 0.06 - flou, length( q / vec2( 1.0, 1.12 ) ) - 0.255 ) * step( 0.05, loin );
+  // le rappel : plus petit, plus pâle, de l'autre côté de la pupille
+  vec3 oppose = reflect( - vue, vec3( ( 2.0 * face - cap ).x, - 0.42, ( 2.0 * face - cap ).y ) * 0.92 );
+  eclat = max( eclat, 0.34 * smoothstep( 0.05 + flou, - 0.05 - flou, distance( rayon, normalize( oppose ) ) - 0.12 ) );
   vec3 ciel = LUMIERE_OEIL;
-  vitre *= 0.84;
-  reflectedLight.directDiffuse *= 1.0 - vitre;
-  reflectedLight.indirectDiffuse *= 1.0 - vitre;
-  reflectedLight.directSpecular += ciel * vitre;
+  eclat *= 0.90;
+  // les autres reflets de la salle, nets sur une surface aussi polie, mettaient des carreaux gris dans l'iris
+  reflectedLight.indirectSpecular *= 0.22 * ( 1.0 - eclat );
+  reflectedLight.directDiffuse *= 1.0 - eclat;
+  reflectedLight.indirectDiffuse *= 1.0 - eclat;
+  reflectedLight.directSpecular = ciel * eclat;
 }
 `;
 
 /** Ajoute à une matière le pli des os et, de près, la couleur de peau de la personne. */
-function habiller(mat, os, { pres, sondes, souffle = null }) {
-  if (simple) sondes = false;
-  // si la carte graphique refuse la lumière cuite (matieres.js, simplifier), le personnage garde ses os et ses couleurs
-  mat.userData.sansCuisson = () => { habiller(mat, os, { pres, sondes: false, souffle }); mat.needsUpdate = true; };
+function habiller(mat, os, { pres, sondes, souffle = null, tissee = pres }) {
+  if (simple) sondes = tissee = false;
+  // si la carte graphique refuse la lumière cuite (matieres.js, simplifier), le personnage garde ses os et ses couleurs, sans le fil des étoffes
+  mat.userData.sansCuisson = () => { habiller(mat, os, { pres, sondes: false, souffle, tissee: false }); mat.needsUpdate = true; };
   if (sondes) eclairer(mat, { mode: "sonde", vivant: true, ...(pres ? { nr: Boolean(mat.normalMap) } : { teinte: true, parSommet: true }) });
   const avant = sondes ? mat.onBeforeCompile : null;
   const cle = sondes ? mat.customProgramCacheKey() : "libre";
@@ -344,19 +358,21 @@ function habiller(mat, os, { pres, sondes, souffle = null }) {
     else lireTeinte(sh);
     sh.uniforms.uOs = os;
     if (souffle) sh.uniforms.uSouffle = souffle;
-    sh.vertexShader = (pres ? "#define PRES\n" : "") + (souffle ? "#define SOUFFLE\n" : "") + sh.vertexShader
+    if (tissee) Object.assign(sh.uniforms, trames());
+    sh.vertexShader = (pres ? "#define PRES\n" : "") + (tissee ? "#define TISSEE\n" : "") + (souffle ? "#define SOUFFLE\n" : "") + sh.vertexShader
       .replace("#include <common>", `#include <common>\n${SOMMET_TETE}`)
       .replace("#include <beginnormal_vertex>", SOMMET_NORMALE)
       .replace("#include <begin_vertex>", SOMMET_POSITION);
     if (pres) {
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vPeau;\nvarying vec4 vFait;")
+        .replace("#include <common>", `#include <common>\nvarying vec3 vPeau;\nvarying vec4 vFait;${tissee ? TRAME_TETE : ""}`)
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vPeau, vFait.x );")
-        .replace("#include <normal_fragment_begin>", `metalnessFactor = vFait.y;\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`)
-        .replace("#include <lights_fragment_end>", REFLET.replace("LUMIERE_OEIL", sondes ? "vSpot * 1.15 + 0.10" : "vec3( 0.95 )"));
+        .replace("#include <normal_fragment_begin>", `metalnessFactor = step( 0.97, vFait.y );\n${mat.roughnessMap ? "" : "roughnessFactor = max( vFait.z, 0.08 );\n"}#include <normal_fragment_begin>`)
+        .replace("#include <emissivemap_fragment>", `${tissee ? TRAME_CORPS : ""}#include <emissivemap_fragment>`)
+        .replace("#include <lights_fragment_end>", (tissee ? REFLET.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${TRAME_LUMIERE}`) : REFLET).replace("LUMIERE_OEIL", sondes ? "vSpot * 1.15 + 0.10" : "vec3( 0.95 )"));
     }
   };
-  mat.customProgramCacheKey = () => `personnage|${cle}|${pres ? "pres" : "foule"}|${mat.roughnessMap ? "nr" : ""}|${souffle ? "souffle" : ""}`;
+  mat.customProgramCacheKey = () => `personnage|${cle}|${pres ? "pres" : "foule"}|${mat.roughnessMap ? "nr" : ""}|${tissee ? "tissee" : ""}|${souffle ? "souffle" : ""}`;
   return mat;
 }
 
@@ -441,6 +457,7 @@ export async function chargerPersonnages() {
   // le registre est revérifié à chaque visite et date les autres fichiers : une forme gardée en cache ne reçoit pas la texture d'une autre version
   const registre = await insister(() => fetch(`${DOSSIER}personnages.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`personnages.json : ${r.status}`)))));
   const fichier = (nom) => `${DOSSIER}${nom}?v=${registre.version}`;
+  if (!simple) trames(); // tissées pendant le chargement, pas à l'approche du premier visiteur
   const foule = await insister(() => lecteur().loadAsync(fichier("foule.glb")));
   const basses = new Map();
   foule.scene.updateMatrixWorld(true);

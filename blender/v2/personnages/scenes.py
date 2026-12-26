@@ -6,7 +6,8 @@ squelette et ses animations ; trois têtes interchangeables), et sa planche de v
     python -X utf8 blender/v2/personnages/scenes.py [silhouette ...]          → blender/v2/personnages/scenes/<silhouette>.blend
     python -X utf8 blender/v2/personnages/scenes.py --planches [silhouette ...]   → docs/captures/personnages/<silhouette>.jpg
 
-Les textures restent dans assets/models/personnages : les scènes montrent exactement ce que montre le site.
+Les textures restent dans assets/models/personnages : les scènes montrent ce que montre le site, sauf le fil des
+étoffes et le grain de la peau, que le site tisse lui-même (assets/js/world/trames.js).
 """
 import base64
 import json
@@ -136,12 +137,13 @@ def maillage(nom, s, mat):
     q = s["uv"][coin].copy()
     q[:, 1] = 1 - q[:, 1]
     uv.uv.foreach_set("vector", q.astype(np.float32).ravel())
-    for k, nom_a in ((0, "peau"), (1, "metal")):
+    peau, metal, rug, reflet = s["fait"][premier].T
+    metal = metal > 0.97                                                                     # en dessous, c'est un numéro de trame (etoffe.py)
+    for nom_a, x in (("peau", peau), ("metal", metal)):
         a = me.attributes.new(nom_a, "FLOAT", "POINT")
-        a.data.foreach_set("value", s["fait"][premier, k].astype(np.float32))
-    metal, rug, reflet = s["fait"][premier, 1:4].T
+        a.data.foreach_set("value", x.astype(np.float32))
     a = me.attributes.new("vernis", "FLOAT", "POINT")
-    a.data.foreach_set("value", np.where(reflet > 0, atelier.VERNIS["oeil"][0], np.where((metal < 0.5) & (rug < 0.24), atelier.VERNIS["vernis"][0], 0)).astype(np.float32))
+    a.data.foreach_set("value", np.where(reflet > 0, atelier.VERNIS["oeil"][0], np.where(~metal & (rug < 0.24), atelier.VERNIS["vernis"][0], 0)).astype(np.float32))
     me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
     me.normals_split_custom_set(s["n"][coin].tolist())
     me.materials.append(mat)

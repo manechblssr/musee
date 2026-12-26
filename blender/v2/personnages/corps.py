@@ -143,6 +143,7 @@ def manche(j, c, r, plis=1.0, col=0.0):
           rides(m - u2 * 0.035, u2, 0.05, 0.0035 * plis, 0.026)]
     g = f.relief(g, somme(*fr))
     bout = demi_espace(m + u2 * col, u2)
+    f.ourlet(m + u2 * col, u2)
     return inter(g, bout, k=0.004)
 
 
@@ -155,6 +156,8 @@ def jambes(j, r, bas, taille=None, expo=2.2, plis=1.0, k=0.03, pli=0.0, tasse=1.
           rides([p[0], p[1], bas + 0.025], (0, 0, 1), 0.075, 0.0060 * plis * tasse, 0.030), rides([h[0] * 0.4, h[1] - 0.05, h[2] - 0.05], (0.5, 0, 1), 0.07, 0.0055 * plis, 0.030)]
     l = f.relief(l, somme(*ge, *([creux([(g[0], -0.2, h[2]), (g[0], -0.2, bas)], 0.004, -pli, fin=None)] if pli else [])))
     l = inter(l, demi_espace((0, 0, bas), (0, 0, -1)), k=0.004)
+    for s in (1, -1):
+        f.ourlet((s * p[0], p[1], bas), (0, 0, -1), 0.016, 0.17)
     # un jour entre les jambes : soudées au modelage, elles tireraient un voile en s'écartant
     l = moins(miroir(l), boite((0, 0, h[2] / 2), (JOUR, 0.5, h[2] / 2), rond=0.002), k=0.006)
     if taille:

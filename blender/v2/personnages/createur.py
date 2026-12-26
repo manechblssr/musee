@@ -11,7 +11,7 @@ from fabrique import alleger
 from corps import basket, bouton, entrejambe, jambes, manche, poids_avant_bras, poids_bras, poids_jambes, poids_tronc, squelette, sur, poids_cheville
 from formes import boite, coller, coque, creux, cylindre, demi_espace, doux, ell, entoile, inter, libre, loft, miroir, moins, rides, rot, somme, tore, tube, union, unite
 from pose import prise
-from regard import yeux
+from regard import ovale, yeux
 from tetes import carnation, paupieres_haut, poids_visage, sourcils, traits, visage
 
 GABARIT = dict(
@@ -29,8 +29,7 @@ GABARIT = dict(
     plis=[([(0.061, 1.476), (0.072, 1.460), (0.071, 1.442)], 0.0060, 0.0036)],
     joue=(0.094, -0.110, 1.490), rj=(0.038, 0.05, 0.032), fard_joue=0.12,
     # il accueille : le regard ouvert sous une paupière à double pli, les coins à peine tombants, le bas remonté par le sourire
-    regard=dict(nez=(-0.77, -0.03), tempe=(0.86, -0.07), haut=[(-0.46, 0.35), (-0.04, 0.45), (0.46, 0.31)], bas=[(-0.42, -0.30), (0.08, -0.37), (0.56, -0.30)],
-                pli=(0.06, 0.13, 0.10), chair=(0.225, 0.125), fond=0.22, D=dict(haut=[(-0.46, 0.33), (-0.04, 0.41), (0.46, 0.27)], pli=(0.05, 0.10, 0.06))),
+    regard=dict(ovale(0.82, 0.42, 0.34, -0.02), pli=(0.02, 0.09, 0.06), chair=(0.220, 0.135), fond=0.10),
 )
 
 
@@ -39,7 +38,7 @@ def tete_manech():
     g = dict(GABARIT)
     nue, rep = visage(g)
     P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=carnation(g, rep, sss, "#CB6F62", force=1.05), budget=2600, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(g, iris="#8A5A2B", vers=(0, 0), t_iris=0.46, anneau=0.20)
+    P += yeux(g, iris="#8A5A2B", t_iris=0.60, vers=(0, 0))
     P += paupieres_haut(g, peau, sss)
     P += sourcils(rep["lisse"], [(0.030, 1.676), (0.062, 1.693), (0.092, 1.703), (0.108, 1.695), (0.126, 1.672)], [0.0115, 0.0125, 0.0110, 0.0090, 0.0045], "#54341C", avance=0.005, sillons=(7, 0.0018), D=[(0.028, 1.664), (0.056, 1.671), (0.084, 1.676), (0.104, 1.672), (0.124, 1.656)])
     # tignasse bouclée : chaque mèche part du crâne, gonfle, puis se referme en virgule
@@ -82,7 +81,7 @@ def tete_manech():
         gros = (1.0, 0.78, 1.10, 0.86, 0.92, 1.06, 0.74, 1.08, 0.82, 1.02, 0.80)[k]
         boucle(a, e, L * (0.5 + 0.5 * gros), w * gros, c, penche=(10, -14, 6, 18, -8, 12, -20, 4, 16, -12, 0)[k], rayon=(0.27, 0.23, 0.30, 0.25, 0.28, 0.26, 0.22, 0.29, 0.24, 0.27, 0.25)[k], ferme=(3.9, 3.3, 4.2, 3.6, 4.0, 3.5, 4.3, 3.7, 3.2, 4.1, 3.6)[k])
     tout = union(*M, k=0.004)
-    P.append(sculpter("cheveux", tout, 0.0026, chev, "cheveux", tete=True, bas=leger.joindre(alleger(*f.mailler(M[0], 0.005), 700), *fines), loin=alleger(*f.mailler(tout, 0.004), 560), os=lambda v: (lambda t: {"tete": 1 - t, "meche": t})(doux(1.74, 1.90, v[:, 2]) * 0.8),
+    P.append(sculpter("cheveux", tout, 0.0026, chev, "cheveux", tete=True, bas=leger.joindre(alleger(*f.mailler(M[0], 0.005), 700), *fines), loin=alleger(*f.mailler(tout, 0.004), 1300), os=lambda v: (lambda t: {"tete": 1 - t, "meche": t})(doux(1.74, 1.90, v[:, 2]) * 0.8),
                       peindre=lambda v, n, c: melanger(melanger(c, "#B07A48", doux(0.15, 0.9, n[:, 2]) * 0.50), "#5A3720", doux(1.62, 1.46, v[:, 2]) * 0.45)))
     g["meche"] = (0, 0.030, 1.700)
     return P, g

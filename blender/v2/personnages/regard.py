@@ -1,9 +1,13 @@
 """
 L'œil et ce qui l'entoure. La peau passe sur le globe et s'ouvre selon un contour dessiné pour chaque personne ; la paupière du
-haut est une pièce à part, qui glisse sous le pli quand elle cligne ; la cornée bombe devant l'iris.
+haut est une pièce à part, qui glisse sous le pli quand elle cligne ; la cornée bombe à peine devant l'iris.
+
+Ce sont des yeux de dessin animé sur des visages de dessin animé : un ovale simple, pareil des deux côtés, un grand iris que la
+paupière du haut coupe toujours, aucun détail d'anatomie (ni caroncule, ni bord humide). Une mimique se joue avec les sourcils et la
+hauteur des paupières, jamais avec deux yeux de tailles différentes : c'est ce qui rendait les premiers visages inquiétants.
 
 Le contour se donne vu de face, en rayons de globe : x va du nez (négatif) à la tempe (positif), z monte. Il est décrit dans
-g["regard"], et `D` y porte ce qui change pour l'œil droit :
+g["regard"], le plus souvent avec `ovale` ; `D` y porte ce qui change pour l'œil droit :
 
     nez, tempe        les deux coins (x, z)
     haut, bas         points du bord de chaque paupière entre les coins, du nez à la tempe
@@ -11,7 +15,6 @@ g["regard"], et `D` y porte ce qui change pour l'œil droit :
                       bord (pas de pli visible) ; négatif, elle retombe dessus
     chair             épaisseur de peau au-dessus et au-dessous de l'ouverture
     fond              creux de l'orbite entre l'arcade et la paupière
-    larme             taille de la caroncule
     taille            grosseur du globe
     trait             (couleur, épaisseur) : ligne des cils au bord de la paupière du haut ; sans couleur, un brun tiré de la peau
     epais, mince      épaisseur de la paupière mobile devant la cornée, puis vers les coins
@@ -23,11 +26,22 @@ import formes as f
 from atelier import Piece, melanger
 from formes import creux, doux, ell, libre, moins, rot
 
+
+
+def ovale(large=0.80, haut=0.44, bas=0.42, incline=0.0, cime=0.0, milieu=0.02, plat=(2.0, 2.0), coin=0.60):
+    """
+    Une ouverture ronde et simple. `large` : demi-largeur ; `haut`, `bas` : hauteur de chaque bord au plus loin (un `haut` petit : la
+    paupière pèse ; un `bas` petit : la joue pousse) ; `incline` : la tempe plus haute que le nez ; `cime` : le sommet glisse vers la
+    tempe ; `plat` : au-dessus de 2, le bord du haut, puis du bas, s'aplatit ; `coin` : 0.5 pour des coins tout ronds, plus pour les effiler.
+    """
+    t = -np.cos(np.linspace(0, np.pi, 13))
+    x, u = milieu + large * t, np.clip(t - cime * (1 - t * t), -1, 1)
+    h, b = (s * e * (1 - np.abs(u) ** p) ** coin + incline * t for s, e, p in ((1, haut, plat[0]), (-1, bas, plat[1])))
+    return dict(nez=(x[0], h[0]), tempe=(x[-1], h[-1]), haut=list(zip(x[1:-1], h[1:-1])), bas=list(zip(x[1:-1], b[1:-1])))
+
+
 DEFAUT = dict(
-    nez=(-0.80, -0.08), tempe=(0.86, 0.02),
-    haut=[(-0.42, 0.34), (0.0, 0.46), (0.50, 0.34)],
-    bas=[(-0.40, -0.36), (0.12, -0.46), (0.58, -0.32)],
-    pli=(0.03, 0.12, 0.08), chair=(0.215, 0.115), fond=0.20, larme=1.0, taille=1.0, epais=0.082, mince=0.034, ourlet=0.080, raccord=0.42, bord=0.42, trait=(None, 0.050),
+    **ovale(), pli=(0.02, 0.07, 0.05), chair=(0.205, 0.125), fond=0.08, taille=1.0, epais=0.082, mince=0.034, ourlet=0.080, raccord=0.50, bord=0.42, trait=(None, 0.060),
 )
 JEU = 0.020                                                                # entre la paupière mobile et la peau qui la couvre
 _X = np.linspace(-0.985, 0.985, 395)
@@ -56,7 +70,7 @@ class Ouverture:
         # au-delà des coins, la chair suit la hauteur du coin : sans quoi les bords, qui s'y croisent, y feraient un crochet
         dans = np.flatnonzero(ecart <= 0)
         self.mp, self.mb = (np.interp(_X, _X[dans], a[dans]) for a in (self.ap, self.ab))
-        self.lh, self.lb, self.lp = (1 / np.sqrt(1 + (np.gradient(a, _X) * (1 - _X ** 2)) ** 2) for a in (self.ah, self.ab, self.ap))
+        self.lh, self.lb, self.lp = (1 / np.sqrt(1 + self._pente(a) ** 2) for a in (self.ah, self.ab, self.ap))
 
     @staticmethod
     def _bord(pts, sens):
@@ -69,6 +83,12 @@ class Ouverture:
     @staticmethod
     def _angle(z):
         return np.arcsin(np.clip(z / np.sqrt(1 - _X ** 2), -0.999, 0.999))
+
+    @staticmethod
+    def _pente(a):
+        """Pente d'un bord, adoucie près des coins : l'ovale y tombe à pic, et la distance mesurée en travers creuserait un pli au-dessus."""
+        p = np.clip(np.gradient(a, _X) * (1 - _X ** 2), -1.2, 1.2)
+        return np.convolve(np.pad(p, 8, mode="edge"), np.full(17, 1 / 17), "valid")
 
     def lire(self, P):
         """Coordonnées sur le globe : distance au centre (en rayons), x, inclinaison (0 devant, positive vers le haut)."""
@@ -144,9 +164,9 @@ def envelopper(corps, g):
 
 
 def percer(corps, g):
-    """Ouvre la peau, creuse le logement de la paupière mobile, pose la caroncule."""
+    """Ouvre la peau et creuse le logement de la paupière mobile."""
     for o in ouvertures(g):
-        k, r, c, s = o.k, o.r, o.c, o.s
+        r, c = o.r, o.c
 
         def trou(P, o=o):
             _, p, b, rho, _, a = o.ecarts(P)
@@ -160,10 +180,6 @@ def percer(corps, g):
 
         corps = moins(corps, libre(trou, c, r * 1.9), k=0.095 * r)
         corps = moins(corps, libre(logement, c, r * 1.2), k=0.030 * r)
-        if k["larme"]:
-            x, z = o.nez + [0.085, -0.012]
-            y = -np.sqrt(max(1.01 - x * x - z * z, 0))
-            corps = f.union(corps, ell(c + np.array([s * x, y, z]) * r, np.array([0.085, 0.045, 0.055]) * r * k["larme"], rot("z", -s * 50)), k=0.03 * r)
     return corps
 
 
@@ -285,10 +301,10 @@ def _reflet(o, R, ri, bombe):
     return float(np.clip((a + np.arctan(pente)) / np.radians(60), 0.05, 1.0))
 
 
-def yeux(g, iris="#5A3A22", vers=(0, 0), t_iris=0.44, blanc="#EEE7DC", pupille=0.46, converge=3, anneau=0.16, lueur=0.5, bombe=0.075, arc=None, D=None):
+def yeux(g, iris="#5A3A22", vers=(0, 0), t_iris=0.58, blanc="#F1EBE1", pupille=0.54, converge=3, anneau=0.30, lueur=0.6, bombe=0.050, arc=None, D=None):
     """
     Les deux globes. `vers` : regard au repos (vers sa gauche, vers le haut), en degrés ; `t_iris` : rayon de l'iris, en rayons de
-    globe ; `anneau` : part sombre au bord de l'iris ; `lueur` : clarté du croissant opposé à la verrière ;
+    globe ; `anneau` : part de l'iris qui fonce doucement vers son bord ; `lueur` : clarté du bas de l'iris, opposé à la verrière ;
     `arc` : (teinte, force) de l'anneau pâle que l'âge dépose au bord de la cornée ; `D` : ce qui change à droite.
     """
     P = []
@@ -301,7 +317,7 @@ def yeux(g, iris="#5A3A22", vers=(0, 0), t_iris=0.44, blanc="#EEE7DC", pupille=0
         d = dict(k, c=o.c, r=o.r, R=R, ri=ri, cote=o.s, reflet=_reflet(o, R, ri, bombe))
         v, t = globe(np.linspace(1.2, 112, 84), 96, o.r, R, ri, bombe)
         x = Piece("oeil" + nom, v + o.c, t, teinte_oeil(d, v / np.linalg.norm(v, axis=1, keepdims=True)), "oeil", os="oeil" + nom, dense=3.0, tete=True)
-        vb, tb = globe([ri * 0.38, ri * 0.74, ri * 1.04, 52, 80, 110], 18, o.r, R, ri, bombe)
+        vb, tb = globe([ri * 0.28, ri * 0.55, ri * 0.80, ri * 1.02, 48, 64, 84, 110], 26, o.r, R, ri, bombe)
         x.bas = (vb + o.c, tb)
         x.oeil = d
         P.append(x)
@@ -315,16 +331,15 @@ def teinte_oeil(o, D):
     ri = np.sin(np.radians(o["ri"]))
     u = s / ri
     c = np.tile(f.lineaire(o["blanc"]), (len(D), 1))
-    c = melanger(c, "#C9A596", doux(0.72, 1.0, s) * 0.45)                             # rosé vers les coins
+    c = melanger(c, "#D9BFB0", doux(0.74, 1.0, s) * 0.40)                             # l'œil tourne : son bord se réchauffe
     ir = f.lineaire(o["iris"])
     x, z = d[:, 0] / ri, d[:, 2] / ri
-    # la lumière de la verrière entre par le haut et ressort en bas, en un croissant fondu
-    q = doux(0.62, 1.02, np.hypot(x, z - 0.42)) * o["lueur"]
-    disque = ir[None] * (0.80 + 0.95 * q)[:, None] + 0.035 * q[:, None]
-    bord = 1 - o["anneau"]
-    disque = melanger(disque, ir * 0.20, doux(bord - 0.09, bord + 0.05, u))
+    # deux tons fondus : sombre sous la paupière, clair en bas, là où la lumière de la verrière ressort
+    q = doux(0.45, -0.75, z + 0.25 * x * x) * o["lueur"]
+    disque = ir[None] * (0.62 + 1.05 * q)[:, None] + 0.030 * q[:, None]
+    disque = melanger(disque, ir * 0.30, doux(1 - o["anneau"], 1.04, u) * 0.80)
     if o.get("arc"):
         disque = melanger(disque, o["arc"][0], doux(0.74, 0.88, u) * (1 - doux(0.92, 0.99, u)) * o["arc"][1])
-    disque = melanger(disque, "#0B0807", 1 - doux(o["pupille"] - 0.035, o["pupille"] + 0.045, u))
-    m = (1 - doux(0.985, 1.025, u))[:, None]
+    disque = melanger(disque, "#120C0A", 1 - doux(o["pupille"] - 0.07, o["pupille"] + 0.07, u))
+    m = (1 - doux(0.965, 1.035, u))[:, None]
     return c * (1 - m) + disque * m

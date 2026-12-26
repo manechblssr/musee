@@ -1056,9 +1056,10 @@ async function boot() {
     dressed.map.placer(s, salleSurvolee === currentRoom);
 
     miroir?.rendre(camera, currentRoom);
+    // toujours, même quand tout se dessine : les visiteurs se montrent d'après cette liste de salles
+    visibilite.update(camera);
     // le soleil a bougé : une image où tout le bâtiment projette son ombre
     if (renderer.shadowMap.needsUpdate) visibilite.toutVoir(true);
-    else visibilite.update(camera);
     renderer.render(scene, camera);
     visibilite.toutVoir(false);
 

@@ -397,6 +397,15 @@ def tube(pts, r, n=None, haut=(0, 0, 1), torsion=0.0, sillons=None, bout=None, m
     return Forme(f, m, float((np.linalg.norm(c - m, axis=1) + rr.max(1)).max()))
 
 
+COUTURES = []                                                                          # celles du corps en cours de modelage (voir produire.modeler)
+
+
+def ourlet(centre, axe, retrait=0.014, portee=0.15):
+    """Bord d'une manche ou d'une jambe : le fil en fera le tour à `retrait` mètres. `axe` : vers le dehors."""
+    a = np.asarray(axe, float)
+    COUTURES.append(("bord", np.asarray(centre, float), a / np.linalg.norm(a), retrait, portee))
+
+
 def creux(pts, larg, prof, fin=(0.2, 0.2), n=None):
     """
     Pli de peau ou couture : creuse la surface le long d'une ligne (à donner à `relief`, qui la plaque sur la surface : un tracé
@@ -420,7 +429,13 @@ def creux(pts, larg, prof, fin=(0.2, 0.2), n=None):
             r[m] = -F(prof) * e
         return r
 
-    fn.sur = lambda a: creux(endroit(a, coller(a, courbe(pts, 33), pas=12)), larg, prof, fin, n or max(17, (len(pts) - 1) * 4 + 1))
+    def sur(a):
+        q = endroit(a, coller(a, courbe(pts, 33), pas=12))
+        if prof > 0 and larg <= 0.006:                                                 # une couture : la cuisson y passera le fil (etoffe.piquer)
+            COUTURES.append(("pli", np.asarray(q, float), larg))
+        return creux(q, larg, prof, fin, n or max(17, (len(pts) - 1) * 4 + 1))
+
+    fn.sur = sur
     return fn
 
 

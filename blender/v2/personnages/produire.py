@@ -60,7 +60,17 @@ def placer(p, e, d):
 
 def modeler(silhouette, personne=None):
     m = importlib.import_module(SILHOUETTES[silhouette]["module"])
+    import etoffe
+    import formes
+    formes.COUTURES.clear()
     C, j = m.corps()
+    lignes, trames = list(formes.COUTURES), SILHOUETTES[silhouette].get("trames", {})
+    for p in C:
+        p.trame = trames.get(p.nom, p.trame)
+        if etoffe.trame(p) in etoffe.FIL:
+            p.piqures = etoffe.proches(p, lignes)
+        if p.nom == "chaussures":                                                        # petites et peintes de près : il leur faut des pixels
+            p.dense *= 1.8
     H = None
     if personne:
         from tetes import PIVOT, articulations
@@ -101,7 +111,7 @@ def ombres(silhouette, qui):
     return [(P["debout"], 1), (P["marche"], 1)] + [(P[n], 0.65) for n, o in bouge.items() if o]
 
 
-def cuire(silhouette, qui, taille=1024, relief=512):
+def cuire(silhouette, qui, taille=None, relief=1024):
     """Cuit le corps (`qui` vaut None) ou la tête d'une personne, avec l'autre partie autour pour l'occlusion."""
     import atelier
     import fabrique as F
@@ -114,12 +124,15 @@ def cuire(silhouette, qui, taille=1024, relief=512):
         p.cache = p.cache or ("tete" if p.nom in ("peau", "cheveux", "barbe") else None)
         if p.nom == "peau":
             p.budget = int(p.budget * 2.0)                                               # les bords des yeux et des lèvres en demandent
+        if p.finition == "cheveux":
+            p.dense *= 2.5 if p.nom.startswith("sourcil") else 1.5                        # sans pixels, pas de fibres
     verres = [p for p in H if p.finition == "verre"]                                      # transparents : le site les dessine à part, d'après leurs seules mesures
     H = [p for p in H if p.finition != "verre"]
     lot, reste = (H, C) if qui else (C, H)
     autres = [(*(F.alleger(p.v, p.t, 1500) if len(p.t) > 1500 else (p.v, p.t)), p.os) for p in reste]
     k = SILHOUETTES[silhouette]
-    l = F.fabriquer(lot, j, taille, relief, k.get("facteur", 1.0), autres=autres, sss=p0[5], poses=[dict(machoire=(12, 0, 0))] if qui else essais(silhouette, j),
+    taille = taille or (1280 if qui else 1536)                                            # un corps étale bien plus d'étoffe qu'une tête
+    l = F.fabriquer(lot, j, taille, relief, k.get("facteur", 1.5), autres=autres, sss=p0[5], poses=[dict(machoire=(12, 0, 0))] if qui else essais(silhouette, j),
                     ombres=ombres(silhouette, qui))
     s = F.sommets(l)
     b = F.lointain(l, lot, 1900 if qui else 2600, j, sauf=("lacets", *getattr(m, "SANS_FOULE", ())), fixes=dict(peau=620, cheveux=520) if qui else None)
@@ -168,7 +181,7 @@ def assembler():
             if p[2] != nom or not os.path.exists(f):
                 continue
             r = pickle.load(open(f, "rb"))
-            total[p[0]] = ecrire.kit(p[0], r["lot"], r["sommets"])
+            total[p[0]] = ecrire.kit(p[0], r["lot"], r["sommets"], relief=768)
             b = r["foule"]
             foule.maillage(p[0], b["v"], b["n"], b["t"], b["os"], b["poids"], teinte=teinte(b))
             q = dict(id=p[0], nom=p[1], corps=nom, peau=p[4], haut=round(float(r["sommets"]["v"][:, 2].max()), 3), cils=r["cils"], articulations=place(r["articulations"]))
@@ -194,7 +207,7 @@ if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if "--un" in sys.argv:                                                     # processus fils : un seul lot
         q = next((p for p in PERSONNES if p[0] == a[0]), None)
-        cuire(q[2] if q else a[0], q, relief=512 if q else SILHOUETTES[a[0]].get("relief", 512))
+        cuire(q[2] if q else a[0], q)
         sys.exit()
     lots = [n for n in list(SILHOUETTES) + [p[0] for p in PERSONNES] if not a or n in a or next((p[2] for p in PERSONNES if p[0] == n), None) in a]
     if "--assembler" not in sys.argv:

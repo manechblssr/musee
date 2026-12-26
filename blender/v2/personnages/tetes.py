@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 import formes as f
 import leger
 import regard
-from anatomie import levres, oreille, sourcil
+from anatomie import levres, oreille
 from atelier import melanger, sculpter
 from formes import creux, doux, ell, inter, libre, loft, miroir, moins, poser, somme, tube, union
 
@@ -59,7 +59,7 @@ def visage(g):
             z, y = np.interp(x, L[:, 0], L[:, 2]), np.interp(x, L[:, 0], L[:, 1])
             t = np.clip((x - x0) / (x1 - x0), 0, 1)
             fond = 0.006 + 0.016 * np.clip(1 - np.abs(2 * t - 1) ** 2.5, 0, 1)
-            h = b.get("fente", 0.0018) + 0.0020 * doux(0.000, 0.010, P[:, 1] - y)
+            h = b.get("fente", 0.0018) * (0.30 + 0.70 * np.clip(1 - np.abs(2 * t - 1) ** 3, 0, 1)) + 0.0020 * doux(0.000, 0.010, P[:, 1] - y)      # elle s'éteint aux commissures
             return np.maximum(np.maximum(np.abs(P[:, 2] - z) * np.interp(x, L[:, 0], droit) - h, P[:, 1] - y - fond), np.maximum(x0 + 0.0015 - x, x - x1 + 0.0015))
 
         corps = moins(corps, libre(fente, (0, L[:, 1].mean(), L[:, 2].mean()), (x1 - x0) / 2 + 0.03), k=0.0012)
@@ -84,12 +84,28 @@ def visage(g):
     return regard.percer(corps, g), dict(lisse=lisse, bouche=p)
 
 
+def contour_du_rire(haut, bas, n=33):
+    """
+    Les deux bords d'une bouche ouverte, vus de face : des courbes, pas des segments, qui se rejoignent en un coin arrondi.
+    """
+    h, b = (f.courbe(np.array(sorted(l), float), 129) for l in (haut, bas))
+    x0, x1 = max(h[0, 0], b[0, 0]), min(h[-1, 0], b[-1, 0])
+    x = (x0 + x1) / 2 - (x1 - x0) / 2 * np.cos(np.linspace(0, np.pi, n))                # plus serré vers les coins, où la courbe tourne
+    zh, zb = (np.interp(x, np.maximum.accumulate(l[:, 0]), l[:, 1]) for l in (h, b))
+    t = np.abs(2 * (x - x0) / (x1 - x0) - 1)
+    mi = (zh + zb) / 2
+    e = np.maximum(1 - t ** 9, 0) ** 0.5                                                             # la hauteur s'annule en rond au coin, au lieu d'y tomber à pic
+    zh, zb = mi + (zh - mi) * e, mi + (zb - mi) * e
+    return np.stack([x, zh], 1), np.stack([x, zb], 1)
+
+
 def rire(g, r, lisse, corps):
     """
     Bouche ouverte : `haut` et `bas` sont les bords des lèvres vus de face, du coin droit au coin gauche. Creuse la bouche et pose les
     lèvres ; les dents et la langue sont des pièces à part (voir `dents`).
     """
-    ph, pb = ligne(lisse, r["haut"]), ligne(lisse, r["bas"])
+    ph, pb = contour_du_rire(r["haut"], r["bas"])
+    ph, pb = ligne(lisse, ph), ligne(lisse, pb)
     x0, x1 = min(ph[0, 0], ph[-1, 0]), max(ph[0, 0], ph[-1, 0])
     xm = max(abs(x0), abs(x1))
     prof = r.get("prof", 0.036)
@@ -101,8 +117,7 @@ def rire(g, r, lisse, corps):
         return np.maximum(np.maximum(np.maximum(P[:, 2] - zh, zb - P[:, 2]) * 0.85, np.maximum(x - x1, x0 - x)), P[:, 1] - y0 - prof)
 
     corps = moins(corps, libre(cavite, (0, ph[:, 1].min(), (ph[:, 2].max() + pb[:, 2].min()) / 2), xm + prof), k=0.004)
-    n = len(ph)
-    f_ = 0.35 + 0.65 * np.clip(1 - np.abs(np.linspace(-1, 1, n)) ** 2.5, 0, 1)
+    f_ = 0.35 + 0.65 * np.clip(1 - np.abs(2 * (ph[:, 0] - x0) / (x1 - x0) - 1) ** 2.5, 0, 1)
     h, l = r.get("levres", (0.006, 0.008))
     corps = union(corps, union(tube(ph + [0, 0.002, h * 0.45], h * f_), tube(pb + [0, 0.002, -l * 0.45], l * f_), k=0.004), k=g["bouche"].get("k", 0.010))
     g["_rire"] = (ph, pb)
@@ -258,7 +273,7 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
 
     def peindre(v, n, c):
         x, y, z = v.T
-        muqueuse, sombre = c * 0.32 + f.lineaire(sss) * 0.52, c * 0.10 + 0.004
+        sombre = c * 0.10 + 0.004
         for o in O:
             _, _, b_, rho, u, _ = o.ecarts(v)
             b_ = b_ / o.r
@@ -267,13 +282,10 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
                 larg = o.s * (x - o.c[0]) / o.r                                       # à plat : l'abscisse de l'œil se tasse au flanc du nez
                 bande = doux(0.02, 0.12, b_) * doux(cerne[2], cerne[2] * 0.35, b_) * np.interp(larg, [o.nez[0] - 0.20, o.nez[0] + 0.05, o.nez[0] + 0.40, o.tempe[0]], [0.0, 0.7, 1.0, 0.1]) * doux(0.10, -0.12, (z - o.c[2]) / o.r)
                 c = melanger(c, cerne[0], bande * devant * (rho < 1.8) * cerne[1])
-            # bord humide de la paupière du bas, et caroncule
-            c = melanger(rougir(c, 0.9 * doux(1.085, 1.030, rho) * (b_ > -0.03) * (b_ < 0.10) * devant, sss), muqueuse, 0.55 * doux(1.070, 1.025, rho) * (np.abs(b_) < 0.09) * devant)
+            c = rougir(c, 0.35 * doux(1.085, 1.030, rho) * (b_ > -0.03) * (b_ < 0.10) * devant, sss)          # le bord de la paupière du bas, à peine rosé
             # les cils du bas : à peine une ombre œil ouvert, la ligne où les deux paupières se rejoignent œil fermé
-            cils = np.exp(-((b_ - 0.030) / 0.026) ** 2) * doux(1.045, 1.085, rho) * doux(1.22, 1.16, rho) * doux(o.nez[0] + 0.05, o.nez[0] + 0.40, u)
-            c = melanger(c, sombre, cils * devant * 0.42)
-            x_, z_ = o.nez + [0.085, -0.012]
-            c = melanger(c, muqueuse, 0.95 * doux(0.15, 0.10, np.hypot(u - x_, (z - o.c[2]) / o.r - z_)) * (rho < 1.12) * devant)
+            cils = np.exp(-((b_ - 0.030) / 0.032) ** 2) * doux(1.045, 1.085, rho) * doux(1.22, 1.16, rho) * doux(o.nez[0] + 0.05, o.nez[0] + 0.40, u)
+            c = melanger(c, sombre, cils * devant * 0.55)
         m = tache(v, nz[0], (0.036, 0.040, 0.032)) * g.get("fard_nez", 0.26)
         for s in (1, -1):
             m = m + tache(v, (s * joue[0], joue[1], joue[2]), rj) * fard
@@ -289,7 +301,7 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
             f_ = 0.35 + 0.65 * np.clip(1 - np.abs((x - milieu) / demi) ** 2.5, 0, 1)
             lv = np.maximum(doux(1.5, 1.1, np.abs(z - zh - h_ * 0.45) / (h_ * f_)), doux(1.5, 1.1, np.abs(z - zl + l_ * 0.45) / (l_ * f_))) * larg * (y < ys + 0.016)
             c = melanger(c, levre, lv * g["bouche"].get("fard", 0.62)) if levre else rougir(c, lv * 0.45, sss)
-            c = melanger(c, "#4A1519", doux(0.004, 0.010, y - ys) * (z < zh + 0.004) * (z > zl - 0.004) * larg * (y < ys + 0.05))
+            c = melanger(c, "#7A2E2A", doux(0.004, 0.010, y - ys) * (z < zh + 0.004) * (z > zl - 0.004) * larg * (y < ys + 0.05))
             return plus(v, n, c) if plus else c
         zb = np.interp(x, b[ordre, 0], b[ordre, 2])
         yb = np.interp(x, b[ordre, 0], b[ordre, 1])
@@ -300,7 +312,7 @@ def carnation(g, reperes, sss, levre=None, force=1.0, plus=None):
         lev = doux(1.12, 0.82, np.abs(z - zb) / np.maximum(hh, 1e-4)) * (fin > 0) * (y < yb + 0.012)
         c = melanger(c, levre or c, lev * g["bouche"].get("fard", 0.62)) if levre else rougir(c, lev * 0.4, sss)
         # l'intérieur de la bouche
-        c = melanger(c, "#5A1A1C", doux(0.004, 0.011, y - yb) * (np.abs(z - zb) < 0.0045 + k.get("ouvert", 0)) * (np.abs(x - milieu) < demi * 0.97) * (y < yb + 0.04))
+        c = melanger(c, "#6E2A28", doux(0.004, 0.011, y - yb) * (np.abs(z - zb) < 0.0045 + k.get("ouvert", 0)) * (np.abs(x - milieu) < demi * 0.97) * (y < yb + 0.04))
         return plus(v, n, c) if plus else c
 
     peindre.rugueux = satin(g, reperes)
@@ -371,13 +383,37 @@ def deux_levres(c, v, ligne, haut, bas, hauteurs, force=0.85, sous=None):
     return c
 
 
-def sourcils(peau, pts, larg, couleur, epais=0.62, avance=0.006, sillons=(7, 0.0016), D=None):
-    """Les deux sourcils, posés sur l'arcade ; `D` : points propres au sourcil droit (en x positif) pour une mimique, ou (points, largeurs)."""
+def effiler(pts, larg, n=13):
+    """Un sourcil naît étroit près du nez, s'épaissit au premier tiers et finit en pointe vers la tempe."""
+    t = np.linspace(0, 1, n)
+    env = np.interp(t, [0, 0.08, 0.26, 0.66, 0.88, 1], [0.42, 0.74, 1.0, 0.90, 0.52, 0.20])
+    return f.courbe(np.array(pts), n), np.maximum(f.courbe(np.array(larg), n)[:, 0] * env, 0.0013)
+
+
+def poils(sens, pas=0.0066, prof=0.0010):
+    """Creux obliques entre les poils : ils montent vers la tempe, jamais tout à fait réguliers."""
+    def fn(s, a):
+        p = 2 * np.pi * (s / pas - sens * 2.3 * np.cos(a) + 0.10 * np.sin(s * 410) + 0.12 * np.sin(s * 173 + 3 * np.cos(a)))
+        return prof * (0.5 - 0.5 * np.cos(p)) ** 0.8 * (0.75 + 0.25 * np.sin(s * 260))
+    return fn
+
+
+def sourcils(peau, pts, larg, couleur, epais=0.62, avance=0.004, sillons=None, D=None):
+    """Les deux sourcils, posés à plat sur l'arcade ; `D` : points propres au sourcil droit (en x positif) pour une mimique, ou (points, largeurs)."""
     P, gauche = [], (pts, larg)
     droite = gauche if D is None else D if isinstance(D, tuple) else (D, larg)
+    base = f.lineaire(couleur)
     for s, nom, (pts, larg) in ((1, "G", gauche), (-1, "D", droite)):
-        L = ligne(peau, [(s * x, z) for x, z in pts], avance)
-        P.append(sculpter("sourcil" + nom, sourcil(L, larg, epais, sillons=sillons), 0.0013, couleur, "cheveux", os="sourcil" + nom, tete=True,
-                          bas=leger.tuyau(L, [(w, w * epais) for w in larg], 10, 9, haut=(0, -1, 0.15), maigre=sillons[1] * 0.45),
-                          loin=leger.tuyau(L, [(w, w * epais) for w in larg], 5, 5, haut=(0, -1, 0.15), calotte=0)))
+        pts, larg = effiler(pts, larg)
+        L = ligne(peau, [(s * x, z) for x, z in pts], min(avance, 0.004) * 0.6)
+        q = [(w, max(w * epais * 0.62, 0.0011)) for w in larg]
+        axe = cKDTree(L)
+
+        def peindre(v, n, c, axe=axe):                                                  # la peau se devine au bord, entre les poils
+            m = np.clip(n[:, 1] * -1.0, 0, 1)
+            return c * (0.78 + 0.34 * m)[:, None] + base * 0.10 * doux(0.35, 0.95, n[:, 2])[:, None]
+
+        P.append(sculpter("sourcil" + nom, tube(L, q, n=21, haut=(0, -1, 0.15), motif=poils(s)), 0.0011, couleur, "cheveux", os="sourcil" + nom, tete=True, peindre=peindre,
+                          bas=leger.tuyau(L, q, 12, 9, haut=(0, -1, 0.15), maigre=0.0005),
+                          loin=leger.tuyau(L, q, 5, 5, haut=(0, -1, 0.15), calotte=0)))
     return P

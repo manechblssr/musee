@@ -9,7 +9,7 @@ from coiffure import bouclettes, branches, calotte, demi_lunes, lisiere, meche, 
 from corps import derby, bouton, cotes_tour, entrejambe, jambes, poids_avant_bras, poids_bras, poids_jambes, poids_tronc, sous, squelette, sur
 from formes import boite, bouger, coller, coque, creux, cylindre, demi_espace, doux, ell, inter, libre, loft, moins, rides, rot, somme, tore, tube, union, unite
 from pose import ramener
-from regard import Ouverture, autour, ouvertures, yeux
+from regard import Ouverture, autour, ovale, yeux
 from tetes import carnation, deux_levres, ligne, paupieres_haut, poids_visage, sourcils, tache, traits, visage
 
 GABARIT = dict(
@@ -53,10 +53,9 @@ def lorgnons(peau, g, z, ecart, larg, haut):
 def tete_gerard():
     peau, sss, blanc = "#E8B7A0", "#DC7867", "#E2DFD8"
     g = dict(GABARIT)
-    # petits yeux enfoncés, la peau du sourcil tombe sur le tiers externe : il a la larme facile
-    g["oeil"] = (0.0590, -0.0965, 1.600, 0.0350)
-    g["regard"] = dict(nez=(-0.80, -0.04), tempe=(0.82, -0.20), haut=[(-0.46, 0.30), (-0.06, 0.355), (0.44, 0.18)], bas=[(-0.42, -0.36), (0.08, -0.45), (0.50, -0.42)],
-                       pli=(0.12, 0.05, -0.24), chair=(0.27, 0.15), fond=0.26, raccord=0.55, D=dict(pli=(0.12, 0.02, -0.30), bas=[(-0.42, -0.38), (0.08, -0.50), (0.50, -0.47)]))
+    # petits yeux ronds sous de gros sourcils, le coin de la tempe qui tombe un peu : il a la larme facile
+    g["oeil"] = (0.0600, -0.0965, 1.600, 0.0400)
+    g["regard"] = dict(ovale(0.82, 0.38, 0.40, -0.08), pli=(0.05, 0.05, -0.06), chair=(0.240, 0.150), fond=0.14, raccord=0.55)
     g["volumes"] = [((0.104, -0.080, 1.430), (0.060, 0.050, 0.062)), ((0, -0.112, 1.350), (0.052, 0.034, 0.036)), ((0.082, -0.090, 1.360), (0.046, 0.040, 0.036)), ((0.060, -0.104, 1.665), (0.056, 0.030, 0.022))]
     g["arete"] = [((0, -0.124, 1.622), 0.0130), ((0, -0.146, 1.584), 0.0165), ((0, -0.166, 1.556), 0.0220)]
     g["nez"] = [((0, -0.192, 1.530), (0.0380, 0.0340, 0.0330)), ((0.0290, -0.162, 1.522), (0.0200, 0.0240, 0.0175))]
@@ -65,26 +64,20 @@ def tete_gerard():
     g["plis"] = [([(0.044, 1.520), (0.080, 1.478), (0.104, 1.420), (0.098, 1.372)], 0.0080, 0.0056)]
     # le front plisse au milieu, là où les sourcils montent ; une fossette au menton, de travers
     g["rides"] = [([(-0.050, 1.724), (-0.018, 1.736), (0.020, 1.733), (0.056, 1.719)], 0.0050, 0.0026), ([(-0.030, 1.753), (0.008, 1.759), (0.044, 1.750)], 0.0050, 0.0018), ([(-0.022, 1.371), (0.012, 1.366)], 0.0070, 0.0026)]
-    # une poche sous chaque œil, la droite plus lourde
-    g["relief"] = somme(autour(g, 1, "bas", 0.30, -0.50, 0.70, 0.0075, -0.0026), autour(g, 1, "bas", 0.62, -0.62, 0.66, 0.0050, 0.0030, 0.08), autour(g, -1, "bas", 0.32, -0.50, 0.74, 0.0085, -0.0034), autour(g, -1, "bas", 0.70, -0.62, 0.76, 0.0050, 0.0036, 0.10))
+    # une poche ronde sous chaque œil
+    g["relief"] = somme(*(autour(g, s, "bas", 0.27, -0.50, 0.62, 0.0085, -0.0028) for s in (1, -1)))
     g["fard_joue"] = 0.16
     nue, rep = visage(g)
-    humides = ouvertures(g)
 
     def plus(v, n, c):
         rouge = tache(v, (0, -0.200, 1.528), (0.034, 0.034, 0.030)) * 0.34
         c = c * (1 - rouge[:, None] * np.array([0.02, 0.42, 0.42]))
-        for o in humides:                                                              # le bord des yeux est mouillé
-            _, _, b, rho, x, _ = o.ecarts(v)
-            b = b / o.r
-            coins = doux(o.nez[0] - 0.05, o.nez[0] + 0.45, x) * doux(o.tempe[0] + 0.05, o.tempe[0] - 0.45, x) * doux(1.7, 1.3, rho) * (v[:, 1] < o.c[1])
-            c = melanger(c, "#D98A80", doux(-0.12, -0.02, b) * coins * (0.50 * doux(0.075, 0.015, b) + 0.10 * np.exp(-(b / 0.40) ** 2)))
         for p, r, k in (((0.052, -0.110, 1.775), 0.0085, 0.42), ((0.070, -0.098, 1.768), 0.0050, 0.36), ((-0.092, -0.085, 1.752), 0.0070, 0.34)):
             c = melanger(c, "#B97F62", doux(1.3, 0.7, np.linalg.norm((v - np.array(p)) * [1, 0.5, 1.25], axis=1) / r) * k)     # taches de soleil sur le crâne nu
         return c
 
     P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=carnation(g, rep, sss, "#B9675B", force=1.25, plus=plus), budget=2700, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(g, iris="#93AEBB", t_iris=0.45, vers=(0, 0), blanc="#EFE3D8", pupille=0.48, anneau=0.12, lueur=0.45, arc=("#CBD3D2", 0.22))
+    P += yeux(g, iris="#93AEBB", t_iris=0.60, vers=(0, 0), blanc="#F1E8DD", arc=("#CBD3D2", 0.16))
     P += paupieres_haut(g, peau, sss)
     P += broussaille(rep["lisse"], [(0.022, 1.692), (0.050, 1.692), (0.086, 1.668), (0.118, 1.632)], [0.0100, 0.0150, 0.0140, 0.0060], blanc,
                      [(0.0, 0.30, 0.011, 0.0088), (0.02, 0.42, 0.003, 0.0100), (0.05, 0.34, -0.007, 0.0080), (0.20, 0.62, 0.010, 0.0098), (0.24, 0.66, -0.003, 0.0106), (0.44, 0.84, 0.007, 0.0096), (0.48, 0.88, -0.006, 0.0100), (0.64, 1.02, 0.008, 0.0082), (0.70, 1.08, -0.003, 0.0086)],
@@ -129,29 +122,28 @@ def tete_gerard():
 def tete_moussa():
     peau, sss, noir, clair = "#563220", "#843522", "#2D2826", "#7E7C7A"
     g = dict(GABARIT)
-    # grand ouverts, l'iris en haut : il regarde par-dessus ses verres et il rit
+    # il regarde par-dessus ses verres et il rit : le bas de l'œil remonte avec la joue
     g["oeil"] = (0.0610, -0.0950, 1.604, 0.0455)
-    g["regard"] = dict(nez=(-0.78, -0.10), tempe=(0.84, -0.02), haut=[(-0.52, 0.225), (-0.18, 0.325), (0.24, 0.325), (0.58, 0.190)], bas=[(-0.48, -0.41), (-0.12, -0.465), (0.26, -0.320), (0.60, -0.125)],
-                       pli=(0.05, 0.13, 0.12), chair=(0.24, 0.13), fond=0.06, raccord=0.60, D=dict(bas=[(-0.48, -0.385), (-0.12, -0.430), (0.26, -0.280), (0.60, -0.100)]))
+    g["regard"] = dict(ovale(0.83, 0.42, 0.32, plat=(2.0, 2.4)), pli=(0.02, 0.09, 0.07), chair=(0.225, 0.150), fond=0.0, raccord=0.62)
     g["volumes"] = [((0.101, -0.103, 1.526), (0.049, 0.046, 0.038)), ((0, -0.112, 1.352), (0.050, 0.032, 0.032)), ((0.060, -0.104, 1.665), (0.056, 0.028, 0.022))]
     g["arete"] = [((0, -0.124, 1.622), 0.0135), ((0, -0.146, 1.584), 0.0165), ((0, -0.164, 1.556), 0.0210)]
     g["nez"] = [((0, -0.180, 1.532), (0.0320, 0.0270, 0.0250)), ((0.0310, -0.158, 1.526), (0.0205, 0.0230, 0.0180))]
     g["narines"] = [((0.0170, -0.172, 1.5080), (0.0076, 0.0100, 0.0056))]
     g["bouche"] = dict(pts=[(-0.064, 1.449), (-0.044, 1.432), (-0.016, 1.4265), (0.004, 1.4235), (0.026, 1.4275), (0.052, 1.440), (0.073, 1.466)], haut=0.0075, bas=0.0098, avance=0.001, fente=0.0016, k=0.016)
     g["plis"] = [([(0.046, 1.522), (0.077, 1.490), (0.090, 1.448)], 0.0070, 0.0062)]
-    # deux plis au front, coupés de travers ; trois en éventail à chaque tempe
+    # deux plis au front, coupés de travers ; deux au coin de chaque œil, doux comme un sourire
     g["rides"] = [([(-0.070, 1.722), (-0.026, 1.716), (0.018, 1.722), (0.040, 1.730)], 0.0045, 0.0024), ([(-0.022, 1.700), (0.004, 1.697), (0.026, 1.702)], 0.0045, 0.0022),
                  ([(0.074, 1.478), (0.082, 1.466), (0.080, 1.452)], 0.0060, 0.0050), ([(-0.066, 1.458), (-0.072, 1.448), (-0.070, 1.438)], 0.0050, 0.0034)]
-    eventail = [(0.0046, 0.0080, (0.98, 0.20), (1.54, 0.70)), (0.0050, 0.0090, (1.04, -0.05), (1.72, 0.08)), (0.0046, 0.0080, (0.98, -0.30), (1.54, -0.52))]
+    eventail = [(0.0068, 0.0028, (1.10, 0.16), (1.56, 0.46)), (0.0068, 0.0028, (1.10, -0.16), (1.56, -0.30))]
     g["plis"] += [([tuple(Ouverture(g, 1).face(*(np.array(a) * (1 - t) + np.array(b) * t + [0, 0.05 * t * (1 - t)]))) for t in (0, 0.5, 1)], l, p) for l, p, a, b in eventail]
-    g["relief"] = somme(*(autour(g, s, "bas", 0.24, -0.30, 0.78, 0.0085, -0.0044) for s in (1, -1)), *(autour(g, s, "bas", 0.52, -0.34, 0.90, 0.0050, 0.0048, 0.06) for s in (1, -1)))
+    g["relief"] = somme(*(autour(g, s, "bas", 0.24, -0.44, 0.62, 0.0095, -0.0032) for s in (1, -1)))
     g["fard_joue"] = 0.05
     nue, rep = visage(g)
     bouche = lambda v, n, c: deux_levres(c, v, rep["bouche"], "#40231A", "#613528", (0.0115, 0.0160))
     P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=carnation(g, rep, sss, force=0.9, plus=bouche), budget=2600, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(g, iris="#6E4B35", t_iris=0.43, vers=(0, 3), blanc="#E3D7C5", lueur=0.35, anneau=0.14, pupille=0.43, arc=("#76858F", 0.25))
+    P += yeux(g, iris="#6E4B35", t_iris=0.59, vers=(0, 1), blanc="#EADFCE", arc=("#76858F", 0.16))
     P += paupieres_haut(g, peau, sss)
-    P += sourcils(rep["lisse"], [(0.030, 1.692), (0.058, 1.714), (0.094, 1.720), (0.128, 1.694)], [0.0070, 0.0125, 0.0140, 0.0075], "#8E9093", avance=0.003, sillons=(8, 0.0022), D=[(0.028, 1.684), (0.056, 1.704), (0.092, 1.711), (0.126, 1.688)])
+    P += sourcils(rep["lisse"], [(0.030, 1.707), (0.058, 1.723), (0.094, 1.722), (0.128, 1.692)], [0.0070, 0.0125, 0.0140, 0.0075], "#8E9093", avance=0.003, sillons=(8, 0.0022), D=[(0.028, 1.700), (0.056, 1.715), (0.092, 1.714), (0.126, 1.686)])
     zl = lisiere((0, 0.02, 0), [(0, 1.742), (30, 1.738), (48, 1.728), (58, 1.690), (68, 1.625), (80, 1.590), (96, 1.560), (112, 1.500), (140, 1.440), (180, 1.425)])
     grisonne = lambda v: 0.42 + 0.50 * doux(1.750, 1.600, v[:, 2])                         # les tempes blanchissent d'abord
     P.append(sculpter("cheveux", f.relief(calotte(ell((0, 0.028, 1.655), (0.172, 0.188, 0.166)), zl, k=0.010), bouclettes(0.0064, 0.0019)), 0.0019, noir, "laine", budget=1500, tete=True, peindre=sel(clair, 0.0064, grisonne, 0.65)))
@@ -172,21 +164,20 @@ def tete_haruo():
                  (1.510, 0, -0.022, 0.180, 0.130, 0.160), (1.590, 0, -0.010, 0.170, 0.130, 0.165), (1.680, 0, 0.000, 0.154, 0.134, 0.165), (1.760, 0, 0.010, 0.120, 0.112, 0.145)]
     # le bord du haut bombe, la joue pousse celui du bas jusque sur l'iris
     g["oeil"] = (0.0630, -0.0955, 1.600, 0.0460)
-    g["regard"] = dict(nez=(-0.76, -0.27), tempe=(0.80, -0.23), haut=[(-0.54, 0.190), (-0.22, 0.350), (0.20, 0.365), (0.56, 0.205)], bas=[(-0.44, -0.225), (0.02, -0.190), (0.46, -0.190)],
-                       pli=(0.0, 0.09, -0.06), chair=(0.24, 0.16), fond=0.06, raccord=0.60, D=dict(pli=(0.0, 0.05, -0.14), bas=[(-0.44, -0.210), (0.02, -0.160), (0.46, -0.170)]))
+    g["regard"] = dict(ovale(0.80, 0.40, 0.24, -0.03, plat=(2.0, 2.6)), pli=(0.0, 0.05, 0.0), chair=(0.230, 0.165), fond=0.0, raccord=0.62)
     g["volumes"] = [((0.106, -0.092, 1.502), (0.056, 0.048, 0.050)), ((0, -0.110, 1.346), (0.042, 0.030, 0.030))]
     g["arete"] = [((0, -0.122, 1.612), 0.0115), ((0, -0.140, 1.580), 0.0135), ((0, -0.156, 1.554), 0.0170)]
     g["nez"] = [((0, -0.170, 1.534), (0.0265, 0.0215, 0.0205)), ((0.0240, -0.152, 1.527), (0.0165, 0.0195, 0.0150))]
     g["narines"] = [((0.0135, -0.164, 1.5135), (0.0060, 0.0082, 0.0046))]
     g["bouche"] = dict(pts=[(-0.054, 1.4570), (-0.036, 1.4440), (-0.015, 1.4415), (0.001, 1.4375), (0.018, 1.4410), (0.042, 1.4450), (0.063, 1.4650)], haut=0.0055, bas=0.0105, fard=0.45, fente=0.0014)
     g["plis"] = [([(0.044, 1.514), (0.072, 1.484), (0.082, 1.452)], 0.0065, 0.0032)]
-    # deux plis de joue sous chaque œil, comme deux sourires
-    g["relief"] = somme(*(x for s in (1, -1) for x in (autour(g, s, "bas", 0.15, -0.44, 0.66, 0.0075, -0.0040), autour(g, s, "bas", 0.35, -0.50, 0.98, 0.0065, 0.0052, 0.05), autour(g, s, "bas", 0.92, 0.05, 1.26, 0.0070, 0.0054, 0.06))))
+    # la joue pousse sous chaque œil, comme un second sourire
+    g["relief"] = somme(*(x for s in (1, -1) for x in (autour(g, s, "bas", 0.20, -0.46, 0.62, 0.0090, -0.0032), autour(g, s, "bas", 0.52, -0.40, 0.80, 0.0080, 0.0022, 0.05))))
     g["fard_joue"] = 0.10
     g["oreille"] = ((0.182, 0.045, 1.530), 0.062)
     nue, rep = visage(g)
     P = [sculpter("peau", nue, 0.0016, peau, "peau", peindre=carnation(g, rep, sss, "#C07E68"), budget=2600, dense=1.35, tete=True, os=poids_visage(g, rep), garder=traits(g, rep))]
-    P += yeux(g, iris="#5F4231", t_iris=0.46, vers=(0, 3), lueur=0.45)
+    P += yeux(g, iris="#5F4231", t_iris=0.60, vers=(0, 1))
     P += paupieres_haut(g, peau, sss)
     P += sourcils(rep["lisse"], [(0.030, 1.659), (0.052, 1.670), (0.078, 1.675), (0.104, 1.668), (0.124, 1.654)], [0.0062, 0.0112, 0.0122, 0.0088, 0.0030], "#6E7074", avance=0.003, sillons=(9, 0.0022), D=[(0.030, 1.656), (0.053, 1.668), (0.080, 1.673), (0.106, 1.665), (0.125, 1.650)])
     zl = lisiere((0, 0.02, 0), [(0, 1.752), (28, 1.742), (46, 1.728), (58, 1.680), (68, 1.610), (80, 1.584), (96, 1.560), (112, 1.500), (140, 1.436), (180, 1.420)])

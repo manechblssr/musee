@@ -17,7 +17,7 @@ import formes as f
 
 # rugosité moyenne, spéculaire, diffusion sous la surface
 FINITIONS = {
-    "peau": (0.58, 0.5, 0.0012),
+    "peau": (0.66, 0.42, 0.0012),
     "tissu": (0.86, 0.25, 0.0),
     "laine": (0.92, 0.2, 0.0),
     "cheveux": (0.55, 0.4, 0.0),
@@ -30,7 +30,7 @@ FINITIONS = {
     "verre": (0.05, 0.6, 0.0),
 }
 # de combien la rugosité varie au fil de la matière, et sur quelle distance (mètres)
-GRAIN = {"peau": (0.020, 0.012), "tissu": (0.045, 0.020), "laine": (0.040, 0.014), "cheveux": (0.070, 0.007), "cuir": (0.060, 0.024), "plastique": (0.030, 0.030), "papier": (0.030, 0.020)}
+GRAIN = {"peau": (0.045, 0.010), "tissu": (0.045, 0.020), "laine": (0.040, 0.014), "cheveux": (0.070, 0.007), "cuir": (0.060, 0.024), "plastique": (0.030, 0.030), "papier": (0.030, 0.020)}
 
 
 @dataclass
@@ -55,6 +55,8 @@ class Piece:
     rugueux: object = None              # (v, n) -> rugosité par endroits ; sans elle, celle de la finition
     lentilles: list | None = None       # verres de lunettes : (centre, demi-axe en largeur, demi-axe en hauteur, carrure, demi-lune)
     garder: object = None               # (v) -> 0 à 1 : traits fins à épargner pendant l'allègement
+    trame: str | None = None            # étoffe tissée par le site (etoffe.TRAMES) ; None : celle de la finition, "" : aucune
+    piqures: list = field(default_factory=list)                                         # coutures à surpiquer (voir etoffe.piquer)
     quads: list = field(default_factory=list)
 
 
