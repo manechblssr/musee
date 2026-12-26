@@ -224,7 +224,7 @@ def lunettes(peau, g, bas=0.0, demi=(0.054, 0.050), ecart=0.074):
     nez = union(peau, tube([p for p, _ in g["arete"]], [r for _, r in g["arete"]]), k=0.022)
     y = f.poser(nez, 0, z + pont + 0.006)[0][1] - 0.0006
     c = [np.array([s * ecart, y, z]) for s in (-1, 1)]
-    br = branches(peau, (ecart + demi[0], y + 0.002, z + demi[1] * 0.42), g["oreille"])
+    br = branches(peau, (ecart + demi[0], y + 0.002, z + demi[1] * 0.42), g["oreille"], tendue=True)
     G = monture(c, demi, 0.0056, R, rond=min(0.018, demi[1] * 0.55), prof=0.0066, pont_z=pont, branches=br, r_br=0.0040, h_br=0.0078)
     return [sculpter("lunettes", G, 0.0015, "#5A2E14", "plastique", peindre=ecaille, budget=900, dense=0.8, tete=True),
             verres([(p, R[:, 0] * (demi[0] - 0.003), R[:, 2] * (demi[1] - 0.003), 5.0, False) for p in c])]

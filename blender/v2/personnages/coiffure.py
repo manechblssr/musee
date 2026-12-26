@@ -231,10 +231,11 @@ def monture(centres, demi, epais, R, rond=0.016, prof=0.006, pont_z=0.012, branc
     return union(*formes, k=0.004)
 
 
-def branches(peau, charniere, oreille, r=0.0040, h=0.0078):
+def branches(peau, charniere, oreille, r=0.0040, h=0.0078, tendue=False):
     """
     Branches d'une monture : de la charnière (x, y, z) elles rejoignent la tempe, la longent, passent par-dessus le pavillon et se
-    recourbent derrière l'oreille. `peau` : la tête sans ses oreilles ; `oreille` : celle du gabarit. Renvoie les deux lignes de points.
+    recourbent derrière l'oreille. `peau` : la tête sans ses oreilles ; `oreille` : celle du gabarit. `tendue` : sur un visage plus étroit que
+    la monture, elles filent droit jusqu'à l'oreille, sans passer derrière les verres. Renvoie les deux lignes de points.
     """
     (ox, oy, oz), t = oreille[:2]
     x0, y0, z0 = charniere
@@ -246,6 +247,8 @@ def branches(peau, charniere, oreille, r=0.0040, h=0.0078):
         long = np.stack([np.full(3, s * 0.150), y, z], 1)
         derriere = np.array([[s * 0.150, oy + 0.012, crete], [s * 0.145, oy + 0.034, crete - 0.014], [s * 0.140, oy + 0.044, crete - 0.046]])
         p = coller(peau, np.concatenate([long, derriere]), r + 0.0012)
+        if tendue:
+            p[:3, 0] = s * np.maximum(np.abs(p[:3, 0]), x0 + (abs(p[2, 0]) - x0) * (y - y0) / (y[2] - y0))
         p[:3, 2], p[:3, 1] = z, y                                                         # la hauteur reste celle qu'on a voulue
         L.append([np.array([s * x0, y0, z0]), np.array([s * (x0 + 0.002), y0 + 0.014, z0])] + list(p))
     return L
