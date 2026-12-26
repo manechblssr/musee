@@ -22,6 +22,7 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
   el.hidden = true;
   document.body.append(el);
   let typing = 0;
+  let ouverture = 0; // image où la bulle apparaît : fermée avant, elle ne doit plus s'ouvrir
   let speaking = false;
   let invitation = null; // ce que propose un figurant
 
@@ -51,7 +52,8 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
       ${note}
       <div class="speech__actions">${boutons}</div>`;
     el.hidden = false;
-    requestAnimationFrame(() => el.classList.add("is-open"));
+    cancelAnimationFrame(ouverture);
+    ouverture = requestAnimationFrame(() => el.classList.add("is-open"));
     // la réplique s'écrit comme une parole, mot à mot (instantanée si mouvement réduit)
     const q = el.querySelector(".speech__text");
     const words = texte.split(/(\s+)/);
@@ -160,6 +162,7 @@ export function createDialogue({ onClose, onSeeWork, onSpeakingChange }) {
       el.classList.toggle("is-offscreen", !visible);
     },
     close() {
+      cancelAnimationFrame(ouverture);
       clearInterval(typing);
       setSpeaking(false);
       el.classList.remove("is-open");
