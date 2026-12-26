@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'wasm-unsafe-eval' 'self' 'sha256-UAQAytFOuWk3QOrRNwjmqlqeLbqJvGmLLtecbsgSkbY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'wasm-unsafe-eval' 'self' 'sha256-Qphozr5s1b9WKtuedmNZOw2bD5t91rVXgoT1V2D524M='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://musee-api.popote-maison.workers.dev wss://musee-api.popote-maison.workers.dev http://127.0.0.1:8788 ws://127.0.0.1:8788; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Manech Blossier — Le musée</title>
@@ -19,14 +19,14 @@
   <link rel="stylesheet" href="assets/css/tokens.css?v=d0d95e0911">
   <link rel="stylesheet" href="assets/css/base.css?v=3a92ac6e4d">
   <link rel="stylesheet" href="assets/css/hud.css?v=4fda889059">
-  <link rel="stylesheet" href="assets/css/panels.css?v=1133f71d61">
+  <link rel="stylesheet" href="assets/css/panels.css?v=4adaa34c33">
   <link rel="stylesheet" href="assets/css/boutique.css?v=695c117e1e">
   <link rel="stylesheet" href="assets/css/texte.css?v=214d9b6182">
   <link rel="preload" href="assets/models/v2/musee.glb" as="fetch" type="model/gltf-binary" crossorigin>
   <script type="importmap">
     {
       "imports": {
-        "./assets/js/core/api.js": "./assets/js/core/api.js?v=1744fd3133",
+        "./assets/js/core/api.js": "./assets/js/core/api.js?v=f0f8481e97",
         "./assets/js/core/canvas.js": "./assets/js/core/canvas.js?v=a796c93f2e",
         "./assets/js/core/device.js": "./assets/js/core/device.js?v=6012f37f7b",
         "./assets/js/core/focus.js": "./assets/js/core/focus.js?v=faddc3ba04",
@@ -36,67 +36,67 @@
         "./assets/js/core/motion.js": "./assets/js/core/motion.js?v=f46fe67232",
         "./assets/js/core/pseudo.js": "./assets/js/core/pseudo.js?v=9837988cad",
         "./assets/js/core/reseau.js": "./assets/js/core/reseau.js?v=810da71227",
-        "./assets/js/core/security.js": "./assets/js/core/security.js?v=63e9838509",
+        "./assets/js/core/security.js": "./assets/js/core/security.js?v=47a356d948",
         "./assets/js/core/sound.js": "./assets/js/core/sound.js?v=9ebd1b5eb4",
         "./assets/js/core/textures.js": "./assets/js/core/textures.js?v=87ae0cdd80",
         "./assets/js/core/wasm.js": "./assets/js/core/wasm.js?v=fb169e2268",
-        "./assets/js/data/collection.js": "./assets/js/data/collection.js?v=e5f9d44099",
+        "./assets/js/data/collection.js": "./assets/js/data/collection.js?v=500f0b4395",
         "./assets/js/data/comments.js": "./assets/js/data/comments.js?v=580195033a",
-        "./assets/js/data/distribution.js": "./assets/js/data/distribution.js?v=da9f3e2578",
+        "./assets/js/data/distribution.js": "./assets/js/data/distribution.js?v=08b9f544f8",
         "./assets/js/data/en-static.js": "./assets/js/data/en-static.js?v=21f2ce4911",
         "./assets/js/data/en.js": "./assets/js/data/en.js?v=47d078adee",
-        "./assets/js/data/figurants.js": "./assets/js/data/figurants.js?v=9b1038eab4",
-        "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=b9d7b02e90",
+        "./assets/js/data/figurants.js": "./assets/js/data/figurants.js?v=ac3a1ae4db",
+        "./assets/js/data/guestbook.js": "./assets/js/data/guestbook.js?v=c56ca4ab18",
         "./assets/js/data/moi.js": "./assets/js/data/moi.js?v=3abd1155b6",
         "./assets/js/data/musee.js": "./assets/js/data/musee.js?v=d34897d4e2",
         "./assets/js/data/profile.js": "./assets/js/data/profile.js?v=97e0ec03ac",
-        "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=61b8df26ec",
+        "./assets/js/data/projects.js": "./assets/js/data/projects.js?v=755defd7d4",
         "./assets/js/data/rooms.js": "./assets/js/data/rooms.js?v=e3d9b5b7f3",
-        "./assets/js/data/session.js": "./assets/js/data/session.js?v=27b99eadbe",
+        "./assets/js/data/session.js": "./assets/js/data/session.js?v=4cb4566798",
         "./assets/js/data/visits.js": "./assets/js/data/visits.js?v=0b43817472",
         "./assets/js/hud/hud.js": "./assets/js/hud/hud.js?v=73394eb5ee",
         "./assets/js/player/controls.js": "./assets/js/player/controls.js?v=a163c0277b",
-        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=71a2f94ebc",
+        "./assets/js/player/interact.js": "./assets/js/player/interact.js?v=22a055ac21",
         "./assets/js/player/navigation.js": "./assets/js/player/navigation.js?v=07ba53568e",
         "./assets/js/ui/avatar-picker.js": "./assets/js/ui/avatar-picker.js?v=45255efd4f",
         "./assets/js/ui/badge.js": "./assets/js/ui/badge.js?v=4e63e57f44",
         "./assets/js/ui/boutique.js": "./assets/js/ui/boutique.js?v=ab124970aa",
         "./assets/js/ui/comment-dialog.js": "./assets/js/ui/comment-dialog.js?v=beff67887a",
-        "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=02b70a9840",
+        "./assets/js/ui/dialogue.js": "./assets/js/ui/dialogue.js?v=dea887f671",
         "./assets/js/ui/entrance.js": "./assets/js/ui/entrance.js?v=62a1beffaf",
         "./assets/js/ui/feuille.js": "./assets/js/ui/feuille.js?v=44c46c7ae0",
-        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=d661d9e94e",
+        "./assets/js/ui/halo.js": "./assets/js/ui/halo.js?v=f3248dd985",
         "./assets/js/ui/inspect.js": "./assets/js/ui/inspect.js?v=f2808616e3",
         "./assets/js/ui/map.js": "./assets/js/ui/map.js?v=50a5279ed7",
         "./assets/js/ui/presentoir.js": "./assets/js/ui/presentoir.js?v=3d56030c86",
         "./assets/js/ui/repli.js": "./assets/js/ui/repli.js?v=322ad38c8b",
         "./assets/js/ui/texte.js": "./assets/js/ui/texte.js?v=a04f94e15d",
         "./assets/js/ui/tour.js": "./assets/js/ui/tour.js?v=c88c663d1d",
-        "./assets/js/world/content.js": "./assets/js/world/content.js?v=810b20a0b4",
+        "./assets/js/world/content.js": "./assets/js/world/content.js?v=6a7495edc8",
         "./assets/js/world/daylight.js": "./assets/js/world/daylight.js?v=e319948963",
-        "./assets/js/world/figurants.js": "./assets/js/world/figurants.js?v=f7500019fc",
+        "./assets/js/world/figurants.js": "./assets/js/world/figurants.js?v=c19ee31d62",
         "./assets/js/world/galerie.js": "./assets/js/world/galerie.js?v=9d7c46f536",
-        "./assets/js/world/intro.js": "./assets/js/world/intro.js?v=bb755d8c93",
+        "./assets/js/world/intro.js": "./assets/js/world/intro.js?v=21b9b115bd",
         "./assets/js/world/jeu.js": "./assets/js/world/jeu.js?v=c24b86c4a6",
         "./assets/js/world/lighting.js": "./assets/js/world/lighting.js?v=614712a076",
         "./assets/js/world/matieres.js": "./assets/js/world/matieres.js?v=ae4f828636",
         "./assets/js/world/miroir.js": "./assets/js/world/miroir.js?v=e02f0d8ef8",
         "./assets/js/world/moutons.js": "./assets/js/world/moutons.js?v=2cdd2536d0",
         "./assets/js/world/museum.js": "./assets/js/world/museum.js?v=c1ab03247f",
-        "./assets/js/world/paintings.js": "./assets/js/world/paintings.js?v=6adc9a70d6",
+        "./assets/js/world/paintings.js": "./assets/js/world/paintings.js?v=0a9d7d1c4b",
         "./assets/js/world/personnages.js": "./assets/js/world/personnages.js?v=c91f4251c0",
         "./assets/js/world/visibilite.js": "./assets/js/world/visibilite.js?v=dddc11e12e",
-        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=12b1b46498",
+        "./assets/js/world/visitors.js": "./assets/js/world/visitors.js?v=17d7aabaae",
         "./assets/js/world/wayfinding.js": "./assets/js/world/wayfinding.js?v=adb1167f34",
-        "./pkg/musee_web.js": "./pkg/musee_web.js?v=aae1e885be",
-        "./src/audio/AudioManager.js": "./src/audio/AudioManager.js?v=2c8a853bcc",
+        "./pkg/musee_web.js": "./pkg/musee_web.js?v=ca09fdd2a9",
+        "./src/audio/AudioManager.js": "./src/audio/AudioManager.js?v=0e7d98fa1b",
         "three": "./assets/vendor/three/three.module.js",
         "three/addons/": "./assets/vendor/three/addons/"
       }
     }
   </script>
   <script defer src="assets/js/secours.js?v=bd06e7104c"></script>
-  <script type="module" src="assets/js/main.js?v=16de90d71c"></script>
+  <script type="module" src="assets/js/main.js?v=4867297e49"></script>
 </head>
 <body>
   <a class="skip-link" href="#texte">Aller à la version texte</a>
