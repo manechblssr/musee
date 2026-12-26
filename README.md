@@ -180,13 +180,17 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
 - **Mise en ligne** : `cargo run -p musee-tools -- version` avant chaque envoi. Il ajoute l'empreinte de chaque module et
   feuille de style dans la table d'imports, pour que personne ne garde l'ancienne version en cache, et
   recalcule l'empreinte CSP.
-- **Version texte** : générée par `ui/texte.js` depuis les mêmes sources que le musée 3D.
+- **Version texte** : générée par `ui/texte.js` depuis les mêmes sources que le musée 3D, mise en page par `css/texte.css`.
   - Sources : `data/musee.js` pour les panneaux, plaques et totems, `profile.js`, `collection.js` et
-    `projects.js` pour les cartels complets, `rooms.js`, `galerie.json` pour les 47 œuvres, et l'API pour les
-    commentaires et le livre d'or.
-  - Aucun texte n'est écrit en double : modifier une source change les deux versions, en français et en anglais.
-  - Navigation : sommaire des salles à gauche sur grand écran, en bandeau sur téléphone ; on y accède par
-    `#texte` ou par une salle (`#t-rouge`…).
+    `projects.js` pour les cartels complets, `rooms.js`, `galerie.json` pour les œuvres, et l'API pour les
+    commentaires et le livre d'or. Modifier une source change les deux versions, en français et en anglais.
+  - `data/texte.js` ne contient que ce qui n'existe pas dans la visite : la phrase d'ouverture, le plan, la légende des
+    encres et les projets hors les murs. Quand l'un d'eux est accroché, le retirer de `horsMurs`.
+  - Encre : le titre d'un projet est au trait, hachuré, croisé ou noir selon son avancement (`encreDe`).
+  - Accès : `#texte` ou une salle (`#t-rouge`…). Échap ou « Visite 3D » referme. Tant qu'elle est ouverte, la 3D ne
+    dessine plus et le clavier ne pilote plus le visiteur.
+  - Polices (`assets/fonts/`) et trames (`assets/img/encre-*.svg`) ne se chargent qu'à l'ouverture. Playfair Display et
+    Instrument Sans sont sous licence SIL OFL 1.1.
 - **Pseudos** : règles communes au site et au serveur (`core/pseudo.js`, importé par le Worker).
   - Longueur : 2 à 20 caractères.
   - Caractères : lettres latines, chiffres, espace et `' . _ -` seulement ; aucun caractère de commande ou

@@ -106,7 +106,8 @@ export function createAvatarPicker(host, { model, seed, onChange }) {
     if (!vivant || !scene) return;
     const dt = Math.min(0.05, (ms - (avant || ms)) / 1000);
     avant = ms;
-    image(dt);
+    // caché par la version texte, il attend
+    if (!document.documentElement.classList.contains("show-texte")) image(dt);
     raf = requestAnimationFrame(boucle);
   }
 

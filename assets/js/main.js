@@ -1089,6 +1089,8 @@ async function boot() {
   }
   let ratees = 0;
   renderer.setAnimationLoop(() => {
+    // version texte ouverte par-dessus la visite : rien à dessiner, la carte graphique se repose
+    if (document.documentElement.classList.contains("show-texte")) return;
     try {
       image();
       ratees = 0;
