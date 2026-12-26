@@ -424,6 +424,7 @@ async function boot() {
     dialogue.saluer({ nom: npc.nom, metier: metier(npc.personne.indice), titre: oeuvre?.title, enRoute, texte: replique(npc.personne.corps, salle, paroles[salle] % 2 === 0), mention, action });
   }
 
+  let porteeVoix = 6.5; // au-delà, la conversation s'arrête ; abordé de plus loin, on garde cette distance et un pas de recul
   const _camRight = new THREE.Vector3();
   const _edgeWorld = new THREE.Vector3();
   function placeDialogue() {
@@ -445,7 +446,7 @@ async function boot() {
   }
 
   function endTalk({ relock: resume = false } = {}) {
-    if (!visitors.talking) return;
+    if (!visitors.talking && !dialogue.isOpen) return;
     visitors.endTalk();
     dialogue.close();
     if (resume) relock();
@@ -632,6 +633,7 @@ async function boot() {
         if (!npc) break;
         controls.unlock();
         visitors.talk(npc);
+        porteeVoix = Math.max(6.5, Math.hypot(camera.position.x - npc.x, camera.position.z - npc.z) + 1.5);
         // tourne doucement le regard vers le personnage pour cadrer son visage, ses gestes et sa bulle
         const dx = npc.x - controls.state.x;
         const dz = npc.z - controls.state.z;
@@ -1029,7 +1031,7 @@ async function boot() {
       placeDialogue();
       // on s'éloigne : la conversation s'arrête
       const t = visitors.talking;
-      if (Math.hypot(camera.position.x - t.x, camera.position.z - t.z) > 6.5) endTalk();
+      if (Math.hypot(camera.position.x - t.x, camera.position.z - t.z) > porteeVoix) endTalk();
     }
     if (inspectId) inspectPanel.update(artRect(inspectId), interaction.explorePan);
 
