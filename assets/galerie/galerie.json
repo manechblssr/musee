@@ -18,6 +18,16 @@
   "h": 1130
  },
  {
+  "slug": "l-ange-aux-marguerites",
+  "kind": "peinture",
+  "title": "L'ange aux Marguerites",
+  "material": "Huile sur toile (lin 46x38cm)",
+  "date": "2026-12-11",
+  "w": 900,
+  "h": 1200,
+  "lien": "#/oeuvre/l-ange-aux-marguerites"
+ },
+ {
   "slug": "etude-du-caravage-narcisse",
   "kind": "peinture",
   "title": "Étude du Caravage, Narcisse",
@@ -25,6 +35,33 @@
   "date": "2026-12-07",
   "w": 960,
   "h": 1280
+ },
+ {
+  "slug": "place-des-vosges",
+  "kind": "peinture",
+  "title": "Place des Vosges",
+  "material": "Huile sur toile (lin 24x41cm)",
+  "date": "2026-11-25",
+  "w": 1600,
+  "h": 927
+ },
+ {
+  "slug": "manech-3ans",
+  "kind": "peinture",
+  "title": "Manech, 3 ans",
+  "material": "Huile sur toile (lin 24x16cm)",
+  "date": "2026-11-19",
+  "w": 960,
+  "h": 1447
+ },
+ {
+  "slug": "etude-d-angelots",
+  "kind": "dessin",
+  "title": "Étude d'angelots",
+  "material": "Crayon de bois",
+  "date": "2026-11-16",
+  "w": 960,
+  "h": 1356
  },
  {
   "slug": "enfant-lisant",

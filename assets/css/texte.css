@@ -103,14 +103,8 @@
 .tx-page .tx-enseigne h3 { font-size: clamp(38px, calc(var(--u) * 7), 146px); line-height: 1; letter-spacing: -.012em; }
 .tx-page .tx-enseigne p { margin-top: .7em; font-weight: 500; font-size: clamp(17px, calc(var(--u) * 1.35), 25px); line-height: 1.2; }
 
-/* Salle 2 : la légende, puis les œuvres */
-.tx-legende { row-gap: 22px; }
-.tx-page .tx-legende { padding: calc(var(--u) * 2.6 + 14px) var(--marge) calc(var(--u) * 3.4 + 22px); }
-.tx-legende > p { grid-column: 1 / 13; max-width: 34em; }
-.tx-legende ul { display: contents; }
-.tx-legende li { grid-column: span 3; line-height: 1.35; color: var(--gris); text-wrap: balance; }
-.tx-legende .enc { display: table; margin-bottom: 6px; font-size: clamp(30px, calc(var(--u) * 3.3), 62px); line-height: 1.15; --ep: 1.6px; --pas: 4.2em; }
-.tx-legende .enc--t { --ep: 2.6px; }
+/* Salle 2 : les œuvres */
+.tx-enseigne + .tx-p { border-top: 0; padding-top: calc(var(--u) * 2 + 10px); }
 .tx-p { margin: 0 var(--marge); padding: 14px 0 calc(var(--u) * 6 + 18px); border-top: 1px solid var(--encre); scroll-margin-top: -20px; }
 .tx-page .tx-n { display: inline-block; padding: 6px 14px 6px 0; font: 700 30px/1 var(--d); color: var(--rouge); text-decoration: none; }
 .tx-page .tx-n:hover { text-decoration: underline; }
@@ -162,7 +156,6 @@
 .tx-hors { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; margin: 0 var(--marge); border-top: 1px solid var(--encre); }
 .tx-page .tx-hors { padding: 20px 0 calc(var(--u) * 2.4 + 16px); }
 .tx-hors h4 { font-size: clamp(30px, calc(var(--u) * 3.3), 62px); line-height: 1.1; }
-.tx-hors p { max-width: 62ch; }
 
 /* Salle 3 : le nombre, puis le mur des titres, serré comme au Salon */
 .tx-attente { padding: 40px var(--marge); }
@@ -190,7 +183,7 @@
 .tx-cadre img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(56svh, 36cqw); }
 @media (hover: none) { .tx-aide { display: none; } }
 
-/* Salles 4 et 5 */
+/* Salle 4 */
 .tx-boutique { padding: calc(var(--u) * 4 + 12px) var(--marge) calc(var(--u) * 5 + 20px); }
 .tx-mail { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
 .tx-mail a { font-weight: 500; font-size: calc(var(--u) * 5.6); line-height: 1.1; letter-spacing: -.035em; text-decoration-thickness: .03em; text-underline-offset: .14em; }
@@ -199,14 +192,12 @@
 .tx-page .tx-boutique > .tx-l { margin-top: 22px; }
 .tx-page .tx-cartes { margin-top: calc(var(--u) * 3 + 14px); border-top: 1px solid var(--encre); }
 .tx-cartes li { grid-column: span 4; padding: 14px 0; line-height: 1.35; }
-.tx-page :is(.tx-cartes, .tx-wc) :is(a, b) { display: inline-block; padding: 4px 0; font: 700 clamp(20px, calc(var(--u) * 1.7), 32px)/1.25 var(--d); }
-.tx-page :is(.tx-cartes, .tx-wc) span { display: block; color: var(--gris); }
+.tx-page .tx-cartes :is(a, b) { display: inline-block; padding: 4px 0; font: 700 clamp(20px, calc(var(--u) * 1.7), 32px)/1.25 var(--d); }
+.tx-page .tx-cartes span { display: block; color: var(--gris); }
 .tx-page .tx-livre { margin: calc(var(--u) * 2 + 10px) 0 26px; padding-top: 16px; border-top: 1px solid var(--encre); }
 .tx-livre h4 { margin-bottom: 6px; font-size: clamp(24px, calc(var(--u) * 2), 34px); }
 .tx-livre > :first-child { grid-column: 1 / 5; }
 .tx-livre > :last-child { grid-column: 5 / 13; max-height: 520px; overflow: auto; }
-.tx-page .tx-wc { padding: calc(var(--u) * 2 + 14px) var(--marge) calc(var(--u) * 4 + 30px); }
-.tx-wc li { grid-column: span 4; }
 
 @container (max-width: 760px) {
   .tx-page { font-size: 17px; }
@@ -219,12 +210,11 @@
   .tx-page .tx-phrase { font-size: min(calc(var(--u) * 10.1), 46px); line-height: 1.13; }
   .tx-phrase .enc { --ep: .034em; --pas: 5.6em; }
   .tx-phrase sup { top: -1.42em; font-size: .4em; }
-  .tx-accroche, .tx-propos, .tx-bas nav, .tx-intro, .tx-demarche, .tx-dit, .tx-p .tx-cartel, .tx-peindre, .tx-mur, .tx-vue, .tx-legende > p, .tx-page .tx-total, .tx-livre > :first-child, .tx-livre > :last-child { grid-column: 1 / 13; }
+  .tx-accroche, .tx-propos, .tx-bas nav, .tx-intro, .tx-demarche, .tx-dit, .tx-p .tx-cartel, .tx-peindre, .tx-mur, .tx-vue, .tx-page .tx-total, .tx-livre > :first-child, .tx-livre > :last-child { grid-column: 1 / 13; }
   .tx-page .tx-propos { margin-top: 10px; }
   .tx-page .tx-bas nav { justify-content: flex-start; align-items: center; gap: 22px; margin-top: 22px; }
   .tx-salles a { padding: 10px 0; }
   .tx-temps { grid-template-columns: 1fr; }
-  .tx-legende li { grid-column: span 6; }
   .tx-p { padding-bottom: 52px; }
   .tx-titre { font-size: calc(var(--u) * var(--cm, var(--c, 16))); }
   .tx-titre .enc { --ep: 2px; --pas: 5em; }
@@ -242,9 +232,9 @@
   .tx-cadre img { width: 100%; max-height: none; }
   .tx-mur { line-height: 1.46; }
   .tx-mail a { font-size: calc(var(--u) * 6.95); }
-  .tx-page .tx-cartes, .tx-page .tx-wc { row-gap: 0; }
-  .tx-cartes li, .tx-wc li { grid-column: 1 / 13; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--filet); }
-  .tx-page :is(.tx-cartes, .tx-wc) span { text-align: right; }
+  .tx-page .tx-cartes { row-gap: 0; }
+  .tx-cartes li { grid-column: 1 / 13; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--filet); }
+  .tx-page .tx-cartes span { text-align: right; }
 }
 @container (max-width: 359px) { .tx-nom span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .texte { scroll-behavior: auto !important; } .tx-encre .pose::after { clip-path: none; } }

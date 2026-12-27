@@ -122,5 +122,5 @@ export function galleryStats(catalog) {
   return s;
 }
 
-/** Page d'une œuvre sur la galerie en ligne. */
-export const galleryWorkUrl = (w) => `${GALERIE_URL}${w.kind}/${w.slug}/index.html`;
+/** Page d'une œuvre sur la galerie en ligne ; `lien` (galerie.json) pour celles qui n'ont pas de page à elles. */
+export const galleryWorkUrl = (w) => GALERIE_URL + (w.lien ?? `${w.kind}/${w.slug}/index.html`);

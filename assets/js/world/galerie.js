@@ -2,7 +2,7 @@
  * Salle d'exposition : accrochage tiré au sort à chaque visite parmi les œuvres de manech-galerie.
  *
  * Blender n'exporte que les plages de mur libres (plan.salon.spans). Ici :
- * 1. on tire un sous-ensemble mélangé des 47 œuvres (dessins et peintures) ;
+ * 1. on tire un sous-ensemble mélangé des 55 œuvres (dessins et peintures) ;
  * 2. on les répartit sur les plages au prorata de leur surface, en rangées justifiées
  *    (la hauteur de chaque rangée suit le ratio largeur/hauteur exact de chaque image) ;
  * 3. on fabrique les cadres à la mesure de chaque œuvre (profil en gradins : bande extérieure,
@@ -224,7 +224,7 @@ export function buildGallery(plan, catalog) {
       width: w,
       height: h,
       cell: cells[i],
-      url: `${base}${work.kind}/${encodeURIComponent(work.slug)}/index.html`,
+      url: base + (work.lien ?? `${work.kind}/${encodeURIComponent(work.slug)}/index.html`),
     });
   });
 

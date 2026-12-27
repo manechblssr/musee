@@ -10,7 +10,7 @@ sans étape de build.
 | --- | --- | --- |
 | 1. Hall d'entrée | On y arrive par le parvis : portique ionique à fronton (« MVSÉE DE MANECH »), mascarons de lion, portes monumentales qui s'ouvrent. Verrière pyramidale et lustre, plafond à caissons, corniche à denticules soulignée d'une frise bordeaux et or, tapis d'axe vers la Salle Rouge, portières de velours, colonnes ioniques cannelées, lambris de marbre à cadres dorés, statues scannées (reine gothique en bronze, cheval cabré, bustes de marbre), palmiers en vases Médicis et oliviers en jarre, appliques, totems (orientation, « Aujourd'hui au musée »), grilles de chauffage en laiton, présentoir de guides, panneaux « Manech », « Ma démarche », « Parcours », « Guide de visite », table d'orientation (carte, téléportation) | page présentation : qui je suis, ce que j'ai fait / fais / compte faire |
 | 2. Grande Salle Rouge | Murs bordeaux moulurés, parquet en chevron vernis, verrière, plafonds à caissons, deux lustres, appliques sur pilastres cannelés, reine gothique en bronze au centre et quatre bustes de marbre sur socles variés, grilles en laiton, banquettes capitonnées. Deux vitrines de table prolongent les projets : routes à voies réversibles et boîtier de commande pour SmartLine, livre fermé, cahier ouvert et copies pour Biblio B1, avec leurs notices. Une rampe de laiton éclaire chaque tableau, un cordon garde la distance. Trois projets : SmartLine (cassetta) et Biblio B1 (rocaille) se font face, et Où est mon livre ? occupe tout au bout le grand tableau monumental Régence, derrière le cordon | mettre les projets |
-| 3. Salle d'exposition | Entièrement dédiée à [manech-galerie](https://galerie.manech.fun/) : les 47 œuvres (34 dessins, 13 peintures) accrochées en rangées justifiées façon Salon de l'Académie, chaque cadre au ratio exact de son image (baguettes sombres à filet d'or pour les dessins, cadres dorés sculptés pour les peintures). Survoler une œuvre affiche son titre, un clic ouvre sa page sur la galerie. Au centre, une table-vitrine d'atelier (carnet, crayons, godets) ; dans l'angle, un chevalet et son tabouret. Panneau, totem, sculptures, plantes | projets annexes |
+| 3. Salle d'exposition | Entièrement dédiée à [manech-galerie](https://galerie.manech.fun/) : les 55 œuvres (38 dessins, 17 peintures) accrochées en rangées justifiées façon Salon de l'Académie, chaque cadre au ratio exact de son image (baguettes sombres à filet d'or pour les dessins, cadres dorés sculptés pour les peintures). Survoler une œuvre affiche son titre, un clic ouvre sa page sur la galerie. Au centre, une table-vitrine d'atelier (carnet, crayons, godets) ; dans l'angle, un chevalet et son tabouret. Panneau, totem, sculptures, plantes | projets annexes |
 | 4. Boutique du musée | Comptoir avec pile de billets d'entrée, stylo-plume et encrier (on écrit sur un billet, puis on le composte → messagerie), cartes postales des réseaux, livre d'or (livre ouvert, feuilleté en glissant), tourniquet de cartes, guéridon de souvenirs, bac à affiches, fenêtres hautes, plantes, appliques | page contact : mail, GitHub, LinkedIn, Smartline, Où est mon livre |
 | 5. Toilettes | Porte étroite depuis la boutique, vestibule (affiche de la galerie sous sa rampe, plaque émaillée qui indique les deux côtés, buste de marbre, fougère, banquette) percé de deux baies de 1,10 m décalées, chacune suivie d'un écran en chicane : aucune vue directe sur l'intérieur ; côté Messieurs : urinoirs, cabines en acajou, vasques et miroirs encadrés ; côté Dames : cabines, grand miroir rocaille où l'on lit « Pour ma dame ♥ » dans le coin bas droit, vasques, poufs de velours, bouquet, lustre. Les glaces renvoient la pièce, et le visiteur s'y voit avec le personnage de son billet | — |
 
@@ -44,7 +44,7 @@ assets/
   models/statues/*.glb     statues allégées et texturées
   textures/v2/*.webp       20 matières : couleur (_c), relief et rugosité (_nr)
   img/visiteurs/*.webp     portraits des personnages, pour le billet et les commentaires
-  galerie/*.webp           les 47 œuvres de manech-galerie (720 px, 2,5 Mo) et galerie.json (titres, techniques, dimensions)
+  galerie/*.webp           les 55 œuvres de manech-galerie (720 px, 3,1 Mo) et galerie.json (titres, techniques, dimensions)
   vendor/three/            three.js 0.187 (module, GLTFLoader)
   vendor/meshoptimizer/    décodeur de géométrie (MIT)
   css/   tokens.css, base.css, hud.css, panels.css, boutique.css, texte.css
@@ -107,7 +107,7 @@ Chaque commentaire peut être retiré depuis sa fenêtre (bouton « Retirer ») 
 ## Galerie tirée au sort
 
 La salle d'exposition n'est plus figée dans Blender : le script exporte les plages de mur libres, et le site
-(`world/galerie.js`) tire à chaque visite entre 70 et 90 % des 47 œuvres de manech-galerie, les mélange,
+(`world/galerie.js`) tire à chaque visite entre 70 et 90 % des 55 œuvres de manech-galerie, les mélange,
 les accroche en rangées justifiées et fabrique chaque cadre au ratio exact de son image (dorés pour les
 peintures, bois sombre à filet d'or pour les dessins). Un clic ouvre la page de l'œuvre elle-même :
 `https://galerie.manech.fun/<dessin|peinture>/<slug>/index.html`.
@@ -184,8 +184,8 @@ du pointeur est demandé pendant le clic de fermeture, sans second clic sur la s
   - Sources : `data/musee.js` pour les panneaux, plaques et totems, `profile.js`, `collection.js` et
     `projects.js` pour les cartels complets, `rooms.js`, `galerie.json` pour les œuvres, et l'API pour les
     commentaires et le livre d'or. Modifier une source change les deux versions, en français et en anglais.
-  - `data/texte.js` ne contient que ce qui n'existe pas dans la visite : la phrase d'ouverture, le plan, la légende des
-    encres et les projets hors les murs. Quand l'un d'eux est accroché, le retirer de `horsMurs`.
+  - `data/texte.js` ne contient que ce qui n'existe pas dans la visite : la phrase d'ouverture, le plan et les
+    projets hors les murs. Quand l'un d'eux est accroché, le retirer de `horsMurs`. Les toilettes n'y figurent pas.
   - Encre : le titre d'un projet est au trait, hachuré, croisé ou noir selon son avancement (`encreDe`).
   - Accès : `#texte` ou une salle (`#t-rouge`…). Échap ou « Visite 3D » referme. Tant qu'elle est ouverte, la 3D ne
     dessine plus et le clavier ne pilote plus le visiteur.

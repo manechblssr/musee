@@ -102,7 +102,8 @@ export function createIntro({ camera, doors, title, from, to, flash, reduced, on
   }
 
   const skip = (e) => {
-    if (!active || cut) return;
+    // version texte par-dessus : ses clics ne passent pas l'arrivée et ne capturent pas la souris
+    if (!active || cut || document.documentElement.classList.contains("show-texte")) return;
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
     if (e.target?.closest?.("a, button, input, textarea")) return;
     if (e.type === "pointerdown") onGesture?.();

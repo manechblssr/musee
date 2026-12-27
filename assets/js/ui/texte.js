@@ -17,13 +17,15 @@ import { exhibits, exhibitsInRoom, mediumLine } from "../data/collection.js";
 import { rooms, roomOrder } from "../data/rooms.js";
 import { comments, formatDate } from "../data/comments.js";
 import { guestbook } from "../data/guestbook.js";
-import { accroche, ENCRES, encreDe, enPlus, etats, horsMurs, legende, peindre, phrase, PLAN, propos } from "../data/texte.js";
+import { accroche, encreDe, enPlus, etats, horsMurs, peindre, phrase, PLAN, propos } from "../data/texte.js";
 import { creatorBadge } from "./badge.js";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const accrochees = exhibitsInRoom("rouge").filter((ex) => !ex.reserved);
 /** Œuvres hors les murs : leur numéro continue celui des œuvres accrochées, sans jamais en prendre un. */
 const dehors = horsMurs.map((o, i) => ({ ...o, numeral: ROMAN[exhibits.length + i] ?? "" }));
+/** Salles de la version texte : les toilettes ne se visitent qu'en 3D. */
+const salles = roomOrder.filter((id) => id !== "wc");
 const mail = profile.contacts.find((c) => c.id === "mail");
 
 const lien = (href, label, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
@@ -43,23 +45,24 @@ const mois = (iso, long = false) => new Date(iso).toLocaleDateString(LANG === "e
 
 /* Salle 1 : le Hall -------------------------------------------------------- */
 function phraseHTML(total) {
-  return esc(phrase).replace(/\[([\w-]+)\|([^\]]+)\]([.,]?)/g, (_, id, mots, point) => {
+  return esc(phrase).replace("\n", " <br>").replace(/\[([\w-]+)\|([^\]]+)\]([.,]?)/g, (_, id, mots, point) => {
     const ex = accrochees.find((o) => o.id === id);
     const hors = dehors.find((o) => o.id === id);
     const k = ex ? encreDe(ex.status) : hors ? hors.encre : "n";
     const num = ex?.numeral ?? hors?.numeral ?? `<span data-total>${total ?? ""}</span>`;
     const m = mots.split(" ");
     const fin = m.pop();
-    return `<a href="#t-${ex || hors ? `oeuvre-${id}` : "expo"}">${m.map((x) => encre(x, k)).join(" ")} <span class="tx-nb">${encre(fin, k)}<sup${point ? ' class="tx-sur"' : ""}>${num}</sup></span></a>${point}`;
+    // un groupe court (« je peins ») reste d'un seul tenant
+    return `<a${mots.length < 10 ? ' class="tx-nb"' : ""} href="#t-${ex || hors ? `oeuvre-${id}` : "expo"}">${m.map((x) => encre(x, k)).join(" ")} <span class="tx-nb">${encre(fin, k)}<sup${point ? ' class="tx-sur"' : ""}>${num}</sup></span></a>${point}`;
   });
 }
 
 function plan() {
-  const salles = roomOrder.map((id) => {
+  const zones = salles.map((id) => {
     const [x, y, w, h] = PLAN.salles[id];
     return `<a href="#t-${id}" data-plan="${id}" tabindex="-1"><rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x + w / 2}" y="${y + h / 2 + 2.2}">${esc(rooms[id].key)}</text></a>`;
   }).join("");
-  return `<svg class="tx-plan" viewBox="${PLAN.boite}" aria-hidden="true">${salles}<path d="${PLAN.murs}"/></svg>`;
+  return `<svg class="tx-plan" viewBox="${PLAN.boite}" aria-hidden="true">${zones}<path d="${PLAN.murs}"/></svg>`;
 }
 
 function hall() {
@@ -71,7 +74,7 @@ function hall() {
         <p class="tx-accroche" lang="en">${esc(accroche)}</p>
         <p class="tx-propos">${esc(propos[0])} <a href="#" data-close-texte>${esc(propos[1])}</a>${esc(lie(propos[2]))}</p>
         <nav aria-label="${L("Salles du musée", "Museum rooms")}">
-          <ul class="tx-salles">${roomOrder.map((id) => `<li><a href="#t-${id}" data-liste="${id}">${esc(rooms[id].key)}. ${esc(rooms[id].name)}</a></li>`).join("")}</ul>
+          <ul class="tx-salles">${salles.map((id) => `<li><a href="#t-${id}" data-liste="${id}">${esc(rooms[id].key)}. ${esc(rooms[id].name)}</a></li>`).join("")}</ul>
           ${plan()}
         </nav>
       </div>
@@ -94,7 +97,7 @@ function hall() {
         <summary>${L("Guide de la visite en 3D", "Guide to the 3D visit")}</summary>
         <div class="tx-cols">
           <dl class="tx-dl">${h.controls.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-          <div><p class="tx-ct">${esc(h.orientationTitle)}</p><dl class="tx-dl">${h.orientation.map(([, id, how]) => `<div><dt>${esc(rooms[id].name)}</dt><dd>${esc(how)}</dd></div>`).join("")}</dl><p class="tx-g tx-suite">${esc(museum.rouge.comments)}</p></div>
+          <div><p class="tx-ct">${esc(h.orientationTitle)}</p><dl class="tx-dl">${h.orientation.filter(([, id]) => salles.includes(id)).map(([, id, how]) => `<div><dt>${esc(rooms[id].name)}</dt><dd>${esc(how)}</dd></div>`).join("")}</dl><p class="tx-g tx-suite">${esc(museum.rouge.comments)}</p></div>
         </div>
       </details>
     </div>
@@ -150,10 +153,6 @@ function rouge() {
   ].filter(Boolean).map((a) => `<li>${a}</li>`).join("");
   return `<section class="tx-salle" id="t-rouge" data-salle="rouge" aria-labelledby="t-rouge-titre">
     ${enseigne("rouge")}
-    <div class="tx-legende tx-grille">
-      <p class="tx-l">${esc(legende)}</p>
-      <ul>${Object.entries(ENCRES).map(([k, [nom, sens]]) => `<li>${encre(nom, k)}${esc(sens)}</li>`).join("")}</ul>
-    </div>
     ${accrochees.map((ex) => oeuvre({
       id: ex.id, numeral: ex.numeral, title: ex.title, year: ex.year, encre: encreDe(ex.status), summary: ex.summary, href: ex.links.demo,
       cartel: `<p class="tx-g">${esc(mediumLine(ex))}</p>
@@ -162,10 +161,10 @@ function rouge() {
         <ul class="tx-liens">${liens(ex)}</ul>`,
       suite: `<p class="tx-note">${esc(ex.curatorial)}</p>${dos(ex)}<div data-comments="${esc(ex.id)}">${commentsHTML(comments.forWork(ex.id))}</div>`,
     })).join("")}
-    <div class="tx-hors"><h4 id="t-hors-titre">${L("Hors les murs", "Off the walls")}</h4><p>${L("Pas encore accrochés, ou trop grands pour l'être.", "Not hung yet, or too big to be.")}</p></div>
+    <div class="tx-hors"><h4>${L("Hors les murs", "Off the walls")}</h4></div>
     ${dehors.map((o) => oeuvre({
       ...o,
-      cartel: `<p class="tx-g">${esc(lie(o.medium))}</p><p>${esc(o.etat)}</p><p>${esc(lie(o.accrochage))}</p>
+      cartel: `<p class="tx-g">${esc(lie(o.medium))}</p><p>${esc(o.etat)}</p>
         ${o.visite ? `<ul class="tx-liens"><li><a href="#" data-close-texte>${L("Entrer dans le musée en 3D", "Enter the museum in 3D")}</a></li></ul>` : ""}`,
     })).join("")}
   </section>`;
@@ -236,15 +235,6 @@ function boutique() {
   </section>`;
 }
 
-function wc() {
-  const w = museum.wc;
-  return `<section class="tx-salle" id="t-wc" data-salle="wc" aria-labelledby="t-wc-titre">
-    ${enseigne("wc")}
-    <ul class="tx-wc tx-grille">${[w.men, w.women].map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-      <li>${lien(galleryWorkUrl({ kind: "peinture", slug: w.affiche.oeuvre }), w.affiche.titre)}<span>${esc(w.affiche.note)}, ${L("à l'affiche du vestibule", "on the poster in the vestibule")}</span></li></ul>
-  </section>`;
-}
-
 /* Page --------------------------------------------------------------------- */
 export function renderTexte() {
   const main = document.querySelector("main.texte");
@@ -261,7 +251,7 @@ export function renderTexte() {
           <li><button type="button" data-lang="${other}" lang="${other}">${other === "en" ? "English" : "Français"}</button></li>
           <li class="tx-3d"><a href="#" data-close-texte aria-label="${L("Visite 3D, revenir au musée", "3D visit, back to the museum")}">${L("Visite 3D", "3D visit")}</a></li></ul></nav>
       </header>
-      ${hall()}${rouge()}${expo()}${boutique()}${wc()}
+      ${hall()}${rouge()}${expo()}${boutique()}
     </div>`;
   soigner(main);
   const page = main.querySelector(".tx-page");
@@ -391,11 +381,8 @@ async function preparer(main, page) {
   main.querySelectorAll(".tx-p h4").forEach((h) => pose.observe(h));
   const num = main.querySelector(".tx-billet b");
   const nom = main.querySelector(".tx-billet span");
-  let ici = "hall";
   const dire = (id) => { num.textContent = rooms[id].key; nom.textContent = soigne(rooms[id].name); };
-  const salle = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) dire(ici = e.target.dataset.salle); }), { root: main, rootMargin: "-45% 0px -54% 0px" });
-  // la dernière salle est trop courte pour atteindre le milieu de l'écran : on y est quand on la voit entière
-  new IntersectionObserver((es) => dire(es.at(-1).intersectionRatio > .9 ? "wc" : ici), { root: main, threshold: .9 }).observe(main.querySelector(".tx-wc"));
+  const salle = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) dire(e.target.dataset.salle); }), { root: main, rootMargin: "-45% 0px -54% 0px" });
   main.querySelectorAll("[data-salle]").forEach((s) => salle.observe(s));
 
   // chaque titre occupe exactement la grille : on mesure son encre, pas sa boîte
@@ -426,6 +413,7 @@ export function showTexte(on) {
   document.documentElement.classList.toggle("show-texte", on);
   const main = document.querySelector("main.texte");
   if (!on || !main) return;
+  document.exitPointerLock?.(); // ouverte pendant la visite : la souris revient au visiteur
   if (!avant) main.focus({ preventScroll: true });
   if (location.hash.startsWith("#t-")) {
     requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" }));
